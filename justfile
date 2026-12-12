@@ -55,6 +55,11 @@ android-debug-keystore:
 godot *args:
     {{ dev }} godot {{ args }}
 
+# Run butler, the itch.io uploader (PATH, else pinned version downloaded into .tools/)
+[group('dev')]
+butler *args:
+    {{ dev }} butler {{ args }}
+
 # Play the game (optionally a specific scene, e.g. res://src/game/match/match.tscn)
 [group('dev')]
 run scene="":
@@ -198,18 +203,18 @@ version:
 bump new_version:
     {{ dev }} bump {{ new_version }}
 
-# Push the web build to itch.io (needs butler, BUTLER_API_KEY and ITCH_TARGET=user/game)
+# Push the web build to itch.io (needs BUTLER_API_KEY and ITCH_TARGET=user/game; fetches butler)
 [group('release')]
 deploy-itch channel="html5": _itch-ready build-web
-    butler push {{ build }}/web "{{ itch_target }}:{{ channel }}" --userversion {{ version }}
+    {{ dev }} butler push {{ build }}/web "{{ itch_target }}:{{ channel }}" --userversion {{ version }}
 
 # Push web + desktop builds to their itch.io channels
 [group('release')]
 deploy-itch-all: _itch-ready build-all
-    butler push {{ build }}/web "{{ itch_target }}:html5" --userversion {{ version }}
-    butler push {{ build }}/linux "{{ itch_target }}:linux" --userversion {{ version }}
-    butler push {{ build }}/windows "{{ itch_target }}:windows" --userversion {{ version }}
-    butler push {{ build }}/macos/{{ app }}.zip "{{ itch_target }}:mac" --userversion {{ version }}
+    {{ dev }} butler push {{ build }}/web "{{ itch_target }}:html5" --userversion {{ version }}
+    {{ dev }} butler push {{ build }}/linux "{{ itch_target }}:linux" --userversion {{ version }}
+    {{ dev }} butler push {{ build }}/windows "{{ itch_target }}:windows" --userversion {{ version }}
+    {{ dev }} butler push {{ build }}/macos/{{ app }}.zip "{{ itch_target }}:mac" --userversion {{ version }}
 
 # Prepare the web build for GitHub Pages (the deploy workflow uploads build/web)
 [group('release')]
@@ -224,7 +229,6 @@ deploy-play track="internal": _play-ready build-android-aab
 [private]
 _itch-ready:
     {{ dev }} require-env ITCH_TARGET BUTLER_API_KEY
-    {{ dev }} require-cmd butler "Install: https://itch.io/docs/butler/"
 
 [private]
 _play-ready:
