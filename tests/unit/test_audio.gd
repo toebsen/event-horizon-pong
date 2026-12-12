@@ -14,6 +14,8 @@ func _loops(stream: AudioStream) -> bool:
 func test_every_sound_is_assigned_and_has_length() -> void:
 	for stream in [_cfg.organ_bed, _cfg.hole_hum, _cfg.chirp, _cfg.spit, _cfg.goal, _cfg.whoosh]:
 		assert_true(stream != null, "stream assigned")
+		if stream == null:
+			continue
 		assert_gt(stream.get_length(), 0.1, "stream has audio")
 
 

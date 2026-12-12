@@ -31,7 +31,7 @@ func _initialize() -> void:
 
 func _process(_delta: float) -> bool:
 	_frames_left -= 1
-	if _frames_left == 0:
+	if _frames_left <= 0 and _freed_at_msec < 0:
 		_scene.queue_free()
 		_freed_at_msec = Time.get_ticks_msec()
 	return _freed_at_msec >= 0 and Time.get_ticks_msec() - _freed_at_msec >= SETTLE_MSEC
