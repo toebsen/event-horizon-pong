@@ -15,7 +15,7 @@ environment was active, so gdtoolkit versions drifted between machines.
   `uv.lock`. `just tools` runs `uv sync` into `.venv/`.
 - Every recipe runs Python through `uv run` (`uv run tools/dev.py`, `uv run gdformat`, …).
   `tools/dev.py` stays stdlib-only.
-- CI installs uv with `astral-sh/setup-uv` and just with `uv tool install rust-just`.
+- CI installs uv with `astral-sh/setup-uv` (pinned by commit SHA; it publishes no floating major tag) and just with `uv tool install rust-just`.
 
 ## Consequences
 
