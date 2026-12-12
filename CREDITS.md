@@ -37,7 +37,7 @@ SOFTWARE.
 Godot bundles third-party components under their own licenses. These include FreeType,
 HarfBuzz, ICU, Mbed TLS, OggVorbis, libpng, zlib, Zstandard, Jolt Physics, ENet, SDL, and the
 Open Sans, Noto Sans and Inter fonts. The full list with every license is in Godot's
-[COPYRIGHT.txt](https://github.com/godotengine/godot/blob/master/COPYRIGHT.txt). A running build
+[COPYRIGHT.txt](https://github.com/godotengine/godot/blob/4.8-stable/COPYRIGHT.txt). A running build
 can read it through `Engine.get_copyright_info()` and `Engine.get_license_text()`.
 
 The game uses no other third-party code, fonts, images or sounds. All sounds are rendered from
@@ -45,7 +45,7 @@ The game uses no other third-party code, fonts, images or sounds. All sounds are
 
 ## Development tools (not shipped)
 
-These run only on developer machines and in CI. None of their code ends up in a build.
+These run only on developer machines (gdtoolkit, uv and just also in CI). None of their code ends up in a build.
 
 | Tool | Used for | License |
 |---|---|---|
