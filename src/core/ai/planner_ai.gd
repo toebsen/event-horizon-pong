@@ -27,6 +27,15 @@ var _hold_started_at: float = -1.0
 var _spit_delay: float = 0.8
 ## Simulated future path of our own hole: Vector3(x, z, mass) per step.
 var _trail := PackedVector3Array()
+## Snapshot of the state the current plan starts from (see `_take_snapshot`).
+var _o_time: float = 0.0
+var _o_target := Vector2.ZERO
+var _o_hole_pos := Vector2.ZERO
+var _o_hole_vel := Vector2.ZERO
+var _o_mass: float = 0.0
+var _o_speed_limit: float = 0.0
+var _o_comet_pos := Vector2.ZERO
+var _o_comet_vel := Vector2.ZERO
 
 
 func _init(ai_profile: AIProfile, index: int = 1, seed_value: int = 0) -> void:
@@ -71,13 +80,12 @@ func update(sim: GravitySim) -> void:
 	me.target = best
 
 
-## Returns the best target point for our hole.
+## Returns the best target point for our hole, evaluating every candidate now.
 func plan(sim: GravitySim) -> Vector2:
-	var me: BlackHole = sim.holes[hole_index]
-	var comet: Comet = sim.comet
+	_take_snapshot(sim)
 	var best_score := -INF
-	var best: Vector2 = me.target
-	for candidate in _candidates(me, comet):
+	var best: Vector2 = _o_target
+	for candidate in _candidates(sim.holes[hole_index], sim.comet):
 		var s: float = _evaluate(sim, candidate)
 		if s > best_score:
 			best_score = s
@@ -101,70 +109,137 @@ func _candidates(me: BlackHole, comet: Comet) -> PackedVector2Array:
 	return out
 
 
+## Freezes the state a plan starts from, so every candidate is scored against the same
+## moment even when the evaluation is spread over later ticks.
+func _take_snapshot(sim: GravitySim) -> void:
+	var me: BlackHole = sim.holes[hole_index]
+	_o_time = sim.time
+	_o_target = me.target
+	_o_hole_pos = me.position
+	_o_hole_vel = me.velocity
+	_o_mass = me.mass
+	_o_speed_limit = me.effective_speed(sim.cfg.base_mass)
+	_o_comet_pos = sim.comet.position
+	_o_comet_vel = sim.comet.velocity
+
+
+## Scores one candidate target by simulating the comet forward from the snapshot. Hot path:
+## the math of BlackHole.steer, HoleHistory.sample, GravitySim.retarded_state and
+## GravitySim.pull is inlined on locals, so keep it in step with those.
 func _evaluate(sim: GravitySim, candidate: Vector2) -> float:
 	var cfg: SimConfig = sim.cfg
 	var me: BlackHole = sim.holes[hole_index]
 	var opp: BlackHole = sim.holes[1 - hole_index]
-	var dir: int = GravitySim.attack_dir(hole_index)
+	var dir: float = float(GravitySim.attack_dir(hole_index))
 	var sdt: float = profile.step_dt
 	var tgt: Vector2 = me.clamp_target(candidate, cfg.half_width)
-	var speed_limit: float = me.effective_speed(cfg.base_mass)
+	var speed_limit: float = _o_speed_limit
+	var steer_gain: float = cfg.steer_gain
+	var steer_k: float = minf(1.0, sdt * cfg.steer_response)
+	var c: float = cfg.c_gravity
+	var g: float = cfg.g_constant
+	var soft: float = cfg.softening
+	var iterations: int = cfg.retarded_iterations
+	var max_v: float = cfg.max_speed
+	var half_width: float = cfg.half_width
+	var restitution: float = cfg.wall_restitution
+	var goal_z: float = cfg.goal_z
+	var capture: float = cfg.horizon_radius(_o_mass) * SELF_CAPTURE_MARGIN
+	var capture2: float = capture * capture
+	var mass: float = _o_mass
+	# History ages are measured from now; the snapshot is `age_offset` seconds old.
+	var t0: float = _o_time
+	var age_offset: float = sim.time - t0
 
-	var hp: Vector2 = me.position
-	var hv: Vector2 = me.velocity
-	var p: Vector2 = sim.comet.position
-	var v: Vector2 = sim.comet.velocity
-	var t: float = sim.time
+	var my_hist: HoleHistory = me.history
+	var my_samples: PackedVector3Array = my_hist.samples
+	var my_head: int = my_hist.head
+	var my_cap: int = my_hist.capacity
+	var my_last: float = float(my_hist.count - 1)
+	var my_last_i: int = my_hist.count - 1
+	var my_dt: float = my_hist.dt
+	var op_hist: HoleHistory = opp.history
+	var op_samples: PackedVector3Array = op_hist.samples
+	var op_head: int = op_hist.head
+	var op_cap: int = op_hist.capacity
+	var op_last: float = float(op_hist.count - 1)
+	var op_last_i: int = op_hist.count - 1
+	var op_dt: float = op_hist.dt
+	var op_now: Vector3 = _history_at(op_samples, op_head, op_cap, op_last, op_last_i, op_dt, age_offset)
+
+	var hp: Vector2 = _o_hole_pos
+	var hv: Vector2 = _o_hole_vel
+	var p: Vector2 = _o_comet_pos
+	var v: Vector2 = _o_comet_vel
+	var t: float = t0
 	var score := 0.0
 	var finished := false
-	_trail[0] = Vector3(hp.x, hp.y, me.mass)
+	_trail[0] = Vector3(hp.x, hp.y, mass)
 	var n := 1
 
 	for s in profile.horizon_steps:
-		var r: PackedVector2Array = BlackHole.steer(
-			hp, hv, tgt, speed_limit, cfg.steer_gain, cfg.steer_response, sdt
-		)
-		hp = r[0]
-		hv = r[1]
+		var desired: Vector2 = (tgt - hp) * steer_gain
+		if desired.length() > speed_limit:
+			desired = desired.normalized() * speed_limit
+		hv = hv + (desired - hv) * steer_k
+		hp = hp + hv * sdt
 		t += sdt
-		_trail[n] = Vector3(hp.x, hp.y, me.mass)
+		_trail[n] = Vector3(hp.x, hp.y, mass)
 		n += 1
 
 		# Own pull: past from real history, future from the simulated trail.
 		var src: Vector3 = _trail[n - 1]
-		for _k in cfg.retarded_iterations:
-			var tr: float = t - p.distance_to(Vector2(src.x, src.y)) / cfg.c_gravity
-			if tr <= sim.time:
-				src = me.history.sample(sim.time - tr)
+		for _k in iterations:
+			var tr: float = t - p.distance_to(Vector2(src.x, src.y)) / c
+			if tr <= t0:
+				var hf: float = clampf((t0 - tr + age_offset) / my_dt, 0.0, my_last)
+				var h0: int = int(hf)
+				var h1: int = mini(h0 + 1, my_last_i)
+				src = my_samples[posmod(my_head - h0, my_cap)].lerp(
+					my_samples[posmod(my_head - h1, my_cap)], hf - float(h0)
+				)
 			else:
-				var fi: float = (tr - sim.time) / sdt
+				var fi: float = (tr - t0) / sdt
 				var i0: int = mini(int(floor(fi)), n - 1)
 				var i1: int = mini(i0 + 1, n - 1)
 				src = _trail[i0].lerp(_trail[i1], fi - float(i0))
-		var acc: Vector2 = GravitySim.pull(p, src, cfg.g_constant, cfg.softening)
-		if p.distance_to(hp) < cfg.horizon_radius(me.mass) * SELF_CAPTURE_MARGIN:
+		var d := Vector2(src.x - p.x, src.y - p.y)
+		var r2: float = d.length_squared() + soft
+		var acc: Vector2 = d * (g * src.z / (r2 * sqrt(r2)))
+		if (p - hp).length_squared() < capture2:
 			score -= SCORE_SWALLOWED - s
 			finished = true
 			break
 
-		# Opponent: assumed to stay put; we only know its past.
-		acc += GravitySim.pull(p, sim.retarded_state(opp, p), cfg.g_constant, cfg.softening)
+		# Opponent: assumed to stay put; we only know its past (as of the snapshot).
+		var os: Vector3 = op_now
+		for _k in iterations:
+			var age: float = p.distance_to(Vector2(os.x, os.y)) / c
+			var of: float = clampf((age + age_offset) / op_dt, 0.0, op_last)
+			var o0: int = int(of)
+			var o1: int = mini(o0 + 1, op_last_i)
+			os = op_samples[posmod(op_head - o0, op_cap)].lerp(
+				op_samples[posmod(op_head - o1, op_cap)], of - float(o0)
+			)
+		d = Vector2(os.x - p.x, os.y - p.y)
+		r2 = d.length_squared() + soft
+		acc += d * (g * os.z / (r2 * sqrt(r2)))
 
 		v += acc * sdt
-		if v.length() > cfg.max_speed:
-			v = v.normalized() * cfg.max_speed
+		if v.length() > max_v:
+			v = v.normalized() * max_v
 		p += v * sdt
-		if p.x > cfg.half_width:
-			p.x = cfg.half_width
-			v.x = -absf(v.x) * cfg.wall_restitution
-		elif p.x < -cfg.half_width:
-			p.x = -cfg.half_width
-			v.x = absf(v.x) * cfg.wall_restitution
-		if p.y * dir < -cfg.goal_z:
+		if p.x > half_width:
+			p.x = half_width
+			v.x = -absf(v.x) * restitution
+		elif p.x < -half_width:
+			p.x = -half_width
+			v.x = absf(v.x) * restitution
+		if p.y * dir < -goal_z:
 			score -= SCORE_CONCEDE - s
 			finished = true
 			break
-		if p.y * dir > cfg.goal_z:
+		if p.y * dir > goal_z:
 			score += SCORE_GOAL
 			finished = true
 			break
@@ -172,8 +247,18 @@ func _evaluate(sim: GravitySim, candidate: Vector2) -> float:
 	if not finished:
 		score += v.y * dir * W_VELOCITY + p.y * dir * W_PROGRESS - absf(p.x) * W_CENTER
 		score -= maxf(0.0, CLOSE_RADIUS - p.distance_to(hp)) * W_CLOSE
-	score -= candidate.distance_to(me.position) * W_TRAVEL
+	score -= candidate.distance_to(_o_hole_pos) * W_TRAVEL
 	return score
+
+
+## HoleHistory.sample() on unpacked fields (same interpolation, no method call or assert).
+static func _history_at(
+	samples: PackedVector3Array, head: int, cap: int, last: float, last_i: int, dt: float, age: float
+) -> Vector3:
+	var f: float = clampf(age / dt, 0.0, last)
+	var i0: int = int(f)
+	var i1: int = mini(i0 + 1, last_i)
+	return samples[posmod(head - i0, cap)].lerp(samples[posmod(head - i1, cap)], f - float(i0))
 
 
 func _handle_spit(sim: GravitySim) -> void:
