@@ -9,6 +9,8 @@
 [ext_resource type="PackedScene" path="res://src/game/views/comet_view.tscn" id="7_comet"]
 [ext_resource type="Script" path="res://src/game/match/player_control.gd" id="8_control"]
 [ext_resource type="PackedScene" path="res://src/game/hud/hud.tscn" id="9_hud"]
+[ext_resource type="PackedScene" path="res://src/game/pause/pause_menu.tscn" id="10_pause"]
+[ext_resource type="PackedScene" path="res://src/game/debug/perf_overlay.tscn" id="11_perf"]
 
 [sub_resource type="Environment" id="Environment_space"]
 background_mode = 1
@@ -52,3 +54,7 @@ color = Color(0.239, 0.851, 1, 1)
 script = ExtResource("8_control")
 
 [node name="Hud" parent="." instance=ExtResource("9_hud")]
+
+[node name="PauseMenu" parent="." instance=ExtResource("10_pause")]
+
+[node name="PerfOverlay" parent="." instance=ExtResource("11_perf")]

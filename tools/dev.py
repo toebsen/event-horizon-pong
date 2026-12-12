@@ -156,6 +156,158 @@ def cmd_test(a: argparse.Namespace) -> int:
     ).returncode
 
 
+def cmd_duel(a: argparse.Namespace) -> int:
+    """AI-vs-AI series: one Godot process per match, run in parallel, seats alternate."""
+    import json
+    from concurrent.futures import ThreadPoolExecutor
+
+    def one(game: int) -> dict:
+        a_seat = game % 2
+        seats = [a.a, a.b] if a_seat == 0 else [a.b, a.a]
+        res = run_godot(
+            ["--headless", "--path", ".", "-s", "res://tests/duel/run_duel.gd", "--",
+             f"--seat0={seats[0]}", f"--seat1={seats[1]}", f"--seed={game + 1}", f"--points={a.points}"],
+            capture=True,
+        )
+        line = next((ln for ln in (res.stdout or "").splitlines() if ln.startswith("DUEL ")), None)
+        if line is None:
+            fail(f"duel game {game} produced no result:\n{res.stdout}\n{res.stderr}")
+        r = json.loads(line[5:])
+        r["a_seat"] = a_seat
+        return r
+
+    workers = a.jobs or max(1, (os.cpu_count() or 2) - 1)
+    print(f"{a.a} vs {a.b}: {a.games} games to {a.points}, {workers} in parallel...")
+    pool = ThreadPoolExecutor(max_workers=workers)
+    try:
+        results = list(pool.map(one, range(a.games)))
+    except SystemExit:
+        # One broken game fails the series: don't wait for the queued ones.
+        pool.shutdown(wait=False, cancel_futures=True)
+        raise
+    pool.shutdown()
+
+    a_wins = sum(1 for r in results if r["winner"] == r["a_seat"])
+    timeouts = sum(1 for r in results if r["winner"] < 0)
+    b_wins = a.games - a_wins - timeouts
+    pts_a = sum(r["score"][r["a_seat"]] for r in results)
+    pts_b = sum(r["score"][1 - r["a_seat"]] for r in results)
+    print(f"{a.a} wins {a_wins}/{a.games} ({100 * a_wins / a.games:.0f} %), {a.b} wins {b_wins}, "
+          f"timeouts {timeouts}")
+    print(f"points {pts_a} : {pts_b} ({100 * pts_a / max(1, pts_a + pts_b):.0f} % to {a.a})")
+    print(f"avg match {sum(r['seconds'] for r in results) / a.games:.0f} sim s, "
+          f"max AI tick {max(r['max_tick_ms'] for r in results):.1f} ms (both AIs, one physics step)")
+    return 0
+
+
+def _fmt_ns(ns: float) -> str:
+    for unit, scale in (("s", 1e9), ("ms", 1e6), ("us", 1e3)):
+        if abs(ns) >= scale:
+            return f"{ns / scale:.4g} {unit}"
+    return f"{ns:.4g} ns"
+
+
+def _quantile(sorted_xs: list, q: float) -> float:
+    pos = (len(sorted_xs) - 1) * q
+    lo = int(pos)
+    hi = min(lo + 1, len(sorted_xs) - 1)
+    return sorted_xs[lo] + (sorted_xs[hi] - sorted_xs[lo]) * (pos - lo)
+
+
+def bench_stats(samples: list) -> dict:
+    """Criterion-like summary of per-iteration nanosecond samples."""
+    import random
+    import statistics
+
+    xs = sorted(samples)
+    med = statistics.median(xs)
+    mad = statistics.median(abs(x - med) for x in xs)
+    q1, q3 = _quantile(xs, 0.25), _quantile(xs, 0.75)
+    iqr = q3 - q1
+    rng = random.Random(0)  # seeded: the interval is reproducible for the same samples
+    meds = sorted(statistics.median(rng.choices(xs, k=len(xs))) for _ in range(1000))
+    outliers = {
+        "low_severe": sum(1 for x in xs if x < q1 - 3 * iqr),
+        "low_mild": sum(1 for x in xs if q1 - 3 * iqr <= x < q1 - 1.5 * iqr),
+        "high_mild": sum(1 for x in xs if q3 + 1.5 * iqr < x <= q3 + 3 * iqr),
+        "high_severe": sum(1 for x in xs if x > q3 + 3 * iqr),
+    }
+    return {
+        "median": med,
+        "mean": statistics.fmean(xs),
+        "stddev": statistics.stdev(xs) if len(xs) > 1 else 0.0,
+        "mad": mad,
+        "min": xs[0],
+        "max": xs[-1],
+        "low": _quantile(meds, 0.025),
+        "high": _quantile(meds, 0.975),
+        "outliers": outliers,
+    }
+
+
+def cmd_bench(a: argparse.Namespace) -> int:
+    """Criterion-style benchmarks: Godot times, Python does the statistics."""
+    import json
+
+    res = run_godot(
+        ["--headless", "--path", ".", "-s", "res://tests/bench/run_bench.gd", "--",
+         f"--filter={a.filter}", f"--samples={a.samples}"],
+        capture=True,
+    )
+    lines = [ln for ln in (res.stdout or "").splitlines() if ln.startswith("BENCH ")]
+    log = (res.stdout or "") + (res.stderr or "")
+    if res.returncode != 0 or any(SMOKE_ERRORS.search(ln) for ln in log.splitlines()):
+        fail(f"bench run failed (exit {res.returncode}):\n{log}")
+    if not lines:
+        fail(f"no benches matched filter '{a.filter}'")
+
+    results = {}
+    for ln in lines:
+        r = json.loads(ln[6:])
+        results[r["name"]] = r
+    base = {}
+    if a.compare:
+        path = BUILD / "bench" / f"{a.compare}.json"
+        if not path.exists():
+            fail(f"no baseline '{a.compare}' ({path}); save one with --save {a.compare}")
+        base = json.loads(path.read_text(encoding="utf-8"))
+
+    for name, r in results.items():
+        st = bench_stats(r["samples_ns"])
+        note = f"  ({r['note']})" if r.get("note") else ""
+        print(f"{name}{note}")
+        print(f"    time:   [{_fmt_ns(st['low'])} {_fmt_ns(st['median'])} {_fmt_ns(st['high'])}]")
+        print(f"    mean {_fmt_ns(st['mean'])}  stddev {_fmt_ns(st['stddev'])}  MAD {_fmt_ns(st['mad'])}  "
+              f"min {_fmt_ns(st['min'])}  max {_fmt_ns(st['max'])}  "
+              f"({len(r['samples_ns'])} samples x {r['iters']} iters)")
+        o = st["outliers"]
+        total = sum(o.values())
+        if total:
+            print(f"    outliers: {total} ({o['low_mild']} low mild, {o['low_severe']} low severe, "
+                  f"{o['high_mild']} high mild, {o['high_severe']} high severe)")
+        if a.compare:
+            old = base.get(name)
+            if old is None:
+                print("    change: new bench (not in baseline)")
+                continue
+            ost = bench_stats(old["samples_ns"])
+            change = (st["median"] - ost["median"]) / ost["median"]
+            noise = ((st["mad"] / st["median"]) ** 2 + (ost["mad"] / ost["median"]) ** 2) ** 0.5
+            if abs(change) > 0.05 and abs(change) > 2 * noise:
+                verdict = "regressed" if change > 0 else "improved"
+            else:
+                verdict = "no change (within noise)"
+            print(f"    change: {change * 100:+.1f} % median (noise ~{noise * 100:.1f} %)  {verdict}")
+
+    if a.save:
+        out = BUILD / "bench"
+        out.mkdir(parents=True, exist_ok=True)
+        data = {n: {k: r[k] for k in ("samples_ns", "iters", "note")} for n, r in results.items()}
+        (out / f"{a.save}.json").write_text(json.dumps(data), encoding="utf-8")
+        print(f"saved baseline '{a.save}' to {out / (a.save + '.json')}")
+    return 0
+
+
 def cmd_smoke(a: argparse.Namespace) -> int:
     res = run_godot(["--headless", "--path", ".", a.scene, "--quit-after", str(a.frames)], capture=True)
     log = (res.stdout or "") + (res.stderr or "")
@@ -338,6 +490,19 @@ def main() -> int:
     s = sub.add_parser("test")
     s.add_argument("filter", nargs="?", default="")
     s.set_defaults(fn=cmd_test)
+    s = sub.add_parser("duel")
+    s.add_argument("a")
+    s.add_argument("b")
+    s.add_argument("games", type=int)
+    s.add_argument("points", type=int)
+    s.add_argument("--jobs", type=int, default=0)
+    s.set_defaults(fn=cmd_duel)
+    s = sub.add_parser("bench")
+    s.add_argument("--filter", default="")
+    s.add_argument("--samples", type=int, default=50)
+    s.add_argument("--save", default="")
+    s.add_argument("--compare", default="")
+    s.set_defaults(fn=cmd_bench)
     s = sub.add_parser("smoke")
     s.add_argument("--scene", default="res://src/game/match/match.tscn")
     s.add_argument("--frames", type=int, default=120)

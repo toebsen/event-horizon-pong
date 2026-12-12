@@ -14,14 +14,24 @@ var hole_index: int = GravitySim.PLAYER
 var _has_pointer_target: bool = false
 var _pointer_target: Vector2 = Vector2.ZERO
 var _spit_requested: bool = false
+## Fingers whose touch-down reached the match. Only their lift spits: a tap on Resume goes down
+## while the tree is paused, so its lift (after unpausing) must not launch a held comet.
+var _fingers_down: Dictionary[int, bool] = {}
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PAUSED:
+		_fingers_down.clear()
+		_spit_requested = false
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
 		if touch.pressed:
+			_fingers_down[touch.index] = true
 			_set_pointer(touch.position)
-		else:
+		elif _fingers_down.erase(touch.index):
 			_spit_requested = true
 	elif event is InputEventScreenDrag:
 		_set_pointer((event as InputEventScreenDrag).position)

@@ -113,6 +113,16 @@ test filter="": import
 smoke: import
     {{ dev }} smoke
 
+# AI-vs-AI series for difficulty tuning (slow, not part of check): just duel hard normal 20
+[group('quality')]
+duel a="hard" b="normal" games="20" points="7": import
+    {{ dev }} duel {{ a }} {{ b }} {{ games }} {{ points }}
+
+# Criterion-style micro-benchmarks (machine-dependent, not part of check): just bench planner base
+[group('quality')]
+bench filter="" save="" compare="": import
+    {{ dev }} bench --filter={{ filter }} --save={{ save }} --compare={{ compare }}
+
 # Everything CI runs — agents: run before declaring a task done
 [group('quality')]
 check: fmt-check lint test smoke

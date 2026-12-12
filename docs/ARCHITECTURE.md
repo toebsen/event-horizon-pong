@@ -39,6 +39,8 @@ autoload: Events (signal bus) · Settings (difficulty, haptics, input actions)
 | `views/black_hole_view.*`, `views/comet_view.*` | Visuals; read-only access to sim. |
 | `views/field_camera.gd` | Aspect-aware framing + screen→field projection. |
 | `hud/hud.*` | Score, masses, toasts, game-over panel. |
+| `debug/perf_*` | Perf overlay (`PerfOverlay`, `PerfGraph`) and `PerfStats` rolling ms windows. Match times input/AI/sim each physics tick; overlay only reads. F3 or three-finger tap toggles it (debug builds only). |
+| `pause/pause_menu.*` | Pause overlay (`pause` action, on-screen button, Android back, focus loss). Pauses the tree; runs with `process_mode = ALWAYS` and unpauses before restart/quit. |
 | `menu/main_menu.*` | Difficulty selection. |
 | `input_actions.gd` | Registers default key bindings at startup. |
 
@@ -77,6 +79,17 @@ ring buffers into a 2-row `RGBAF` texture each frame (`head`, `count`, `capacity
 
 Profile on device before optimising; candidates for later: plan on a worker thread, cache the
 opponent's retarded pull per step, lower grid resolution on low-end devices.
+
+## Profiling
+
+- **Overlay:** F3 or a three-finger tap (debug builds only) shows fps, frame/physics ms, input/AI/sim cost (last, avg,
+  max over 120 ticks), render CPU/GPU ms and draw calls, plus a per-tick bar graph (AI in orange,
+  16.7 ms budget line) that makes the planner's once-per-think spike visible. Render GPU shows
+  `n/a` when the driver reports no GPU timing.
+- **Monitors:** the editor Debugger > Monitors tab graphs `game/ai_ms` and `game/sim_ms`; this also
+  works against a phone attached via remote debug.
+- **Per-function detail:** the editor Profiler / Visual Profiler (also over remote debug).
+- **Core micro-benchmarks:** `just bench`.
 
 ## Extending
 

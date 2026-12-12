@@ -19,7 +19,7 @@ Tick the box (`[x]`) in the same commit that completes the item.
 
 - [ ] Feel parity with `prototype/web/index.html` (side-by-side): grid look, glow, sling feel.
       *Done when* a playtester can't tell which feels "more right".
-- [ ] Pause menu (action `pause`), resume / restart / quit.
+- [x] Pause menu (action `pause`), resume / restart / quit.
 - [ ] Audio pass: mass-pitched drone per hole, swallow chirp, spit, goal, wave whoosh (listen to `Events`).
 - [ ] Haptics tuned per event; setting respected.
 - [ ] Verify every export preset once on a real machine (`just build-*`); let the editor re-save
@@ -28,7 +28,32 @@ Tick the box (`[x]`) in the same commit that completes the item.
       measure frame time and AI plan time.
 - [ ] Enable GitHub Pages (Settings → Pages → GitHub Actions) and confirm the web deploy.
 - [ ] Difficulty tuning: Easy beatable by a first-time player, Hard wins ≥ 70 % vs. Normal AI
-      (add an AI-vs-AI test harness in `tests/`).
+      (add an AI-vs-AI test harness in `tests/`). *Harness done (`just duel`); 2026-12-12: Hard 18/20
+      vs Normal, Normal 19/20 vs Easy. Open: first-time-player playtest of Easy.*
+
+## M1.5 — Performance budget
+
+Tools exist: perf overlay (F3 / three-finger tap), editor Debugger → Monitors (`game/ai_ms`,
+`game/sim_ms`), `just bench` (criterion-style, baselines in `build/bench/`), `just duel`.
+
+- [x] Perf overlay and core micro-benchmarks (`just bench`).
+- [ ] **PlannerAI per-tick cost.** Today the whole plan runs in one physics tick every
+      `think_interval`. Measured 2026-12-12 (desktop, editor binary, debug GDScript, `just bench`):
+      `plan_hard` 14.7 ms, `plan_normal` 12.7 ms, `plan_easy` 10.9 ms; 66 candidates each, about
+      3.4 µs per simulated step per candidate (one opponent `retarded_state` alone is 1.7 µs).
+      Budget in ARCHITECTURE.md: 4 ms/tick. Fix in two separately measured commits:
+      1. *Cheaper, same decisions:* first add a fast unit test that pins `plan()` targets on
+         deterministic states, then optimise `_evaluate`: no per-step `PackedVector2Array`
+         from `BlackHole.steer`, inline `pull` and the history index math, hoist `cfg` reads.
+         The pin test must still pass. Compare with `just bench planner "" <baseline>`.
+      2. *Spread over ticks:* evaluate a slice of candidates per physics tick across one
+         `think_interval` and apply the best target when the slice set is done (spit and
+         "go home" stay immediate; single-threaded, deterministic). Add a worst-single-tick
+         `ai.update()` bench. Slicing changes decisions, so re-run `just duel hard normal 20`
+         and `just duel normal easy 20` and compare with the M1 baseline (Hard 18/20, 76 %
+         points; Normal 19/20, 74 %); lower `think_interval` if every tier got weaker.
+      *Done when* worst `ai.update()` tick ≤ 2 ms for every profile on desktop debug, the duel
+      targets still hold, and the Android overlay shows no AI spikes over the frame budget.
 
 ## M2 — Modes & onboarding
 

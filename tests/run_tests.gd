@@ -8,6 +8,11 @@ const TEST_DIR := "res://tests/unit"
 
 
 func _initialize() -> void:
+	# Deferred so the root viewport is inside the tree: tests may add nodes to it.
+	_run_all.call_deferred()
+
+
+func _run_all() -> void:
 	var filter := ""
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--filter="):
