@@ -44,7 +44,7 @@ Tools exist: perf overlay (F3 / three-finger tap), editor Debugger → Monitors 
 `game/sim_ms`), `just bench` (criterion-style, baselines in `build/bench/`), `just duel`.
 
 - [x] Perf overlay and core micro-benchmarks (`just bench`).
-- [ ] **PlannerAI per-tick cost.** Today the whole plan runs in one physics tick every
+- [x] **PlannerAI per-tick cost.** Today the whole plan runs in one physics tick every
       `think_interval`. Measured 2026-12-12 (desktop, editor binary, debug GDScript, `just bench`):
       `plan_hard` 14.7 ms, `plan_normal` 12.7 ms, `plan_easy` 10.9 ms; 66 candidates each, about
       3.4 µs per simulated step per candidate (one opponent `retarded_state` alone is 1.7 µs).
@@ -62,6 +62,11 @@ Tools exist: perf overlay (F3 / three-finger tap), editor Debugger → Monitors 
       Phone (Galaxy A52s, debug APK, 2026-12-12): worst `ai.update()` tick 43.7–45.2 ms.
       *Done when* worst `ai.update()` tick ≤ 2 ms for every profile on desktop debug, the duel
       targets still hold, and the Android overlay shows no AI spikes over the frame budget.
+      *Result 2026-12-12* (`ea6dbc7` cheaper evaluation, `6e7a6fb` slicing): one-shot plan on
+      desktop debug easy 12.7 → 2.8 ms, normal 14.4 → 3.4 ms, hard 16.8 → 3.7 ms; worst tick
+      0.18 / 0.34 / 0.54 ms. Duels: hard beats normal 18/20 (71 % of points), normal beats easy
+      20/20 (79 %). Galaxy A52s, Normal AI: worst AI tick 43.7–45.2 → 1.30–1.37 ms, no spikes in
+      the overlay graph, 116–121 fps.
 
 ## M2 — Modes & onboarding
 
