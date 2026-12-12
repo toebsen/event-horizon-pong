@@ -26,7 +26,7 @@ Tick the box (`[x]`) in the same commit that completes the item.
       `export_presets.cfg` and commit the result.
 - [ ] Android debug build on a device (`just android-debug-keystore`, `just build-android`);
       measure frame time and AI plan time.
-- [ ] Enable GitHub Pages (Settings → Pages → GitHub Actions) and confirm the web deploy.
+- [x] Enable GitHub Pages (Settings → Pages → GitHub Actions) and confirm the web deploy.
 - [ ] Difficulty tuning: Easy beatable by a first-time player, Hard wins ≥ 70 % vs. Normal AI
       (add an AI-vs-AI test harness in `tests/`). *Harness done (`just duel`); 2026-12-12: Hard 18/20
       vs Normal, Normal 19/20 vs Easy. Open: first-time-player playtest of Easy.*
