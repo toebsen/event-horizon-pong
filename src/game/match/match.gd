@@ -35,6 +35,7 @@ var perf := PerfStats.new()
 @onready var _hud: Hud = $Hud
 @onready var _pause_menu: PauseMenu = $PauseMenu
 @onready var _perf_overlay: PerfOverlay = $PerfOverlay
+@onready var _audio: GameAudio = $GameAudio
 
 
 func _ready() -> void:
@@ -50,6 +51,7 @@ func _ready() -> void:
 	sim.swallowed.connect(_on_swallowed)
 	sim.spat.connect(_on_spat)
 	sim.goal_scored.connect(_on_goal_scored)
+	sim.wave_emitted.connect(_on_wave_emitted)
 	sim.match_over.connect(_on_match_over)
 	_hud.restart_requested.connect(_restart)
 	_hud.menu_requested.connect(_quit_to_menu)
@@ -87,6 +89,7 @@ func _process(delta: float) -> void:
 	_opponent_view.update_from(sim, GravitySim.OPPONENT, delta)
 	_comet_view.update_from(sim)
 	_hud.set_masses(sim.holes[0].mass, sim.holes[1].mass)
+	_audio.set_masses(sim.holes[0].mass, sim.holes[1].mass, sim.cfg.base_mass)
 
 
 func _on_swallowed(hole_index: int) -> void:
@@ -115,6 +118,10 @@ func _on_goal_scored(scorer_index: int) -> void:
 		_hud.toast("AI scores", OPPONENT_TOAST)
 	Events.goal_scored.emit(scorer_index)
 	Events.score_changed.emit(sim.score)
+
+
+func _on_wave_emitted(origin: Vector2, amplitude: float) -> void:
+	Events.wave_emitted.emit(origin, amplitude)
 
 
 func _restart() -> void:

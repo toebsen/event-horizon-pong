@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" path="res://src/game/hud/hud.tscn" id="9_hud"]
 [ext_resource type="PackedScene" path="res://src/game/pause/pause_menu.tscn" id="10_pause"]
 [ext_resource type="PackedScene" path="res://src/game/debug/perf_overlay.tscn" id="11_perf"]
+[ext_resource type="PackedScene" path="res://src/game/audio/game_audio.tscn" id="12_audio"]
 
 [sub_resource type="Environment" id="Environment_space"]
 background_mode = 1
@@ -58,3 +59,5 @@ script = ExtResource("8_control")
 [node name="PauseMenu" parent="." instance=ExtResource("10_pause")]
 
 [node name="PerfOverlay" parent="." instance=ExtResource("11_perf")]
+
+[node name="GameAudio" parent="." instance=ExtResource("12_audio")]
