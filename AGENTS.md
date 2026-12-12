@@ -30,6 +30,7 @@ Recipes must work on Linux/macOS (`sh`) **and** Windows (PowerShell 5.1+). Rules
 | One-time setup (Python tools via `uv sync`, Godot, export templates) | `just setup` |
 | Everything CI runs (format, lint, tests, smoke boot) | `just check` (alias `just ci`) |
 | Unit tests only | `just test` · filtered: `just test gravity` |
+| Micro-benchmarks of core hot paths (local, not in CI) | `just bench [filter] [save] [compare]` e.g. `just bench planner base` then `just bench planner "" base` → median/MAD/outliers, change vs baseline |
 | AI-vs-AI difficulty series (slow, not in CI) | `just duel hard normal 20` → win rate, point share, AI tick time |
 | Format / lint | `just fmt` · `just fmt-check` · `just lint` |
 | Run the game / one scene | `just run` · `just run res://src/game/match/match.tscn` |
