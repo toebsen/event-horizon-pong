@@ -96,4 +96,4 @@ opponent's retarded pull per step, lower grid resolution on low-end devices.
 - **New mechanic:** add config fields → logic in `src/core` + tests → view/UI → GDD entry.
 - **New level/modifier:** create a `SimConfig` variant `.tres`; later a `LevelDef` Resource that
   references config + goals (see roadmap M3).
-- **Audio/haptics:** listen to `Events` in a new autoload or node; don't touch the sim.
+- **Audio/haptics:** `GameAudio` (`src/game/audio/`, instanced in `match.tscn`) listens to `Events` and never touches the sim. It renders every sound from data (`SfxRecipe` rows in `config/audio/default_audio.tres`, via `Synth`) into `AudioStreamWAV`s at startup and plays them with plain `AudioStreamPlayer`s; the drone is a looped WAV retuned through `pitch_scale`. Not `AudioStreamGenerator`: the non-threaded web export only plays prebaked streams. Haptics go through `Settings.vibrate`.

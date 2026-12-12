@@ -120,7 +120,7 @@ Each level: short intro card with the real physics fact + one modifier + 3 star 
 - **Black holes:** black core, white photon ring, spinning coloured accretion disk; scale ∝ mass.
 - **Comet:** warm white core + fading trail.
 - **Camera:** fixed, tilted ~60°, auto-fits the field to any aspect ratio.
-- **Audio:** low drone per hole pitched by mass; rising "chirp" before swallow (inspiral nod); bass thump + ripple whoosh for waves; satisfying "ptoo" for spit.
+- **Audio:** all sounds synthesized in code (no audio files). Low triangle drone per hole, pitch ∝ 1/M like a black-hole ringdown (heavier hole rings lower; softened exponent keeps it audible on phone speakers, and the two holes sit a fifth apart). Swallow plays a rising "chirp" (inspiral chirp: frequency and amplitude both rise, then cut off; a pre-swallow chirp as the comet spirals in is a later idea). Spit is a falling "ptoo". Goal is a bass thump. Waves play a noise whoosh whose loudness ∝ wave amplitude (gravitational-wave strain).
 - **UI:** minimal HUD (score, masses); physics fact cards in menus.
 
 ## 9. Monetisation (proposal, undecided)
