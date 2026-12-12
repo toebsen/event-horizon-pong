@@ -9,7 +9,7 @@ project uses.
 ### Godot Engine (MIT)
 
 Every build contains the [Godot Engine](https://godotengine.org) 4.8. Its notice must come with
-each copy of the game:
+each copy of the game. Builds don't show it yet; the in-game Licenses screen (roadmap M4) will:
 
 ```
 Copyright (c) 2014-present Godot Engine contributors (see AUTHORS.md).

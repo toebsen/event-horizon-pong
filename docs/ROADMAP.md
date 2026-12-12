@@ -75,6 +75,9 @@ Tools exist: perf overlay (F3 / three-finger tap), editor Debugger → Monitors 
 - [ ] iOS export, store assets, privacy policy, accessibility (colour-blind safe palette option).
 - [ ] Daily anomaly mode (seeded modifiers).
 - [ ] Soft launch metrics hookup (privacy-friendly, opt-in).
+- [ ] In-game Licenses screen (from the menu): the Godot notice from `Engine.get_license_text()`
+      plus `Engine.get_copyright_info()`, and this game's credits. *Done when* every export
+      shows it; required before any store release (see `CREDITS.md`).
 
 ## Ideas backlog (unscheduled)
 
