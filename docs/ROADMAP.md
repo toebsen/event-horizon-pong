@@ -13,7 +13,7 @@ Tick the box (`[x]`) in the same commit that completes the item.
 - [x] Verify on real Godot 4.8: 24/24 unit tests pass, headless smoke boot clean, match renders
       with the Mobile renderer (`just screenshot`), web export runs in Chrome.
 - [ ] Open once in the editor (`just editor`), let it re-save scenes/presets, commit the diff.
-- [ ] First green CI run on GitHub.
+- [ ] First green CI run on GitHub (Ubuntu, Windows, macOS matrix).
 
 ## M1 — Playable vertical slice
 

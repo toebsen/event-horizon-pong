@@ -15,6 +15,14 @@ holes and gravity propagates at a finite speed. Design: `docs/GDD.md`. Architect
 All project automation goes through [`just`](https://just.systems) (`justfile` at the root).
 Run `just` to list every recipe. **Never add shell scripts or ad-hoc CI steps — add a recipe.**
 
+Recipes must work on Linux/macOS (`sh`) **and** Windows (PowerShell 5.1+). Rules:
+- A recipe line is a single plain command: no `&&`, `||`, pipes, redirects, `$VAR`, `[[ ]]`,
+  `if`, backslash line continuations or shebang (`#!`) recipes.
+- Anything with logic (downloads, file ops, conditions, env checks) goes into `tools/dev.py`
+  (Python 3.9+ stdlib only) and the recipe calls `{{ dev }} <command>`.
+- Read env vars with just's `env("NAME", "")`, not shell syntax. Use forward slashes in paths.
+- CI runs `just ci` on Ubuntu, Windows and macOS, so a non-portable recipe fails the build.
+
 | Task | Command |
 |---|---|
 | One-time setup (Python tools, Godot, export templates) | `just setup` |

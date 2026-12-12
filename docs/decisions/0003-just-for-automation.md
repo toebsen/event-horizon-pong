@@ -17,6 +17,9 @@ steps drift apart, and agents guess at commands.
   `just build-all`, `just package`, `just deploy-itch-all`), so CI is reproducible locally.
 - Secrets/machine paths come from environment variables (`.env` locally via `dotenv-load`,
   repository secrets/variables in CI). Nothing sensitive is committed.
+- Recipes are cross-platform: `sh` on Linux/macOS, Windows PowerShell on Windows
+  (`windows-shell`). Recipe lines are single plain commands; logic lives in `tools/dev.py`
+  (stdlib Python, already required for gdtoolkit). CI runs `just ci` on all three OSes.
 - Versioning goes through `just bump`, which updates `project.godot` and every export preset and
   increments the Android version code.
 
@@ -25,4 +28,6 @@ steps drift apart, and agents guess at commands.
 - + One documented command surface for humans and agents (`AGENTS.md` lists it).
 - + CI failures can be reproduced with the same recipe on a laptop.
 - − Contributors need `just` installed (`pip install rust-just`, `brew install just`, `cargo install just`).
-- − Recipes use bash; Windows contributors need Git Bash or WSL.
+- + Windows contributors use native PowerShell; no Git Bash/WSL needed.
+- − Two places to look (justfile for the command surface, tools/dev.py for logic); keep
+  recipes thin so the justfile stays readable.

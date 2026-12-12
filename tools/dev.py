@@ -1,0 +1,380 @@
+#!/usr/bin/env python3
+"""Cross-platform helpers behind the justfile (Linux, macOS, Windows/PowerShell).
+
+Don't call this directly — use `just` (run `just` to list recipes). Keeping the
+logic here (stdlib only) means every recipe line is a plain command that works in
+bash, zsh and PowerShell alike.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import platform
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import urllib.request
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+TOOLS = ROOT / ".tools"
+BUILD = ROOT / "build"
+APP = "event-horizon-pong"
+GODOT_VERSION = os.environ.get("GODOT_VERSION", "4.8")
+RELEASE_BASE = f"https://github.com/godotengine/godot/releases/download/{GODOT_VERSION}-stable"
+SMOKE_ERRORS = re.compile(r"SCRIPT ERROR|Parse Error|ERROR:")
+
+
+def fail(msg: str, code: int = 1) -> None:
+    print(f"error: {msg}", file=sys.stderr)
+    sys.exit(code)
+
+
+def system() -> str:
+    s = platform.system()
+    return {"Linux": "linux", "Darwin": "macos", "Windows": "windows"}.get(s, s.lower())
+
+
+# --- download helpers ---------------------------------------------------------------
+
+
+def download(url: str, dest: Path) -> None:
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    print(f"Downloading {url}", file=sys.stderr)
+    tmp = dest.with_suffix(dest.suffix + ".part")
+    with urllib.request.urlopen(url) as resp, open(tmp, "wb") as out:
+        shutil.copyfileobj(resp, out)
+    tmp.replace(dest)
+
+
+def extract(archive: Path, dest: Path) -> None:
+    dest.mkdir(parents=True, exist_ok=True)
+    if system() in ("linux", "macos") and shutil.which("unzip"):
+        # The unzip CLI keeps executable bits and macOS app bundle symlinks.
+        subprocess.run(["unzip", "-q", "-o", str(archive), "-d", str(dest)], check=True)
+    else:
+        with zipfile.ZipFile(archive) as z:
+            z.extractall(dest)
+
+
+# --- Godot binary ---------------------------------------------------------------------
+
+
+def _cached_godot() -> Path:
+    d = TOOLS / f"godot-{GODOT_VERSION}"
+    stem = f"Godot_v{GODOT_VERSION}-stable"
+    os_name, machine = system(), platform.machine().lower()
+    if os_name == "linux":
+        if machine not in ("x86_64", "amd64"):
+            fail(f"No auto-download for Linux/{machine}. Install Godot {GODOT_VERSION} and set GODOT in .env")
+        archive, binary = f"{stem}_linux.x86_64.zip", d / f"{stem}_linux.x86_64"
+    elif os_name == "windows":
+        # The *_console.exe variant prints to the terminal (needed for headless runs/CI).
+        archive, binary = f"{stem}_win64.exe.zip", d / f"{stem}_win64_console.exe"
+    elif os_name == "macos":
+        archive, binary = f"{stem}_macos.universal.zip", d / "Godot.app" / "Contents" / "MacOS" / "Godot"
+    else:
+        fail(f"Unsupported OS {platform.system()}. Install Godot and set GODOT in .env")
+    if not binary.exists():
+        zip_path = d / archive
+        download(f"{RELEASE_BASE}/{archive}", zip_path)
+        extract(zip_path, d)
+        zip_path.unlink()
+        if os_name != "windows":
+            binary.chmod(0o755)
+    return binary
+
+
+def godot_binary() -> Path:
+    if os.environ.get("GODOT"):
+        return Path(os.environ["GODOT"])
+    on_path = shutil.which("godot")
+    if on_path:
+        try:
+            out = subprocess.run([on_path, "--version"], capture_output=True, text=True, timeout=60, check=False).stdout
+            if out.startswith(GODOT_VERSION):
+                return Path(on_path)
+        except (OSError, subprocess.TimeoutExpired):
+            pass
+    return _cached_godot()
+
+
+def run_godot(args: list[str], quiet: bool = False, capture: bool = False) -> subprocess.CompletedProcess:
+    cmd = [str(godot_binary()), *args]
+    if capture:
+        return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, errors="replace", check=False)
+    stream = subprocess.DEVNULL if quiet else None
+    return subprocess.run(cmd, cwd=ROOT, stdout=stream, stderr=stream, check=False)
+
+
+# --- commands -------------------------------------------------------------------------
+
+
+def cmd_import(_: argparse.Namespace) -> int:
+    # Rebuilds .godot/ (class cache, imported resources). Non-zero exit is not fatal here;
+    # real errors surface in `test` / `smoke`.
+    run_godot(["--headless", "--path", ".", "--import"], quiet=True)
+    return 0
+
+
+def templates_dir() -> Path:
+    os_name = system()
+    if os_name == "windows":
+        base = Path(os.environ["APPDATA"]) / "Godot"
+    elif os_name == "macos":
+        base = Path.home() / "Library" / "Application Support" / "Godot"
+    else:
+        base = Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local" / "share")) / "godot"
+    return base / "export_templates" / f"{GODOT_VERSION}.stable"
+
+
+def cmd_templates(_: argparse.Namespace) -> int:
+    dest = templates_dir()
+    if (dest / "version.txt").exists():
+        print(f"Export templates present: {dest}")
+        return 0
+    with tempfile.TemporaryDirectory() as tmp:
+        tpz = Path(tmp) / "templates.tpz"
+        download(f"{RELEASE_BASE}/Godot_v{GODOT_VERSION}-stable_export_templates.tpz", tpz)
+        with zipfile.ZipFile(tpz) as z:
+            z.extractall(tmp)
+        dest.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(Path(tmp) / "templates", dest, dirs_exist_ok=True)
+    print(f"Installed export templates to {dest}")
+    return 0
+
+
+def cmd_test(a: argparse.Namespace) -> int:
+    return run_godot(
+        ["--headless", "--path", ".", "-s", "res://tests/run_tests.gd", "--", f"--filter={a.filter}"]
+    ).returncode
+
+
+def cmd_smoke(a: argparse.Namespace) -> int:
+    res = run_godot(["--headless", "--path", ".", a.scene, "--quit-after", str(a.frames)], capture=True)
+    log = (res.stdout or "") + (res.stderr or "")
+    TOOLS.mkdir(exist_ok=True)
+    (TOOLS / "smoke.log").write_text(log, encoding="utf-8")
+    print(log)
+    bad = [line for line in log.splitlines() if SMOKE_ERRORS.search(line)]
+    if bad:
+        print("\n".join(bad), file=sys.stderr)
+        fail("smoke run reported errors (full log: .tools/smoke.log)")
+    if res.returncode != 0:
+        fail(f"Godot exited with {res.returncode}")
+    return 0
+
+
+def ensure_build_dir() -> None:
+    BUILD.mkdir(exist_ok=True)
+    (BUILD / ".gdignore").touch()  # keep Godot from importing build outputs
+
+
+def cmd_screenshot(a: argparse.Namespace) -> int:
+    ensure_build_dir()
+    out = Path(a.out).resolve()
+    args = [
+        "--path",
+        ".",
+        "--resolution",
+        "720x1280",
+        "-s",
+        "res://tests/capture/capture.gd",
+        "--",
+        f"--scene={a.scene}",
+        f"--out={out}",
+        f"--frames={a.frames}",
+    ]
+    cmd = [str(godot_binary()), *args]
+    if system() == "linux" and not os.environ.get("DISPLAY") and shutil.which("xvfb-run"):
+        cmd = ["xvfb-run", "-a", "-s", "-screen 0 720x1280x24", *cmd]
+    return subprocess.run(cmd, cwd=ROOT, check=False).returncode
+
+
+def cmd_export(a: argparse.Namespace) -> int:
+    ensure_build_dir()
+    path = Path(a.path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    rc = run_godot(["--headless", "--path", ".", f"--export-{a.mode}", a.preset, str(path.resolve())]).returncode
+    if rc == 0 and not path.exists():
+        fail(f"Export reported success but {path} is missing")
+    return rc
+
+
+def project_version() -> str:
+    m = re.search(r'^config/version="([^"]*)"', (ROOT / "project.godot").read_text(encoding="utf-8"), re.MULTILINE)
+    return m.group(1) if m else "0.0.0"
+
+
+def cmd_version(_: argparse.Namespace) -> int:
+    print(project_version())
+    return 0
+
+
+def cmd_bump(a: argparse.Namespace) -> int:
+    new = a.version
+    if not re.fullmatch(r"\d+\.\d+\.\d+", new):
+        fail("version must look like 1.2.3")
+    proj = ROOT / "project.godot"
+    proj.write_text(
+        re.sub(
+            r'^config/version=".*"$', f'config/version="{new}"', proj.read_text(encoding="utf-8"), flags=re.MULTILINE
+        ),
+        encoding="utf-8",
+        newline="\n",
+    )
+    presets = ROOT / "export_presets.cfg"
+    text = presets.read_text(encoding="utf-8")
+    codes = [int(c) for c in re.findall(r"^version/code=(\d+)$", text, re.MULTILINE)]
+    code = (max(codes) if codes else 0) + 1
+    text = re.sub(r"^version/code=\d+$", f"version/code={code}", text, flags=re.MULTILINE)
+    text = re.sub(r'^version/name=".*"$', f'version/name="{new}"', text, flags=re.MULTILINE)
+    text = re.sub(r'^application/(short_version|version)=".*"$', rf'application/\1="{new}"', text, flags=re.MULTILINE)
+    presets.write_text(text, encoding="utf-8", newline="\n")
+    print(f"Version {new} (Android version code {code}). Commit, then: git tag v{new}; git push --tags")
+    return 0
+
+
+def cmd_package(_: argparse.Namespace) -> int:
+    dist = BUILD / "dist"
+    dist.mkdir(parents=True, exist_ok=True)
+    ver = project_version()
+    for name in ("web", "linux", "windows"):
+        src = BUILD / name
+        if src.is_dir():
+            shutil.make_archive(str(dist / f"{APP}-{ver}-{name}"), "zip", src)
+    mac = BUILD / "macos" / f"{APP}.zip"
+    if mac.exists():
+        shutil.copy2(mac, dist / f"{APP}-{ver}-macos.zip")
+    for f in sorted(dist.iterdir()):
+        print(f.relative_to(ROOT))
+    return 0
+
+
+def cmd_clean(a: argparse.Namespace) -> int:
+    targets = [BUILD, TOOLS / "smoke.log"]
+    if a.all:
+        targets += [ROOT / ".godot", TOOLS]
+    for t in targets:
+        if t.is_dir():
+            shutil.rmtree(t)
+        elif t.exists():
+            t.unlink()
+    return 0
+
+
+def cmd_require_env(a: argparse.Namespace) -> int:
+    missing = [n for n in a.names if not os.environ.get(n)]
+    if missing:
+        fail(f"set {', '.join(missing)} in .env (see .env.example)")
+    return 0
+
+
+def cmd_require_cmd(a: argparse.Namespace) -> int:
+    if not shutil.which(a.name):
+        fail(f"'{a.name}' not found on PATH. {a.hint}".strip())
+    return 0
+
+
+def cmd_require_os(a: argparse.Namespace) -> int:
+    if system() != a.os:
+        fail(f"this recipe needs {a.os} (you are on {system()})")
+    return 0
+
+
+def cmd_keystore(_: argparse.Namespace) -> int:
+    if not shutil.which("keytool"):
+        fail("keytool not found — install a JDK (17+) and add it to PATH")
+    TOOLS.mkdir(exist_ok=True)
+    ks = TOOLS / "debug.keystore"
+    if ks.exists():
+        print(f"Already exists: {ks}")
+    else:
+        subprocess.run(
+            [
+                "keytool",
+                "-genkeypair",
+                "-v",
+                "-keystore",
+                str(ks),
+                "-storepass",
+                "android",
+                "-alias",
+                "androiddebugkey",
+                "-keypass",
+                "android",
+                "-keyalg",
+                "RSA",
+                "-keysize",
+                "2048",
+                "-validity",
+                "10000",
+                "-dname",
+                "CN=Android Debug,O=Android,C=US",
+            ],
+            check=True,
+        )
+    print(
+        f"Add to .env:\n  GODOT_ANDROID_KEYSTORE_DEBUG_PATH={ks}\n"
+        "  GODOT_ANDROID_KEYSTORE_DEBUG_USER=androiddebugkey\n  GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD=android"
+    )
+    return 0
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(prog="tools/dev.py", description=__doc__)
+    sub = p.add_subparsers(dest="command", required=True)
+
+    # `godot` passes everything through untouched (handled before argparse, see below).
+    sub.add_parser("godot", help="run the pinned Godot with any arguments (downloads on first use)")
+    sub.add_parser("import").set_defaults(fn=cmd_import)
+    sub.add_parser("templates").set_defaults(fn=cmd_templates)
+    s = sub.add_parser("test")
+    s.add_argument("filter", nargs="?", default="")
+    s.set_defaults(fn=cmd_test)
+    s = sub.add_parser("smoke")
+    s.add_argument("--scene", default="res://src/game/match/match.tscn")
+    s.add_argument("--frames", type=int, default=120)
+    s.set_defaults(fn=cmd_smoke)
+    s = sub.add_parser("screenshot")
+    s.add_argument("scene")
+    s.add_argument("out")
+    s.add_argument("frames")
+    s.set_defaults(fn=cmd_screenshot)
+    s = sub.add_parser("export")
+    s.add_argument("preset")
+    s.add_argument("path")
+    s.add_argument("mode", choices=["debug", "release"])
+    s.set_defaults(fn=cmd_export)
+    sub.add_parser("version").set_defaults(fn=cmd_version)
+    s = sub.add_parser("bump")
+    s.add_argument("version")
+    s.set_defaults(fn=cmd_bump)
+    sub.add_parser("package").set_defaults(fn=cmd_package)
+    s = sub.add_parser("clean")
+    s.add_argument("--all", action="store_true")
+    s.set_defaults(fn=cmd_clean)
+    s = sub.add_parser("require-env")
+    s.add_argument("names", nargs="+")
+    s.set_defaults(fn=cmd_require_env)
+    s = sub.add_parser("require-cmd")
+    s.add_argument("name")
+    s.add_argument("hint", nargs="?", default="")
+    s.set_defaults(fn=cmd_require_cmd)
+    s = sub.add_parser("require-os")
+    s.add_argument("os", choices=["linux", "macos", "windows"])
+    s.set_defaults(fn=cmd_require_os)
+    sub.add_parser("keystore").set_defaults(fn=cmd_keystore)
+
+    if len(sys.argv) > 1 and sys.argv[1] == "godot":
+        return run_godot(sys.argv[2:]).returncode
+    a = p.parse_args()
+    return a.fn(a)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

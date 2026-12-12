@@ -11,10 +11,11 @@ Swallow the comet and spit it back as a jet.
 
 ## Quick start
 
-Everything runs through [`just`](https://just.systems) (`brew install just`, `cargo install just`,
-or `pip install rust-just`):
+Everything runs through [`just`](https://just.systems) ≥ 1.39 on Linux, macOS and Windows
+(PowerShell). Prerequisites: Python 3.9+ and just (`winget install Casey.Just`,
+`brew install just`, `cargo install just` or `pip install rust-just`):
 
-```bash
+```sh
 just              # list all recipes
 just setup        # Python tools + pinned Godot + export templates
 just run          # play
