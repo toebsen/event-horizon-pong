@@ -80,7 +80,7 @@ Control: the hole follows a target point (finger / mouse / keys) with accelerati
 
 ### 5.7 Opponent AI
 
-- **Planner AI:** every 0.12 s it simulates the next 1.6 s for ~66 candidate target points (grid over its zone + ring around the comet), using the same retarded-gravity physics, assuming the opponent stays still.
+- **Planner AI:** every 0.12 s it simulates the next 1.6 s for ~66 candidate target points (grid over its zone + ring around the comet), using the same retarded-gravity physics, assuming the opponent stays still. The candidates are scored a slice per physics tick, so the new target applies up to one think interval later.
 - Scoring: big penalty for conceding or swallowing; reward for comet velocity/position toward the opponent's goal; small cost for travel distance.
 - Difficulty knobs: planning interval, horizon length, candidate count, max speed, aim noise, reaction delay.
 - Prototype benchmark: returns ~95 % of balls against a skilled opponent → needs difficulty tiers.

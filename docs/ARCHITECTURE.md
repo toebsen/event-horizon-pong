@@ -74,7 +74,7 @@ ring buffers into a 2-row `RGBAF` texture each frame (`head`, `count`, `capacity
 | Item | Budget | Notes |
 |---|---|---|
 | Sim step | < 0.5 ms | 4 substeps × 2 holes × 3 retarded iterations |
-| AI plan | < 4 ms per plan (every 0.12–0.3 s) | ~66 candidates × 64 steps; reduce via `AIProfile` or move to a `WorkerThreadPool` task |
+| AI tick | < 2 ms worst `PlannerAI.update()` per physics tick (desktop debug) | A plan (~66 candidates × 48–64 steps, ~3 ms) is scored a slice per tick across `think_interval` from a snapshot of the start state, so the choice equals one-shot planning and lands a few ticks later. `just bench planner` reports `plan_*` and the per-tick `tick_*`. |
 | Grid | GPU only | ~3.8k vertices × 2 holes × 4 texture fetches |
 
 Profile on device before optimising; candidates for later: plan on a worker thread, cache the
@@ -84,7 +84,7 @@ opponent's retarded pull per step, lower grid resolution on low-end devices.
 
 - **Overlay:** F3 or a three-finger tap (debug builds only) shows fps, frame/physics ms, input/AI/sim cost (last, avg,
   max over 120 ticks), render CPU/GPU ms and draw calls, plus a per-tick bar graph (AI in orange,
-  16.7 ms budget line) that makes the planner's once-per-think spike visible. Render GPU shows
+  16.7 ms budget line) that makes any AI or sim cost spike visible. Render GPU shows
   `n/a` when the driver reports no GPU timing.
 - **Monitors:** the editor Debugger > Monitors tab graphs `game/ai_ms` and `game/sim_ms`; this also
   works against a phone attached via remote debug.

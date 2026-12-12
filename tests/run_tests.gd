@@ -23,7 +23,8 @@ func _run_all() -> void:
 	var started := Time.get_ticks_msec()
 	for file in _test_files():
 		var script := load(TEST_DIR.path_join(file)) as GDScript
-		if script == null:
+		# A script with a parse error still loads; it just can't be instantiated.
+		if script == null or not script.can_instantiate():
 			printerr("[LOAD ERROR] ", file)
 			failed += 1
 			continue
