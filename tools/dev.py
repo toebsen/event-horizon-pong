@@ -178,8 +178,14 @@ def cmd_duel(a: argparse.Namespace) -> int:
 
     workers = a.jobs or max(1, (os.cpu_count() or 2) - 1)
     print(f"{a.a} vs {a.b}: {a.games} games to {a.points}, {workers} in parallel...")
-    with ThreadPoolExecutor(max_workers=workers) as pool:
+    pool = ThreadPoolExecutor(max_workers=workers)
+    try:
         results = list(pool.map(one, range(a.games)))
+    except SystemExit:
+        # One broken game fails the series: don't wait for the queued ones.
+        pool.shutdown(wait=False, cancel_futures=True)
+        raise
+    pool.shutdown()
 
     a_wins = sum(1 for r in results if r["winner"] == r["a_seat"])
     timeouts = sum(1 for r in results if r["winner"] < 0)

@@ -20,7 +20,6 @@ var _text_timer := 0.0
 func _ready() -> void:
 	_panel.visible = false
 	set_process(false)
-	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
 
 
 func _exit_tree() -> void:
@@ -32,7 +31,9 @@ func _input(event: InputEvent) -> void:
 		toggle()
 	elif event is InputEventScreenTouch:
 		var touch := event as InputEventScreenTouch
-		if touch.pressed:
+		if touch.canceled:
+			_touches.clear()
+		elif touch.pressed:
 			_touches[touch.index] = true
 			if _touches.size() == 3:
 				toggle()
@@ -55,6 +56,9 @@ func toggle() -> void:
 func set_overlay_visible(value: bool) -> void:
 	_panel.visible = value
 	set_process(value)
+	_touches.clear()
+	# Render-time measurement costs every frame, so it only runs while the overlay shows.
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), value)
 	if value:
 		_graph.stats = stats
 		_text_timer = 0.0
