@@ -3,7 +3,6 @@ extends TestCase
 ## planner keep its choices. If a change is meant to alter decisions, re-pin by running
 ## `dump()` (prints the table below) and re-check `just duel`.
 
-const DT := 1.0 / 60.0
 const PROFILES: Array[String] = ["easy", "normal", "hard"]
 ## [profile][scenario] → target chosen by plan() before the 2026-12-12 optimisation.
 const EXPECTED := {
@@ -13,34 +12,10 @@ const EXPECTED := {
 }
 
 
-## Mid-rally state: both holes have moved for 3 s (history filled), the comet is free.
-static func scenario(index: int) -> GravitySim:
-	var cfg := SimConfig.new()
-	cfg.rng_seed = 99
-	var sim := GravitySim.new(cfg, DT)
-	var comet_pos: Array[Vector2] = [Vector2(-1.5, -2.0), Vector2(2.5, 1.0), Vector2(0.3, -4.5)]
-	var comet_vel: Array[Vector2] = [Vector2(1.2, -3.0), Vector2(-2.0, -1.5), Vector2(0.5, 2.5)]
-	var ticks := 180
-	for t in ticks:
-		var u := float(t) / float(ticks)
-		var player: BlackHole = sim.holes[GravitySim.PLAYER]
-		var ai: BlackHole = sim.holes[GravitySim.OPPONENT]
-		player.position = Vector2(sin(u * 3.0 + index) * 2.5, cfg.player_start_z - u * 0.8)
-		ai.position = Vector2(cos(u * 2.0 + index) * 2.0, cfg.ai_start_z + u * 0.6)
-		ai.mass = cfg.base_mass + 8.0 * index
-		player.record()
-		ai.record()
-	sim.time = ticks * DT
-	sim.comet.state = Comet.State.FREE
-	sim.comet.position = comet_pos[index]
-	sim.comet.velocity = comet_vel[index]
-	return sim
-
-
 static func plan_for(profile_name: String, index: int) -> Vector2:
 	var profile := load("res://config/ai/%s.tres" % profile_name) as AIProfile
 	var ai := PlannerAI.new(profile, GravitySim.OPPONENT, 1)
-	return ai.plan(scenario(index))
+	return ai.plan(PlannerScenarios.build(index))
 
 
 ## Prints the EXPECTED table for the current planner.

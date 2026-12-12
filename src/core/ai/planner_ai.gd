@@ -4,6 +4,10 @@ extends RefCounted
 ## ~1.6 s for a set of candidate target points — using the same retarded
 ## gravity as the real game — and steers toward the best one.
 ##
+## The candidates of one plan are scored a slice per tick across the think interval, all
+## against a snapshot of the moment the plan started, so no single tick pays for the whole
+## plan and the choice is the same as planning in one go (it just lands a few ticks later).
+##
 ## Assumes the opponent hole stays where it is. Pure logic: call `update()`
 ## once per physics tick.
 
@@ -36,6 +40,13 @@ var _o_mass: float = 0.0
 var _o_speed_limit: float = 0.0
 var _o_comet_pos := Vector2.ZERO
 var _o_comet_vel := Vector2.ZERO
+## Plan in progress: candidates, how many are scored, how many per tick, best so far.
+var _planning := false
+var _plan_candidates := PackedVector2Array()
+var _plan_cursor: int = 0
+var _plan_slice: int = 1
+var _plan_best := Vector2.ZERO
+var _plan_best_score: float = -INF
 
 
 func _init(ai_profile: AIProfile, index: int = 1, seed_value: int = 0) -> void:
@@ -59,9 +70,17 @@ func update(sim: GravitySim) -> void:
 	var comet: Comet = sim.comet
 
 	if comet.state == Comet.State.HELD and comet.held_by == hole_index:
+		_planning = false
 		_handle_spit(sim)
 		return
 	_hold_started_at = -1.0
+
+	if _planning:
+		if comet.state == Comet.State.FREE:
+			if _evaluate_next(sim, _plan_slice):
+				_finish_plan(me)
+			return
+		_planning = false  # the rally changed under the plan: drop it
 
 	if sim.time < _next_think:
 		return
@@ -74,23 +93,53 @@ func update(sim: GravitySim) -> void:
 		me.target = Vector2(0.0, home_z)
 		return
 
-	var best := plan(sim)
-	if profile.target_noise > 0.0:
-		best += Vector2(rng.randfn(), rng.randfn()) * profile.target_noise
-	me.target = best
+	_begin_plan(sim)
+	var ticks: int = maxi(1, floori(profile.think_interval / sim.fixed_dt))
+	_plan_slice = ceili(float(_plan_candidates.size()) / float(ticks))
+	_planning = true
+	if _evaluate_next(sim, _plan_slice):
+		_finish_plan(me)
 
 
 ## Returns the best target point for our hole, evaluating every candidate now.
 func plan(sim: GravitySim) -> Vector2:
+	_begin_plan(sim)
+	_evaluate_next(sim, _plan_candidates.size())
+	return _plan_best
+
+
+## True while a plan is being scored across ticks.
+func is_planning() -> bool:
+	return _planning
+
+
+func _begin_plan(sim: GravitySim) -> void:
 	_take_snapshot(sim)
-	var best_score := -INF
-	var best: Vector2 = _o_target
-	for candidate in _candidates(sim.holes[hole_index], sim.comet):
+	_plan_candidates = _candidates(sim.holes[hole_index], sim.comet)
+	_plan_cursor = 0
+	_plan_best = _o_target
+	_plan_best_score = -INF
+
+
+## Scores up to `count` more candidates; returns true once every candidate is scored.
+func _evaluate_next(sim: GravitySim, count: int) -> bool:
+	var end: int = mini(_plan_cursor + count, _plan_candidates.size())
+	while _plan_cursor < end:
+		var candidate: Vector2 = _plan_candidates[_plan_cursor]
 		var s: float = _evaluate(sim, candidate)
-		if s > best_score:
-			best_score = s
-			best = candidate
-	return best
+		if s > _plan_best_score:
+			_plan_best_score = s
+			_plan_best = candidate
+		_plan_cursor += 1
+	return _plan_cursor >= _plan_candidates.size()
+
+
+func _finish_plan(me: BlackHole) -> void:
+	_planning = false
+	var best := _plan_best
+	if profile.target_noise > 0.0:
+		best += Vector2(rng.randfn(), rng.randfn()) * profile.target_noise
+	me.target = best
 
 
 func _candidates(me: BlackHole, comet: Comet) -> PackedVector2Array:

@@ -74,7 +74,7 @@ ring buffers into a 2-row `RGBAF` texture each frame (`head`, `count`, `capacity
 | Item | Budget | Notes |
 |---|---|---|
 | Sim step | < 0.5 ms | 4 substeps × 2 holes × 3 retarded iterations |
-| AI plan | < 4 ms per plan (every 0.12–0.3 s) | ~66 candidates × 64 steps; reduce via `AIProfile` or move to a `WorkerThreadPool` task |
+| AI tick | < 2 ms worst `PlannerAI.update()` per physics tick (desktop debug) | A plan (~66 candidates × 48–64 steps, ~3 ms) is scored a slice per tick across `think_interval` from a snapshot of the start state, so the choice equals one-shot planning and lands a few ticks later. `just bench planner` reports `plan_*` and the per-tick `tick_*`. |
 | Grid | GPU only | ~3.8k vertices × 2 holes × 4 texture fetches |
 
 Profile on device before optimising; candidates for later: plan on a worker thread, cache the
