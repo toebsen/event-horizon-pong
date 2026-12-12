@@ -66,4 +66,4 @@ A good first prompt: *"Read AGENTS.md, then do the first unchecked item in docs/
 
 Code is [MIT](LICENSE). Sounds, icon, media and the name "Event Horizon Pong" are reserved; see
 [LICENSE-ASSETS.md](LICENSE-ASSETS.md). The shipped game also includes the Godot Engine, which is
-MIT-licensed and whose notice must come with every build.
+MIT-licensed and whose notice must come with every build; see [CREDITS.md](CREDITS.md).
