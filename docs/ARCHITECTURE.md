@@ -1,0 +1,86 @@
+# Architecture
+
+## Layers
+
+```
+┌──────────────────────────── src/game (Nodes, scenes) ────────────────────────────┐
+│  menu/main_menu.tscn ──► match/match.tscn                                         │
+│                            │                                                      │
+│   PlayerControl ──writes target / spit──┐        ┌──reads state── views/*        │
+│   (touch, mouse, keys)                  ▼        │   SpacetimeGrid (GPU shader)   │
+│                                  ┌─────────────┐ │   BlackHoleView ×2, CometView  │
+│   PlannerAI (src/core/ai) ─────► │ GravitySim  │─┘   FieldCamera, ArenaLines      │
+│                                  │ (src/core)  │──signals──► match.gd ─► Hud      │
+│                                  └─────────────┘                  └──► Events     │
+└───────────────────────────────────────────────────────────────────────────────────┘
+autoload: Events (signal bus) · Settings (difficulty, haptics, input actions)
+```
+
+### `src/core/` — simulation (pure GDScript)
+
+| File | Responsibility |
+|---|---|
+| `sim_config.gd` | `SimConfig` Resource: every tunable number. Default: `config/default_sim_config.tres`. |
+| `hole_history.gd` | Fixed-step ring buffer of (x, z, mass). O(1) lookup of "state `age` seconds ago". |
+| `black_hole.gd` | Paddle state + steering (`steer()` is static and shared with the AI's look-ahead). |
+| `comet.gd` | Ball state machine: `FREE`, `HELD`, `RESPAWNING`. |
+| `gravity_sim.gd` | The match: retarded gravity, substepped comet integration, horizons, swallow/spit, goals, waves, signals. |
+| `sheet_math.gd` | Visual "rubber sheet" formulas shared with the shader. |
+| `ai/ai_profile.gd` | `AIProfile` Resource: difficulty knobs. Instances in `config/ai/`. |
+| `ai/planner_ai.gd` | Model-predictive opponent (simulates candidate moves with the same physics). |
+
+### `src/game/` — presentation & input
+
+| Path | Responsibility |
+|---|---|
+| `match/match.gd/.tscn` | Composition root for a match; fixed-step loop; signal wiring. |
+| `match/player_control.gd` | Input → target point / spit request. Mouse is emulated as touch. |
+| `views/spacetime_grid.*` | Line mesh displaced in a vertex shader using both holes' history textures. |
+| `views/black_hole_view.*`, `views/comet_view.*` | Visuals; read-only access to sim. |
+| `views/field_camera.gd` | Aspect-aware framing + screen→field projection. |
+| `hud/hud.*` | Score, masses, toasts, game-over panel. |
+| `menu/main_menu.*` | Difficulty selection. |
+| `input_actions.gd` | Registers default key bindings at startup. |
+
+## Simulation tick (60 Hz)
+
+1. `PlayerControl.apply(sim)` and `PlannerAI.update(sim)` set targets / request spits.
+2. `GravitySim.step(dt)`:
+   1. advance `time`; move holes (steering, evaporation, jerk waves); record history.
+   2. comet: `FREE` → 4 substeps of retarded-gravity integration, walls, horizons, goals;
+      `HELD` → follow holder, auto-spit after `max_hold_time`; `RESPAWNING` → countdown, serve.
+   3. prune expired waves.
+3. Signals fire synchronously during step (`swallowed`, `spat`, `goal_scored`, `wave_emitted`,
+   `served`, `match_over`).
+
+## Finite-speed gravity
+
+`retarded_state(hole, p)` solves `t_r = now − |p − x(t_r)| / c` by 3 fixed-point iterations
+starting from the newest sample. History is recorded every tick, so `sample(age)` is an index
+computation plus a lerp. The GPU does the same per grid vertex: `SpacetimeGrid` uploads both
+ring buffers into a 2-row `RGBAF` texture each frame (`head`, `count`, `capacity` as uniforms).
+
+## Determinism
+
+- All randomness goes through `GravitySim.rng` / `PlannerAI.rng`, seeded from config
+  (`rng_seed = 0` → random). Tests use fixed seeds.
+- Only fixed `dt` steps. Float determinism across platforms is *not* guaranteed by GDScript;
+  for future online play use input-delay/rollback with periodic state sync.
+
+## Performance budget (mid-range phone)
+
+| Item | Budget | Notes |
+|---|---|---|
+| Sim step | < 0.5 ms | 4 substeps × 2 holes × 3 retarded iterations |
+| AI plan | < 4 ms per plan (every 0.12–0.3 s) | ~66 candidates × 64 steps; reduce via `AIProfile` or move to a `WorkerThreadPool` task |
+| Grid | GPU only | ~3.8k vertices × 2 holes × 4 texture fetches |
+
+Profile on device before optimising; candidates for later: plan on a worker thread, cache the
+opponent's retarded pull per step, lower grid resolution on low-end devices.
+
+## Extending
+
+- **New mechanic:** add config fields → logic in `src/core` + tests → view/UI → GDD entry.
+- **New level/modifier:** create a `SimConfig` variant `.tres`; later a `LevelDef` Resource that
+  references config + goals (see roadmap M3).
+- **Audio/haptics:** listen to `Events` in a new autoload or node; don't touch the sim.

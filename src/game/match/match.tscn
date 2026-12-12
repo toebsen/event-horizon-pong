@@ -1,0 +1,54 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/match/match.gd" id="1_match"]
+[ext_resource type="Script" path="res://src/game/views/field_camera.gd" id="2_camera"]
+[ext_resource type="Script" path="res://src/game/views/starfield.gd" id="3_stars"]
+[ext_resource type="Script" path="res://src/game/views/spacetime_grid.gd" id="4_grid"]
+[ext_resource type="Script" path="res://src/game/views/arena_lines.gd" id="5_arena"]
+[ext_resource type="PackedScene" path="res://src/game/views/black_hole_view.tscn" id="6_hole"]
+[ext_resource type="PackedScene" path="res://src/game/views/comet_view.tscn" id="7_comet"]
+[ext_resource type="Script" path="res://src/game/match/player_control.gd" id="8_control"]
+[ext_resource type="PackedScene" path="res://src/game/hud/hud.tscn" id="9_hud"]
+
+[sub_resource type="Environment" id="Environment_space"]
+background_mode = 1
+background_color = Color(0.012, 0.012, 0.04, 1)
+glow_enabled = true
+glow_intensity = 1.0
+glow_bloom = 0.2
+glow_blend_mode = 0
+glow_hdr_threshold = 0.7
+
+[node name="Match" type="Node3D"]
+script = ExtResource("1_match")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_space")
+
+[node name="FieldCamera" type="Camera3D" parent="."]
+fov = 50.0
+far = 300.0
+script = ExtResource("2_camera")
+
+[node name="Starfield" type="MeshInstance3D" parent="."]
+script = ExtResource("3_stars")
+
+[node name="SpacetimeGrid" type="MeshInstance3D" parent="."]
+script = ExtResource("4_grid")
+
+[node name="ArenaLines" type="MeshInstance3D" parent="."]
+script = ExtResource("5_arena")
+
+[node name="PlayerHole" parent="." instance=ExtResource("6_hole")]
+color = Color(1, 0.541, 0.239, 1)
+show_aim = true
+
+[node name="OpponentHole" parent="." instance=ExtResource("6_hole")]
+color = Color(0.239, 0.851, 1, 1)
+
+[node name="Comet" parent="." instance=ExtResource("7_comet")]
+
+[node name="PlayerControl" type="Node" parent="."]
+script = ExtResource("8_control")
+
+[node name="Hud" parent="." instance=ExtResource("9_hud")]

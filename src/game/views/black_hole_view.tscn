@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/views/black_hole_view.gd" id="1_view"]
+
+[sub_resource type="SphereMesh" id="SphereMesh_core"]
+radius = 1.0
+height = 2.0
+radial_segments = 32
+rings = 16
+
+[sub_resource type="TorusMesh" id="TorusMesh_photon"]
+inner_radius = 1.05
+outer_radius = 1.22
+rings = 64
+ring_segments = 8
+
+[sub_resource type="TorusMesh" id="TorusMesh_disk"]
+inner_radius = 1.4
+outer_radius = 3.0
+rings = 64
+ring_segments = 8
+
+[sub_resource type="TorusMesh" id="TorusMesh_ghost"]
+inner_radius = 0.42
+outer_radius = 0.52
+rings = 40
+ring_segments = 6
+
+[node name="BlackHoleView" type="Node3D"]
+script = ExtResource("1_view")
+
+[node name="Disk" type="MeshInstance3D" parent="."]
+mesh = SubResource("TorusMesh_disk")
+
+[node name="Core" type="MeshInstance3D" parent="."]
+mesh = SubResource("SphereMesh_core")
+
+[node name="PhotonRing" type="MeshInstance3D" parent="."]
+mesh = SubResource("TorusMesh_photon")
+
+[node name="Ghost" type="MeshInstance3D" parent="."]
+mesh = SubResource("TorusMesh_ghost")
+
+[node name="AimLine" type="MeshInstance3D" parent="."]

@@ -1,0 +1,158 @@
+# Event Horizon Pong — Game Design Document
+
+> Working title. Status: **pre-production** · Engine: Godot 4.7+ · Target: iOS / Android (portrait), desktop & web for dev builds.
+
+## 1. One-liner
+
+Pong where the paddles are black holes. You never touch the ball: you bend spacetime to sling a comet past your opponent, while your gravity travels at a finite speed and lags behind you.
+
+## 2. Design pillars
+
+1. **Real physics is the gameplay.** Every mechanic maps to a real concept (Newtonian gravity, the finite speed of gravity, event horizons, gravitational waves, relativistic jets). We exaggerate scales, never invent rules that contradict the concept.
+2. **Readable at a glance.** The spacetime grid *is* the UI: dents show gravity, ripples show waves, ghost rings show delay. A player should learn the physics by watching it.
+3. **Short, skill-based rallies.** A point lasts 5–20 seconds. Mastery comes from timing and positioning, not stats or grinding.
+4. **Nerdy, not academic.** Tooltips and level intros teach one real idea at a time with a wink ("Gravity isn't instant. Neither is your apology.").
+
+## 3. Target audience & platform
+
+- Players who like physics toys, puzzle-action and "one more round" arcade games (ages 12+).
+- Mobile-first: one-thumb control, portrait, 2–5 minute sessions, playable offline.
+- Secondary: desktop/web builds for development, trailers and a free browser demo.
+
+## 4. Core loop
+
+```
+Serve → steer your black hole → comet curves through both gravity wells
+     → (a) comet crosses a goal line → point
+     → (b) comet crosses an event horizon → swallowed → aim → SPIT → rally continues
+→ first to N points wins the match → rewards / next level
+```
+
+## 5. Mechanics
+
+All numbers are prototype values in game units (field ≈ 11 × 19 units). They live in `config/default_sim_config.tres` (`SimConfig` resource) and are expected to change during tuning.
+
+### 5.1 Field
+
+- Portrait arena, width `2 × half_width` (11.2), goal lines at `z = ±goal_z` (±9.6).
+- Side walls bounce the comet (restitution 0.92).
+- Player owns the bottom half, opponent the top. Each black hole is confined to its **zone** (player `z ∈ [3, 8.6]`, AI `z ∈ [-8.6, -1.5]`).
+
+### 5.2 Black holes (paddles)
+
+| Property | Rule | Prototype value |
+|---|---|---|
+| Gravity | `a = G·M·r / (r² + ε)^1.5` (softened Newtonian) | G = 1.25, ε = 0.03 |
+| Base mass | `M₀` | 40 |
+| Event horizon | `r_s = k·M` (Schwarzschild radius ∝ mass) | k = 0.009 → 0.36 |
+| Top speed | `v_max · (M₀/M)^0.7` (heavier = slower) | player 8, AI 7 |
+| Evaporation | excess mass decays toward `M₀` ("Hawking radiation") | 3 % of excess / s |
+
+Control: the hole follows a target point (finger / mouse / keys) with acceleration limits so movement has weight.
+
+### 5.3 Finite speed of gravity (signature mechanic)
+
+- Changes in a hole's field propagate outward at speed `c` (10 units/s, deliberately slow).
+- The comet is pulled toward the hole's **retarded position** — where it was `distance / c` seconds ago — and feels its retarded mass.
+- Each hole's history is stored in a fixed-step ring buffer; the retarded position is solved by 3 fixed-point iterations.
+- **Readability:** a ghost ring shows where the comet currently "feels" each hole; the grid dent visibly trails a fast-moving hole.
+- **Skill expression:** fake one way, the comet still falls toward where you *were*; pulling away right before a close pass flings the comet ("lag sling").
+
+### 5.4 Event horizon: swallow & spit
+
+- If the comet comes closer than `1.1 · r_s` to a hole's *current* position (the horizon is local, no delay), it is **swallowed**.
+- Swallowing: no point; hole gains +10 mass (max 110), emits a strong gravitational wave.
+- While holding: the accretion disk spins up, an aim line shows the jet direction. Aim by moving sideways (`angle = clamp(v_x · 0.1, ±0.75 rad)`).
+- **Spit** (release touch / click / Space, or auto after 2.5 s): comet launched at 13 units/s from `1.2 + 0.022·(M−M₀)` units out (always escapes); hole sheds 6 mass (net +4 per swallow); 0.4 s immunity against being re-swallowed by the spitter.
+- Design intent: swallowing is a *risky resource*, not a failure. It gives control at the cost of mass (slower, bigger horizon).
+
+### 5.5 Gravitational waves
+
+- Emitted on swallow (amp 0.9), spit (0.55), goal (0.6) and sharp jerks (0.12, 0.3 s cooldown).
+- Travel at `c`, rendered as ripples on the grid. **Currently cosmetic.**
+- Planned: waves stretch/squeeze space (+/× polarization) and nudge the comet's velocity; quadrupole rule — only accelerating, asymmetric mass radiates.
+
+### 5.6 Comet
+
+- Speed clamp `[3, 15]` units/s (slow comets get a gentle boost so rallies never stall).
+- Serves from the centre at 6 units/s toward the player who conceded.
+- Trail shows recent path; comet rides the spacetime sheet visually.
+
+### 5.7 Opponent AI
+
+- **Planner AI:** every 0.12 s it simulates the next 1.6 s for ~66 candidate target points (grid over its zone + ring around the comet), using the same retarded-gravity physics, assuming the opponent stays still.
+- Scoring: big penalty for conceding or swallowing; reward for comet velocity/position toward the opponent's goal; small cost for travel distance.
+- Difficulty knobs: planning interval, horizon length, candidate count, max speed, aim noise, reaction delay.
+- Prototype benchmark: returns ~95 % of balls against a skilled opponent → needs difficulty tiers.
+
+## 6. Game modes
+
+| Mode | Description | Milestone |
+|---|---|---|
+| Quick match | vs AI, first to 7 | M1 |
+| Campaign ("Curriculum") | ~30 levels introducing one concept at a time | M3 |
+| Local versus | 2 players, one phone, top/bottom halves | M2 |
+| Daily anomaly | seeded modifier challenge (e.g. c = 6, triple mass) | M4 |
+| Online versus | rollback netcode; delay is thematic | stretch |
+
+### Campaign outline (one concept per chapter)
+
+1. **Newton** — instant gravity, no horizon. Learn slingshots.
+2. **Speed limit** — finite `c` turned on, ghost rings introduced.
+3. **Horizons** — swallow & spit.
+4. **Evaporation** — mass management, small vs. big holes.
+5. **Waves** — waves push the comet; bait opponents into ripples.
+6. **Binaries** — orbit a companion mass to emit waves on purpose (quadrupole weapon).
+7. **Spin** — Kerr black holes drag space around them (frame dragging curves shots).
+
+Each level: short intro card with the real physics fact + one modifier + 3 star goals (win, win by 3+, win without swallowing).
+
+## 7. Controls
+
+- **Touch (primary):** drag anywhere to set the hole's target (offset above the finger so the thumb doesn't hide it). Lift finger = spit when holding.
+- **Mouse:** move = target, click/release = spit (mouse is mapped to touch emulation).
+- **Keyboard:** WASD / arrows move, Space = spit.
+- Haptics: light tick on near pass, heavy on swallow, medium on spit.
+
+## 8. Presentation
+
+- **Visual style:** dark space, neon line-art spacetime grid (purple → gold with depth), additive glow (bloom). Orange = player, cyan = opponent.
+- **Black holes:** black core, white photon ring, spinning coloured accretion disk; scale ∝ mass.
+- **Comet:** warm white core + fading trail.
+- **Camera:** fixed, tilted ~60°, auto-fits the field to any aspect ratio.
+- **Audio:** low drone per hole pitched by mass; rising "chirp" before swallow (inspiral nod); bass thump + ripple whoosh for waves; satisfying "ptoo" for spit.
+- **UI:** minimal HUD (score, masses); physics fact cards in menus.
+
+## 9. Monetisation (proposal, undecided)
+
+Premium (one-time purchase) or free demo + unlock campaign. No ads during matches, no pay-to-win. Cosmetic disk/comet skins optional.
+
+## 10. Technical design (summary)
+
+See `docs/ARCHITECTURE.md`. Key points:
+- Deterministic, fixed-timestep simulation (60 Hz) in pure GDScript classes with no Node dependencies → unit-testable headless, ready for replays/rollback.
+- Rendering reads simulation state only. Grid displacement runs in a vertex shader that samples each hole's history texture (retarded potential on the GPU).
+- Tunables in `SimConfig` resources; difficulty in `AIProfile` (planned).
+
+## 11. Risks & open questions
+
+| Risk / question | Mitigation |
+|---|---|
+| Delay mechanic feels like input lag | Ghost rings, tutorial chapter, tunable `c`; playtest early |
+| Planner AI too strong / too expensive on low-end phones | Difficulty tiers; reduce candidates/horizon; move planner to a thread |
+| Swallow loop frustrates beginners | Larger spit speed, aim assist on easy |
+| Is first-to-7 the right match length? | Playtest 5 / 7 / timed |
+| Portrait vs. landscape | Portrait-first; revisit for tablets |
+
+## 12. Success metrics (soft launch)
+
+- Tutorial completion > 80 %, D1 retention > 35 %, median session > 4 min.
+- Playtest: ≥ 70 % of testers can explain "gravity has a speed" after 5 minutes.
+
+## 13. Glossary
+
+- **Retarded position:** where a source was when the influence now arriving left it.
+- **Event horizon / Schwarzschild radius:** boundary beyond which nothing escapes; grows linearly with mass.
+- **Hawking radiation:** quantum evaporation of black holes (real effect is negligible for stellar masses; gamified here).
+- **Quadrupole radiation:** gravitational waves need an accelerating, non-spherical mass distribution.
+- **Relativistic jet:** real black holes launch matter in jets; our "spit".

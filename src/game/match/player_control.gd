@@ -1,0 +1,52 @@
+class_name PlayerControl
+extends Node
+## Turns touch / mouse / keyboard input into a target for the player's hole
+## and spit requests. Mouse is handled as touch (project setting
+## input_devices/pointing/emulate_touch_from_mouse), so there is one code path.
+
+## Keeps the hole above the finger so the thumb doesn't cover it.
+@export var touch_offset_z: float = -1.3
+@export var keyboard_reach: float = 2.0
+
+var camera: FieldCamera
+var hole_index: int = GravitySim.PLAYER
+
+var _has_pointer_target: bool = false
+var _pointer_target: Vector2 = Vector2.ZERO
+var _spit_requested: bool = false
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		var touch := event as InputEventScreenTouch
+		if touch.pressed:
+			_set_pointer(touch.position)
+		else:
+			_spit_requested = true
+	elif event is InputEventScreenDrag:
+		_set_pointer((event as InputEventScreenDrag).position)
+
+
+## Called once per physics tick, before the simulation steps.
+func apply(sim: GravitySim) -> void:
+	var hole: BlackHole = sim.holes[hole_index]
+	var axis: Vector2 = Input.get_vector(
+		InputActions.MOVE_LEFT, InputActions.MOVE_RIGHT, InputActions.MOVE_UP, InputActions.MOVE_DOWN
+	)
+	if axis != Vector2.ZERO:
+		hole.target = hole.position + axis * keyboard_reach
+		_has_pointer_target = false
+	elif _has_pointer_target:
+		hole.target = _pointer_target
+
+	if _spit_requested or Input.is_action_just_pressed(InputActions.SPIT):
+		sim.request_spit(hole_index, sim.velocity_aim(hole_index))
+	_spit_requested = false
+
+
+func _set_pointer(screen_pos: Vector2) -> void:
+	if camera == null:
+		return
+	var p: Vector2 = camera.screen_to_field(screen_pos, _pointer_target)
+	_pointer_target = Vector2(p.x, p.y + touch_offset_z)
+	_has_pointer_target = true

@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Event Horizon Pong — web prototype</title>
+<link rel="icon" href="data:,">
+<style>
+  html, body { margin: 0; height: 100%; background: #03030a; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; touch-action: none; }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.181.2/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.181.2/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script type="module">
+// Behavioural reference for the Godot port. Physics constants here match
+// config/default_sim_config.tres. See README.md in this folder.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+
+const canvas = document.getElementById('game');
+const width = window.innerWidth, height = window.innerHeight;
+// Layout is computed once; reload on resize/rotation to re-fit (prototype simplicity).
+let resizeTimer;
+window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => location.reload(), 300); });
+
+// ===== Black Hole Pong — gravity propagates at finite speed =====
+const scene = new THREE.Scene();
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setSize(width, height);
+renderer.setClearColor(0x03030a);
+renderer.autoClear = false;
+canvas.style.touchAction = 'none';
+
+const aspect = width / height;
+const camera = new THREE.PerspectiveCamera(50, aspect, 0.1, 300);
+const t25 = Math.tan(25 * Math.PI / 180);
+const dist = Math.max(10.2 / t25 * 0.95, 6.6 / (t25 * aspect));
+const tilt = 60 * Math.PI / 180;
+camera.position.set(0, dist * Math.sin(tilt), dist * Math.cos(tilt) + 1.2);
+camera.lookAt(0, -0.6, 0.8);
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(width, height), 1.0, 0.55, 0.28));
+
+// ---------- constants ----------
+const C = 10;            // speed of gravity (units/s) — deliberately slow!
+const G = 1.25;
+const M0 = 40;
+const HALF_W = 5.6, GOAL_Z = 9.6;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// ---------- stars ----------
+{
+  const n = 1400, p = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const u = Math.random() * 2 - 1, th = Math.random() * Math.PI * 2, r = 70 + Math.random() * 40;
+    const s = Math.sqrt(1 - u * u);
+    p[i * 3] = r * s * Math.cos(th); p[i * 3 + 1] = Math.abs(r * u) - 25; p[i * 3 + 2] = r * s * Math.sin(th);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  scene.add(new THREE.Points(g, new THREE.PointsMaterial({ color: 0x8899ff, size: 0.25, transparent: true, opacity: 0.7 })));
+}
+
+// ---------- spacetime grid ----------
+const NX = 46, NZ = 80, GW = HALF_W * 2 + 0.2, GD = GOAL_Z * 2 + 0.4;
+const npts = (NX + 1) * (NZ + 1);
+const gp = new Float32Array(npts * 3), gc = new Float32Array(npts * 3);
+const gidx = [];
+for (let j = 0; j <= NZ; j++) for (let i = 0; i <= NX; i++) {
+  const k = j * (NX + 1) + i;
+  gp[k * 3] = -GW / 2 + GW * i / NX; gp[k * 3 + 2] = -GD / 2 + GD * j / NZ;
+  if (i < NX) gidx.push(k, k + 1);
+  if (j < NZ) gidx.push(k, k + NX + 1);
+}
+const gridGeo = new THREE.BufferGeometry();
+gridGeo.setAttribute('position', new THREE.BufferAttribute(gp, 3));
+gridGeo.setAttribute('color', new THREE.BufferAttribute(gc, 3));
+gridGeo.setIndex(gidx);
+const grid = new THREE.LineSegments(gridGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.8 }));
+scene.add(grid);
+
+// goal lines
+function line(pts, color, op = 0.9) {
+  const g = new THREE.BufferGeometry().setFromPoints(pts.map(p => new THREE.Vector3(...p)));
+  const l = new THREE.Line(g, new THREE.LineBasicMaterial({ color, transparent: true, opacity: op }));
+  scene.add(l); return l;
+}
+line([[-HALF_W, 0.02, GOAL_Z], [HALF_W, 0.02, GOAL_Z]], 0xff8a3d);
+line([[-HALF_W, 0.02, -GOAL_Z], [HALF_W, 0.02, -GOAL_Z]], 0x3dd9ff);
+
+// ---------- black holes ----------
+function makeHole(color, z) {
+  const grp = new THREE.Group();
+  const core = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), new THREE.MeshBasicMaterial({ color: 0x000000 }));
+  const photon = new THREE.Mesh(new THREE.RingGeometry(1.05, 1.22, 64),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending }));
+  const disk = new THREE.Mesh(new THREE.RingGeometry(1.4, 3.0, 64, 3),
+    new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending }));
+  photon.rotation.x = disk.rotation.x = -Math.PI / 2 + 0.25;
+  grp.add(disk, core, photon);
+  scene.add(grp);
+  // "ghost": where the comet currently FEELS this hole (retarded position)
+  const ghost = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.52, 40),
+    new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide, transparent: true, opacity: 0.7 }));
+  ghost.rotation.x = -Math.PI / 2; scene.add(ghost);
+  return { x: 0, z, vx: 0, vz: 0, M: M0, tx: 0, tz: z, hist: [], grp, disk, ghost, color, lastWave: 0, pvx: 0, pvz: 0 };
+}
+const player = makeHole(0xff8a3d, 6.5);
+const ai = makeHole(0x3dd9ff, -6.5);
+const holes = [player, ai];
+player.zone = [3, 8.6]; ai.zone = [-8.6, -1.5];
+const rsOf = M => 0.009 * M;
+
+// ---------- history + retarded positions ----------
+let now = 0;
+let RX = 0, RZ = 0, RM = 0;
+function histAt(h, t) {
+  const H = h.hist, n = H.length;
+  if (t >= H[n - 1].t) { const e = H[n - 1]; RX = e.x; RZ = e.z; RM = e.M; return; }
+  if (t <= H[0].t) { const e = H[0]; RX = e.x; RZ = e.z; RM = e.M; return; }
+  let lo = 0, hi = n - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (H[m].t <= t) lo = m; else hi = m; }
+  const a = H[lo], b = H[hi], f = (t - a.t) / (b.t - a.t);
+  RX = a.x + (b.x - a.x) * f; RZ = a.z + (b.z - a.z) * f; RM = a.M + (b.M - a.M) * f;
+}
+function retarded(h, px, pz) {
+  let x = h.x, z = h.z;
+  for (let i = 0; i < 3; i++) { histAt(h, now - Math.hypot(px - x, pz - z) / C); x = RX; z = RZ; }
+}
+function record() {
+  for (const h of holes) {
+    h.hist.push({ t: now, x: h.x, z: h.z, M: h.M });
+    while (h.hist.length > 2 && h.hist[1].t < now - 3.5) h.hist.shift();
+  }
+}
+
+// ---------- gravitational waves (ripples) ----------
+const waves = [];
+function emitWave(x, z, A) { waves.push({ x, z, t0: now, A }); }
+function waveAt(px, pz) {
+  let y = 0;
+  for (const w of waves) {
+    const age = now - w.t0, r = Math.hypot(px - w.x, pz - w.z), s = r - C * age;
+    if (s > -2.2 && s < 0.6) y += w.A * Math.exp(-s * s * 1.4) * Math.sin(s * 5) * Math.max(0, 1 - age / 2.6) / Math.sqrt(1 + r * 0.4);
+  }
+  return y;
+}
+function sheetY(px, pz) {
+  let y = 0;
+  for (const h of holes) { retarded(h, px, pz); const dx = px - RX, dz = pz - RZ; y -= 0.05 * RM / Math.sqrt(dx * dx + dz * dz + 0.45); }
+  return Math.max(y, -2.4) + waveAt(px, pz);
+}
+
+// ---------- comet ----------
+const ball = { x: 0, z: 0, vx: 0, vz: 0, alive: false, respawn: 0.8, serveDir: 1, held: null, holdT: 0, immune: null, immuneT: 0, aiFire: 0.8 };
+const ballMesh = new THREE.Mesh(new THREE.SphereGeometry(0.17, 20, 14), new THREE.MeshBasicMaterial({ color: 0xfff1c4 }));
+scene.add(ballMesh);
+const TRAIL = 60, trailPos = new Float32Array(TRAIL * 3), trailCol = new Float32Array(TRAIL * 3);
+const trailGeo = new THREE.BufferGeometry();
+trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
+trailGeo.setAttribute('color', new THREE.BufferAttribute(trailCol, 3));
+for (let i = 0; i < TRAIL; i++) { const f = 1 - i / TRAIL; trailCol[i * 3] = f; trailCol[i * 3 + 1] = 0.85 * f; trailCol[i * 3 + 2] = 0.6 * f; }
+scene.add(new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending })));
+function resetTrail() { for (let i = 0; i < TRAIL; i++) { trailPos[i * 3] = ball.x; trailPos[i * 3 + 1] = 0.2; trailPos[i * 3 + 2] = ball.z; } }
+
+function serve() {
+  const ang = (Math.random() - 0.5) * 0.9, sp = 6;
+  ball.x = (Math.random() - 0.5) * 2; ball.z = 0;
+  ball.vx = Math.sin(ang) * sp; ball.vz = Math.cos(ang) * sp * ball.serveDir;
+  ball.alive = true; resetTrail();
+}
+
+// ---------- HUD ----------
+const hud = new THREE.Scene();
+const hudCam = new THREE.OrthographicCamera(-width / 2, width / 2, height / 2, -height / 2, -1, 1);
+function textSprite(w, h) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+  hud.add(s); return { c, ctx: c.getContext('2d'), tex, s };
+}
+const sw = Math.min(width * 0.96, 560);
+const scoreT = textSprite(1024, 160);
+scoreT.s.scale.set(sw, sw * 160 / 1024, 1); scoreT.s.position.set(0, height / 2 - sw * 80 / 1024 - 4, 0);
+const hintT = textSprite(1024, 120);
+hintT.s.scale.set(sw, sw * 120 / 1024, 1); hintT.s.position.set(0, -height / 2 + sw * 60 / 1024 + 4, 0);
+const msgT = textSprite(1024, 160);
+msgT.s.scale.set(sw, sw * 160 / 1024, 1); msgT.s.position.set(0, 0, 0);
+let score = [0, 0], msgTime = -10;
+
+function drawScore() {
+  const { ctx, c, tex } = scoreT; ctx.clearRect(0, 0, c.width, c.height);
+  ctx.font = 'bold 64px system-ui, sans-serif'; ctx.textBaseline = 'middle';
+  ctx.textAlign = 'right'; ctx.fillStyle = '#ff9a55'; ctx.fillText('YOU ' + score[0], 470, 60);
+  ctx.textAlign = 'center'; ctx.fillStyle = '#667'; ctx.fillText(':', 512, 56);
+  ctx.textAlign = 'left'; ctx.fillStyle = '#55e0ff'; ctx.fillText(score[1] + ' AI', 554, 60);
+  ctx.font = '30px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#aab';
+  ctx.fillText('mass  ' + player.M.toFixed(0) + ' M☉            ' + ai.M.toFixed(0) + ' M☉', 512, 125);
+  tex.needsUpdate = true;
+}
+(function drawHint() {
+  const { ctx, c, tex } = hintT; ctx.clearRect(0, 0, c.width, c.height);
+  ctx.textAlign = 'center'; ctx.fillStyle = '#9aa3c0'; ctx.font = '30px system-ui, sans-serif';
+  ctx.fillText('Drag to steer your black hole · swallowed it? aim by moving,', 512, 38);
+  ctx.fillText('then lift finger / click / Space to SPIT it back', 512, 84);
+  tex.needsUpdate = true;
+})();
+function showMsg(text, color) {
+  const { ctx, c, tex } = msgT; ctx.clearRect(0, 0, c.width, c.height);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = 'bold 72px system-ui, sans-serif';
+  ctx.shadowColor = color; ctx.shadowBlur = 24; ctx.fillStyle = color; ctx.fillText(text, 512, 80);
+  tex.needsUpdate = true; msgTime = now;
+}
+drawScore();
+
+// ---------- input ----------
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
+function onPointer(e) {
+  const r = canvas.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  if (ray.ray.intersectPlane(plane, hit)) {
+    player.tx = hit.x; player.tz = hit.z - (e.pointerType === 'touch' ? 1.3 : 0);
+  }
+}
+canvas.addEventListener('pointermove', onPointer);
+canvas.addEventListener('pointerdown', e => { onPointer(e); canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId); });
+const keys = {};
+window.addEventListener('keydown', e => keys[e.key] = true);
+window.addEventListener('keyup', e => keys[e.key] = false);
+
+// ---------- SPIT: fire a swallowed comet back out as a jet ----------
+const aimGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const aimLine = new THREE.Line(aimGeo, new THREE.LineBasicMaterial({ color: 0xffc07a, transparent: true, opacity: 0.9 }));
+aimLine.visible = false; scene.add(aimLine);
+function spitAngle(h) {
+  if (h === player) return clamp(player.vx * 0.1, -0.75, 0.75);           // aim by moving sideways
+  const tx = player.x > 0 ? -4.6 : 4.6;                                    // AI aims away from you
+  return clamp(Math.atan2(tx - ai.x, GOAL_Z - ai.z), -0.75, 0.75);
+}
+function spit(h) {
+  const dirZ = h === player ? -1 : 1, ang = spitAngle(h), sp = 13;
+  const ux = Math.sin(ang), uz = Math.cos(ang) * dirZ;
+  h.M = Math.max(M0, h.M - 6);
+  const r0 = 1.2 + (h.M - M0) * 0.022;               // heavier holes launch from further out so it still escapes
+  ball.x = clamp(h.x + ux * r0, -HALF_W + 0.1, HALF_W - 0.1); ball.z = h.z + uz * r0;
+  ball.vx = ux * sp; ball.vz = uz * sp;
+  ball.alive = true; ball.held = null; ball.immune = h; ball.immuneT = now + 0.4;                       // the jet carries some mass away (net +4 per swallow)
+  emitWave(h.x, h.z, 0.55); resetTrail(); drawScore();
+  showMsg(h === player ? 'PTOO!' : 'AI spits!', h === player ? '#ff9a55' : '#55e0ff');
+}
+function trySpit() { if (ball.held === player && ball.holdT > 0.15) spit(player); }
+canvas.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') trySpit(); });
+canvas.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') trySpit(); });
+window.addEventListener('keydown', e => { if (e.key === ' ') trySpit(); });
+
+// ---------- AI: plans by simulating the future (with delayed gravity) ----------
+function simMove(h, dt, vmaxBase) {
+  const vmax = vmaxBase * Math.pow(M0 / h.M, 0.7);
+  const tx = clamp(h.tx, -HALF_W + 0.3, HALF_W - 0.3), tz = clamp(h.tz, h.zone[0], h.zone[1]);
+  let dvx = (tx - h.x) * 8, dvz = (tz - h.z) * 8;
+  const m = Math.hypot(dvx, dvz); if (m > vmax) { dvx *= vmax / m; dvz *= vmax / m; }
+  const k = Math.min(1, dt * 9); h.vx += (dvx - h.vx) * k; h.vz += (dvz - h.vz) * k;
+  h.x += h.vx * dt; h.z += h.vz * dt;
+}
+const AI_SPEED = 7;
+let aiNextPlan = 0;
+const simH = [];
+function aiThink() {
+  if (now < aiNextPlan) return; aiNextPlan = now + 0.12;
+  const me = ai, opp = player, b = ball, dir = 1;
+  if (!b.alive) { me.tx = 0; me.tz = -6; return; }
+  const SDT = 0.025, STEPS = 64; let best = -1e9, bx = me.tx, bz = me.tz;
+  const cands = [[me.x, me.z]];
+  for (let i = 0; i < 9; i++) for (let j = 0; j < 5; j++) cands.push([-5 + i * 1.25, me.zone[0] + (me.zone[1] - me.zone[0]) * j / 4]);
+  for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; for (const r of [0.7, 1.4]) cands.push([b.x + Math.cos(a) * r, b.z + Math.sin(a) * r]); }
+  for (const [cx, cz] of cands) {
+    const h = { x: me.x, z: me.z, vx: me.vx, vz: me.vz, M: me.M, tx: cx, tz: cz, zone: me.zone };
+    let x = b.x, z = b.z, vx = b.vx, vz = b.vz, score = 0, dead = false, t = now;
+    simH[0] = { t, x: h.x, z: h.z, M: h.M }; let n = 1;
+    for (let s = 0; s < STEPS; s++) {
+      simMove(h, SDT, AI_SPEED); t += SDT; simH[n++] = { t, x: h.x, z: h.z, M: h.M };
+      let ax = 0, az = 0;
+      { // my own pull: past from real history, future from the simulated path
+        let hx = h.x, hz = h.z;
+        for (let k = 0; k < 3; k++) {
+          const tr = t - Math.hypot(x - hx, z - hz) / C;
+          if (tr <= now) histAt(me, tr);
+          else { const fi = (tr - now) / SDT, i0 = Math.floor(fi), f = fi - i0, A = simH[i0], B = simH[Math.min(i0 + 1, n - 1)]; RX = A.x + (B.x - A.x) * f; RZ = A.z + (B.z - A.z) * f; RM = A.M; }
+          hx = RX; hz = RZ;
+        }
+        const dx = RX - x, dz = RZ - z, r2 = dx * dx + dz * dz + 0.03, inv = G * RM / (r2 * Math.sqrt(r2)); ax += dx * inv; az += dz * inv;
+        if (Math.hypot(x - h.x, z - h.z) < rsOf(h.M) * 1.4) { score -= 200 - s; dead = true; }
+      }
+      { // opponent: assume it stays where it is
+        let ox = opp.x, oz = opp.z;
+        for (let k = 0; k < 3; k++) { histAt(opp, Math.min(t, now) - Math.hypot(x - ox, z - oz) / C); ox = RX; oz = RZ; }
+        const dx = RX - x, dz = RZ - z, r2 = dx * dx + dz * dz + 0.03, inv = G * RM / (r2 * Math.sqrt(r2)); ax += dx * inv; az += dz * inv;
+      }
+      if (dead) break;
+      vx += ax * SDT; vz += az * SDT; const sp = Math.hypot(vx, vz); if (sp > 15) { vx *= 15 / sp; vz *= 15 / sp; }
+      x += vx * SDT; z += vz * SDT;
+      if (x > HALF_W) { x = HALF_W; vx = -Math.abs(vx) * 0.92; } if (x < -HALF_W) { x = -HALF_W; vx = Math.abs(vx) * 0.92; }
+      if (z * dir < -GOAL_Z) { score -= 300 - s; dead = true; break; }
+      if (z * dir > GOAL_Z) { score += 150; dead = true; break; }
+    }
+    if (!dead) { score += vz * dir * 3 + z * dir * 1.5 - Math.abs(x) * 0.2; score -= Math.max(0, 1.2 - Math.hypot(x - h.x, z - h.z)) * 20; }
+    score -= Math.hypot(cx - me.x, cz - me.z) * 0.15;
+    if (score > best) { best = score; bx = cx; bz = cz; }
+  }
+  me.tx = bx; me.tz = bz;
+}
+
+// ---------- update ----------
+function moveHole(h, dt, vmaxBase) {
+  const vmax = vmaxBase * Math.pow(M0 / h.M, 0.7);       // heavier = slower
+  const tx = clamp(h.tx, -HALF_W + 0.3, HALF_W - 0.3), tz = clamp(h.tz, h.zone[0], h.zone[1]);
+  let dvx = (tx - h.x) * 8, dvz = (tz - h.z) * 8;
+  const m = Math.hypot(dvx, dvz); if (m > vmax) { dvx *= vmax / m; dvz *= vmax / m; }
+  const k = Math.min(1, dt * 9);
+  h.vx += (dvx - h.vx) * k; h.vz += (dvz - h.vz) * k;
+  h.x += h.vx * dt; h.z += h.vz * dt;
+  // a sharp jerk shakes spacetime a little
+  const acc = Math.hypot(h.vx - h.pvx, h.vz - h.pvz) / dt;
+  if (acc > 60 && now - h.lastWave > 0.3) { emitWave(h.x, h.z, 0.12); h.lastWave = now; }
+  h.pvx = h.vx; h.pvz = h.vz;
+  h.M += (M0 - h.M) * 0.03 * dt;                          // slow "Hawking" evaporation back to base
+}
+
+function stepBall(dt) {
+  let ax = 0, az = 0;
+  for (const h of holes) {
+    retarded(h, ball.x, ball.z);
+    const dx = RX - ball.x, dz = RZ - ball.z, r2 = dx * dx + dz * dz + 0.03;
+    const inv = G * RM / (r2 * Math.sqrt(r2));
+    ax += dx * inv; az += dz * inv;
+  }
+  ball.vx += ax * dt; ball.vz += az * dt;
+  let sp = Math.hypot(ball.vx, ball.vz);
+  if (sp > 15) { ball.vx *= 15 / sp; ball.vz *= 15 / sp; }
+  if (sp < 3) { ball.vx *= 1 + dt; ball.vz *= 1 + dt; }
+  ball.x += ball.vx * dt; ball.z += ball.vz * dt;
+  if (ball.x > HALF_W) { ball.x = HALF_W; ball.vx = -Math.abs(ball.vx) * 0.92; }
+  if (ball.x < -HALF_W) { ball.x = -HALF_W; ball.vx = Math.abs(ball.vx) * 0.92; }
+
+  // event horizon (local, no delay)
+  for (const h of holes) {
+    if (h === ball.immune && now < ball.immuneT) continue;
+    if (Math.hypot(ball.x - h.x, ball.z - h.z) < rsOf(h.M) * 1.1) {
+      ball.alive = false; ball.held = h; ball.holdT = 0; ball.aiFire = 0.5 + Math.random() * 0.6;
+      h.M = Math.min(110, h.M + 10);
+      emitWave(h.x, h.z, 0.9);
+      showMsg(h === player ? 'SWALLOWED! aim & SPIT' : 'AI swallowed it…', h === player ? '#ff9a55' : '#55e0ff');
+      drawScore(); return;
+    }
+  }
+  if (ball.z > GOAL_Z || ball.z < -GOAL_Z) {
+    const aiScored = ball.z > GOAL_Z;
+    score[aiScored ? 1 : 0]++;
+    emitWave(ball.x, aiScored ? GOAL_Z : -GOAL_Z, 0.6);
+    ball.alive = false; ball.respawn = 1.0; ball.serveDir = aiScored ? 1 : -1;
+    showMsg(aiScored ? 'AI scores' : 'GOAL!', aiScored ? '#55e0ff' : '#ff9a55');
+    drawScore();
+  }
+}
+
+const lowC = new THREE.Color(0x1b1f5a), midC = new THREE.Color(0x7a3cff), hiC = new THREE.Color(0xffd27a), tmpC = new THREE.Color();
+function updateGrid() {
+  for (let k = 0; k < npts; k++) {
+    const x = gp[k * 3], z = gp[k * 3 + 2];
+    const y = sheetY(x, z);
+    gp[k * 3 + 1] = y;
+    const d = clamp(-y / 2.4, 0, 1);
+    tmpC.copy(lowC).lerp(midC, Math.min(1, d * 2.2));
+    const w = clamp(Math.abs(y - Math.max(-2.4, y)) , 0, 1);
+    if (d > 0.45) tmpC.lerp(hiC, (d - 0.45) * 1.2);
+    const fade = 1 - Math.pow(Math.abs(z) / (GD / 2), 6);
+    gc[k * 3] = tmpC.r * fade; gc[k * 3 + 1] = tmpC.g * fade; gc[k * 3 + 2] = tmpC.b * fade;
+  }
+  gridGeo.attributes.position.needsUpdate = true;
+  gridGeo.attributes.color.needsUpdate = true;
+}
+
+// ---------- loop ----------
+record(); record();
+let last = performance.now();
+function animate() {
+  requestAnimationFrame(animate);
+  const t = performance.now(); const dt = Math.min(0.033, (t - last) / 1000); last = t;
+  now += dt;
+
+  if (keys['ArrowLeft'] || keys['a']) player.tx = player.x - 2;
+  if (keys['ArrowRight'] || keys['d']) player.tx = player.x + 2;
+  if (keys['ArrowUp'] || keys['w']) player.tz = player.z - 2;
+  if (keys['ArrowDown'] || keys['s']) player.tz = player.z + 2;
+
+  aiThink();
+  moveHole(player, dt, 8);
+  moveHole(ai, dt, AI_SPEED);
+  record();
+
+  if (ball.alive) { const n = 4; for (let i = 0; i < n && ball.alive; i++) stepBall(dt / n); }
+  else if (ball.held) {
+    ball.holdT += dt; ball.x = ball.held.x; ball.z = ball.held.z;
+    if (ball.held === ai && ball.holdT > ball.aiFire) spit(ai);
+    else if (ball.held === player && ball.holdT > 2.5) spit(player);   // can't hold it forever
+  }
+  else { ball.respawn -= dt; if (ball.respawn <= 0) serve(); }
+
+  for (let i = waves.length - 1; i >= 0; i--) if (now - waves[i].t0 > 2.6) waves.splice(i, 1);
+  updateGrid();
+
+  // visuals
+  for (const h of holes) {
+    const rs = rsOf(h.M);
+    h.grp.position.set(h.x, sheetY(h.x, h.z) * 0.55 + 0.1, h.z);
+    h.grp.scale.setScalar(rs);
+    h.disk.rotation.z += dt * 1.5;
+    if (ball.alive) {
+      retarded(h, ball.x, ball.z);
+      h.ghost.visible = Math.hypot(RX - h.x, RZ - h.z) > 0.15;
+      h.ghost.position.set(RX, 0.15, RZ);
+    } else h.ghost.visible = false;
+  }
+  aimLine.visible = ball.held === player;
+  if (aimLine.visible) {
+    const a = spitAngle(player), p = aimGeo.attributes.position, y = 0.3;
+    p.setXYZ(0, player.x, y, player.z); p.setXYZ(1, player.x + Math.sin(a) * 2.6, y, player.z - Math.cos(a) * 2.6);
+    p.needsUpdate = true; aimLine.material.opacity = 0.5 + 0.5 * Math.sin(now * 14);
+  }
+  ballMesh.visible = ball.alive;
+  if (ball.alive) {
+    const by = sheetY(ball.x, ball.z) * 0.55 + 0.2;
+    ballMesh.position.set(ball.x, by, ball.z);
+    trailPos.copyWithin(3, 0, (TRAIL - 1) * 3);
+    trailPos[0] = ball.x; trailPos[1] = by; trailPos[2] = ball.z;
+    trailGeo.attributes.position.needsUpdate = true;
+  }
+  if (Math.floor(now * 4) !== Math.floor((now - dt) * 4)) drawScore();
+  msgT.s.material.opacity = clamp(1.6 - (now - msgTime), 0, 1);
+
+  renderer.clear();
+  composer.render();
+  renderer.clearDepth();
+  renderer.render(hud, hudCam);
+}
+animate();
+
+</script>
+</body>
+</html>

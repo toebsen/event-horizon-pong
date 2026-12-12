@@ -1,0 +1,17 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/views/comet_view.gd" id="1_view"]
+
+[sub_resource type="SphereMesh" id="SphereMesh_core"]
+radius = 0.17
+height = 0.34
+radial_segments = 20
+rings = 10
+
+[node name="CometView" type="Node3D"]
+script = ExtResource("1_view")
+
+[node name="Core" type="MeshInstance3D" parent="."]
+mesh = SubResource("SphereMesh_core")
+
+[node name="Trail" type="MeshInstance3D" parent="."]

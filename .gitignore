@@ -1,0 +1,17 @@
+# Godot
+.godot/
+/android/
+*.translation
+
+# Local tooling / builds
+.tools/
+/build/
+export_credentials.cfg
+*.keystore
+*.jks
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
