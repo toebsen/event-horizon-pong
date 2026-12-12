@@ -76,7 +76,9 @@ def _cached_godot() -> Path:
         # The *_console.exe variant prints to the terminal (needed for headless runs/CI).
         archive, binary = f"{stem}_win64.exe.zip", d / f"{stem}_win64_console.exe"
     elif os_name == "macos":
-        archive, binary = f"{stem}_macos.universal.zip", d / "Godot.app" / "Contents" / "MacOS" / "Godot"
+        # Since 4.8 Godot ships per-architecture macOS builds instead of a universal one.
+        arch = "arm64" if machine in ("arm64", "aarch64") else "x86_64"
+        archive, binary = f"{stem}_macos.{arch}.zip", d / "Godot.app" / "Contents" / "MacOS" / "Godot"
     else:
         fail(f"Unsupported OS {platform.system()}. Install Godot and set GODOT in .env")
     if not binary.exists():
