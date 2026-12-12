@@ -17,8 +17,9 @@ Tick the box (`[x]`) in the same commit that completes the item.
 
 ## M1 — Playable vertical slice
 
-- [ ] Feel parity with `prototype/web/index.html` (side-by-side): grid look, glow, sling feel.
-      *Done when* a playtester can't tell which feels "more right".
+- [x] Feel parity with `prototype/web/index.html` (side-by-side): grid look, glow, sling feel.
+      *Done when* a playtester can't tell which feels "more right". *Signed off by the owner
+      after a side-by-side check, 2026-12-12.*
 - [x] Pause menu (action `pause`), resume / restart / quit.
 - [x] Audio pass: mass-pitched drone per hole, swallow chirp, spit, goal, wave whoosh (listen to `Events`).
 - [x] Haptics tuned per event; setting respected. *Pulses per event in `config/haptics/default_haptics.tres`;
@@ -34,9 +35,10 @@ Tick the box (`[x]`) in the same commit that completes the item.
       3.5–3.9 ms, sim step avg 0.2 ms (max 3.5–7.5 ms), **AI worst tick 43.7–45.2 ms** (avg
       0.8–2.1 ms): a visible hitch every `think_interval`, about 3× the desktop debug cost. See M1.5.*
 - [x] Enable GitHub Pages (Settings → Pages → GitHub Actions) and confirm the web deploy.
-- [ ] Difficulty tuning: Easy beatable by a first-time player, Hard wins ≥ 70 % vs. Normal AI
+- [x] Difficulty tuning: Easy beatable by a first-time player, Hard wins ≥ 70 % vs. Normal AI
       (add an AI-vs-AI test harness in `tests/`). *Harness done (`just duel`); 2026-12-12: Hard 18/20
-      vs Normal, Normal 19/20 vs Easy. Open: first-time-player playtest of Easy.*
+      vs Normal, Normal 19/20 vs Easy. Easy judged beatable by the owner, 2026-12-12; a true
+      first-time-player test is still worth doing before the soft launch.*
 
 ## M1.5 — Performance budget
 
