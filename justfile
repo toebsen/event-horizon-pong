@@ -1,7 +1,7 @@
 # Event Horizon Pong — task runner (https://just.systems, needs just >= 1.39)
 #
 #   just              list all recipes
-#   just setup        one-time: Python tooling, Godot, export templates
+#   just setup        one-time: Python tooling (uv), Godot, export templates
 #   just check        everything CI runs (alias: just ci)
 #   just build-web    export a build      just deploy-itch    ship it
 #
@@ -13,8 +13,7 @@ set shell := ["sh", "-cu"]
 set windows-shell := ["powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-Command"]
 set dotenv-load
 
-python := env("PYTHON", if os_family() == "windows" { "python" } else { "python3" })
-dev := python + " tools/dev.py"
+dev := "uv run tools/dev.py"
 build := "build"
 app := "event-horizon-pong"
 version := replace_regex(read(justfile_directory() / "project.godot"), '(?s).*\nconfig/version="([^"]*)".*', '$1')
@@ -34,10 +33,10 @@ default:
 setup: tools templates
     {{ dev }} godot --version
 
-# Install Python dev tools (gdformat / gdlint)
+# Install Python dev tools (gdformat / gdlint) into .venv via uv
 [group('setup')]
 tools:
-    {{ python }} -m pip install --quiet "gdtoolkit==4.*"
+    uv sync
 
 # Install export templates for the pinned Godot version (needed by build-*)
 [group('setup')]
@@ -79,7 +78,7 @@ screenshot scene="res://src/game/match/match.tscn" out=(build / "screenshot.png"
 # Serve the original three.js prototype
 [group('dev')]
 prototype port="8000":
-    {{ python }} -m http.server {{ port }} -d prototype/web
+    uv run python -m http.server {{ port }} -d prototype/web
 
 # Delete build outputs (all=true also removes the Godot cache and downloaded tools)
 [group('dev')]
@@ -91,18 +90,18 @@ clean all="false":
 # Auto-format GDScript
 [group('quality')]
 fmt:
-    gdformat --line-length 110 src tests
+    uv run gdformat --line-length 110 src tests
 
 # Fail if GDScript is not formatted
 [group('quality')]
 fmt-check:
-    gdformat --check --line-length 110 src tests
+    uv run gdformat --check --line-length 110 src tests
 
 # Lint GDScript (and check the Python helper compiles)
 [group('quality')]
 lint:
-    gdlint src tests
-    {{ python }} -m py_compile tools/dev.py
+    uv run gdlint src tests
+    uv run python -m py_compile tools/dev.py
 
 # Run headless unit tests (optionally filtered: just test gravity)
 [group('quality')]
@@ -170,7 +169,7 @@ package:
 # Serve the web build locally
 [group('build')]
 serve-web port="8060":
-    {{ python }} -m http.server {{ port }} -d {{ build }}/web
+    uv run python -m http.server {{ port }} -d {{ build }}/web
 
 # ─── release & deploy ─────────────────────────────────────────────────────────
 
@@ -200,7 +199,7 @@ deploy-itch-all: _itch-ready build-all
 # Prepare the web build for GitHub Pages (the deploy workflow uploads build/web)
 [group('release')]
 pages: build-web
-    {{ python }} -c "open('{{ build }}/web/.nojekyll', 'w').close()"
+    uv run python -c "open('{{ build }}/web/.nojekyll', 'w').close()"
 
 # Upload the .aab to a Google Play track (needs fastlane + PLAY_JSON_KEY_PATH)
 [group('release')]

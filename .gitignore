@@ -19,6 +19,7 @@ Thumbs.db
 # Local secrets
 .env
 
-# Python
+# Python (uv)
+.venv/
 __pycache__/
 *.pyc

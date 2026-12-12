@@ -42,10 +42,6 @@ window/handheld/orientation=1
 
 pointing/emulate_touch_from_mouse=true
 
-[physics]
-
-common/physics_ticks_per_second=60
-
 [rendering]
 
 renderer/rendering_method="mobile"

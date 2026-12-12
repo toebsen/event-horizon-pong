@@ -20,12 +20,14 @@ Recipes must work on Linux/macOS (`sh`) **and** Windows (PowerShell 5.1+). Rules
   `if`, backslash line continuations or shebang (`#!`) recipes.
 - Anything with logic (downloads, file ops, conditions, env checks) goes into `tools/dev.py`
   (Python 3.9+ stdlib only) and the recipe calls `{{ dev }} <command>`.
+- Python always runs through [uv](https://docs.astral.sh/uv/): `uv run …` in recipes, never bare
+  `python`/`pip`. Python dev tools (gdtoolkit) are pinned in `pyproject.toml` + `uv.lock`.
 - Read env vars with just's `env("NAME", "")`, not shell syntax. Use forward slashes in paths.
 - CI runs `just ci` on Ubuntu, Windows and macOS, so a non-portable recipe fails the build.
 
 | Task | Command |
 |---|---|
-| One-time setup (Python tools, Godot, export templates) | `just setup` |
+| One-time setup (Python tools via `uv sync`, Godot, export templates) | `just setup` |
 | Everything CI runs (format, lint, tests, smoke boot) | `just check` (alias `just ci`) |
 | Unit tests only | `just test` · filtered: `just test gravity` |
 | Format / lint | `just fmt` · `just fmt-check` · `just lint` |

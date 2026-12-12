@@ -1,0 +1,9 @@
+# Python tooling for the repo (not a package). Managed with uv: `just tools` runs `uv sync`,
+# recipes run tools through `uv run`. tools/dev.py itself stays stdlib-only.
+[project]
+name = "event-horizon-pong-tools"
+version = "0"
+requires-python = ">=3.9"
+
+[dependency-groups]
+dev = ["gdtoolkit>=4,<5"]

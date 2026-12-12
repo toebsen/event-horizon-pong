@@ -12,12 +12,12 @@ Swallow the comet and spit it back as a jet.
 ## Quick start
 
 Everything runs through [`just`](https://just.systems) ≥ 1.39 on Linux, macOS and Windows
-(PowerShell). Prerequisites: Python 3.9+ and just (`winget install Casey.Just`,
-`brew install just`, `cargo install just` or `pip install rust-just`):
+(PowerShell). Prerequisites: [uv](https://docs.astral.sh/uv/) (it fetches Python itself) and just
+(`uv tool install rust-just`, `winget install Casey.Just`, `brew install just` or `cargo install just`):
 
 ```sh
 just              # list all recipes
-just setup        # Python tools + pinned Godot + export templates
+just setup        # Python tools (uv sync) + pinned Godot + export templates
 just run          # play
 just editor       # open in the Godot editor
 just check        # everything CI runs: format, lint, unit tests, headless smoke boot
