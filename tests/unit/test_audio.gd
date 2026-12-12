@@ -17,6 +17,18 @@ func test_every_sound_is_assigned_and_has_length() -> void:
 		assert_gt(stream.get_length(), 0.1, "stream has audio")
 
 
+func test_every_sound_file_is_rendered_by_the_sounds_script() -> void:
+	# AGENTS.md: all audio comes from tools/sounds.py (pedalboard), never from elsewhere.
+	var script := FileAccess.get_file_as_string("res://tools/sounds.py")
+	assert_gt(script.length(), 0, "tools/sounds.py readable")
+	var files := DirAccess.get_files_at("res://assets/audio")
+	for file in files:
+		if file.get_extension() != "ogg":
+			continue
+		var call := 'save("%s"' % file.get_basename()
+		assert_true(call in script, "%s is rendered by tools/sounds.py" % file)
+
+
 func test_beds_loop_and_one_shots_end() -> void:
 	assert_true(_loops(_cfg.organ_bed), "organ bed loops")
 	assert_true(_loops(_cfg.hole_hum), "hole hum loops")

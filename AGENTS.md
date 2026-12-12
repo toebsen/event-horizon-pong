@@ -114,6 +114,20 @@ commit the `.uid` files Godot creates next to scripts.
 - Keep the AI beatable: difficulty lives in `config/ai/*.tres`. If you strengthen the planner,
   re-check with `just duel` (Hard vs Normal ≥ 70 %, Normal beats Easy) and a human playtest.
 
+## Audio
+
+- Every game sound is designed in `tools/sounds.py` and rendered through pedalboard
+  (`just sounds`) into `assets/audio/*.ogg`; commit the OGGs together with the script change
+  (ADR 0005). Build the raw sound in numpy, then shape it with a pedalboard chain (filters,
+  reverb, limiter), with no exceptions.
+- No runtime synthesis in GDScript, and no sound files from elsewhere: no downloads, packs or
+  the licensed SFX bundle, since the repo is public. `tests/unit/test_audio.gd` fails for any
+  `assets/audio/*.ogg` that `tools/sounds.py` doesn't save.
+- Aim for a cinematic, reverberant feel (slow organ-like pads, layered one-shots), not
+  chiptune. Each sound maps to a physics idea in `docs/GDD.md`.
+- Check a sound without listening: render a spectrogram (`ffmpeg -nostdin … showspectrumpic`)
+  and look at it. Tell the user to listen to it, because none of the checks can hear.
+
 ## Task workflow for agents
 
 1. Pick the first unchecked item in the current milestone of `docs/ROADMAP.md` (or the task
