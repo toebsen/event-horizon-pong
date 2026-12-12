@@ -52,6 +52,21 @@ func test_cannot_pause_after_match_over() -> void:
 	_cleanup()
 
 
+func test_android_back_pauses_during_the_match_and_leaves_after_it() -> void:
+	var quits: Array[int] = [0]
+	_menu.quit_requested.connect(func() -> void: quits[0] += 1)
+	_menu.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	assert_true(_menu.is_open(), "back opens the pause menu mid-match")
+	_menu.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	assert_false(_menu.is_open(), "back again resumes")
+	assert_eq(quits[0], 0, "no quit during the match")
+	_menu.enabled = false
+	_menu.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	assert_eq(quits[0], 1, "after the match, back returns to the menu")
+	assert_false(_tree.paused)
+	_cleanup()
+
+
 func _cleanup() -> void:
 	_tree.paused = false
 	_menu.free()

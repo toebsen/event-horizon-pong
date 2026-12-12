@@ -39,7 +39,7 @@ autoload: Events (signal bus) · Settings (difficulty, haptics, input actions)
 | `views/black_hole_view.*`, `views/comet_view.*` | Visuals; read-only access to sim. |
 | `views/field_camera.gd` | Aspect-aware framing + screen→field projection. |
 | `hud/hud.*` | Score, masses, toasts, game-over panel. |
-| `debug/perf_*` | Perf overlay (`PerfOverlay`, `PerfGraph`) and `PerfStats` rolling ms windows. Match times input/AI/sim each physics tick; overlay only reads. F3 or three-finger tap toggles it. |
+| `debug/perf_*` | Perf overlay (`PerfOverlay`, `PerfGraph`) and `PerfStats` rolling ms windows. Match times input/AI/sim each physics tick; overlay only reads. F3 or three-finger tap toggles it (debug builds only). |
 | `pause/pause_menu.*` | Pause overlay (`pause` action, on-screen button, Android back, focus loss). Pauses the tree; runs with `process_mode = ALWAYS` and unpauses before restart/quit. |
 | `menu/main_menu.*` | Difficulty selection. |
 | `input_actions.gd` | Registers default key bindings at startup. |
@@ -82,7 +82,7 @@ opponent's retarded pull per step, lower grid resolution on low-end devices.
 
 ## Profiling
 
-- **Overlay:** F3 or a three-finger tap shows fps, frame/physics ms, input/AI/sim cost (last, avg,
+- **Overlay:** F3 or a three-finger tap (debug builds only) shows fps, frame/physics ms, input/AI/sim cost (last, avg,
   max over 120 ticks), render CPU/GPU ms and draw calls, plus a per-tick bar graph (AI in orange,
   16.7 ms budget line) that makes the planner's once-per-think spike visible. Render GPU shows
   `n/a` when the driver reports no GPU timing.

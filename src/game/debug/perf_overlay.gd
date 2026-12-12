@@ -1,7 +1,8 @@
 class_name PerfOverlay
 extends CanvasLayer
 ## In-game profiler: text rows plus a rolling per-physics-tick cost graph.
-## Toggle with the `toggle_perf` action (F3) or a three-finger tap. Read-only: it only
+## Toggle with the `toggle_perf` action (F3) or a three-finger tap, in debug builds only (a
+## player's three-finger touch in a release build must not open it). Read-only: it only
 ## looks at the PerfStats that the match fills in, and at engine monitors.
 
 const TEXT_INTERVAL := 0.25
@@ -20,6 +21,7 @@ var _text_timer := 0.0
 func _ready() -> void:
 	_panel.visible = false
 	set_process(false)
+	set_process_input(OS.is_debug_build())
 
 
 func _exit_tree() -> void:

@@ -2,7 +2,8 @@ class_name PauseMenu
 extends CanvasLayer
 ## Pause overlay: freezes the scene tree and offers resume / restart / quit.
 ## Runs while the tree is paused (process_mode ALWAYS). Opens on the `pause` action,
-## the on-screen pause button, Android back, or when the app loses focus.
+## the on-screen pause button, Android back, or when the app loses focus. Once the match is
+## over, Android back returns to the menu.
 
 signal restart_requested
 signal quit_requested
@@ -46,7 +47,10 @@ func _notification(what: int) -> void:
 		NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED:
 			pause()
 		NOTIFICATION_WM_GO_BACK_REQUEST:
-			toggle()
+			if enabled:
+				toggle()
+			else:
+				_leave(quit_requested)
 
 
 func is_open() -> bool:
