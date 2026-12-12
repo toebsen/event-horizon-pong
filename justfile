@@ -85,6 +85,11 @@ prototype port="8000":
 clean all="false":
     {{ dev }} clean {{ if all == "true" { "--all" } else { "" } }}
 
+# Re-render the sound effects into assets/audio/*.ogg (tools/sounds.py), then commit them
+[group('dev')]
+sounds:
+    uv run --group sounds tools/sounds.py
+
 # ─── quality ──────────────────────────────────────────────────────────────────
 
 # Auto-format GDScript
@@ -101,7 +106,7 @@ fmt-check:
 [group('quality')]
 lint:
     uv run gdlint src tests
-    uv run python -m py_compile tools/dev.py
+    uv run python -m py_compile tools/dev.py tools/sounds.py
 
 # Run headless unit tests (optionally filtered: just test gravity)
 [group('quality')]

@@ -7,3 +7,7 @@ requires-python = ">=3.9"
 
 [dependency-groups]
 dev = ["gdtoolkit>=4,<5"]
+sounds = [
+    "numpy>=2.0.2",
+    "pedalboard>=0.9.19",
+]

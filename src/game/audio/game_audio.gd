@@ -1,12 +1,9 @@
 class_name GameAudio
 extends Node
-## View-side sound: a mass-pitched drone per hole plus one-shots driven by `Events`.
-## Every sound is synthesized once at startup into an `AudioStreamWAV` (no audio files,
-## and not `AudioStreamGenerator`: non-threaded web exports only play prebaked streams).
+## View-side sound: a constant organ bed, a mass-pitched hum per hole, and one-shots driven
+## by `Events`. The sounds are OGG files rendered offline by `tools/sounds.py` (`just sounds`).
 ## Never touches the simulation.
 
-const MIX_RATE := 44100
-const SEED := 1
 const POOL_SIZE := 8
 
 @export var config: AudioConfig
@@ -14,28 +11,13 @@ const POOL_SIZE := 8
 var _drones: Array[AudioStreamPlayer] = []
 var _pool: Array[AudioStreamPlayer] = []
 var _next_voice: int = 0
-var _chirp: AudioStreamWAV
-var _spit: AudioStreamWAV
-var _goal: AudioStreamWAV
-var _whoosh: AudioStreamWAV
 var _last_whoosh_ms: int = -1000000
 
 
 func _ready() -> void:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = SEED
-	var drone := _render(config.drone, rng)
-	_chirp = _render(config.chirp, rng)
-	_spit = _render(config.spit, rng)
-	_goal = _render(config.goal, rng)
-	_whoosh = _render(config.whoosh, rng)
+	_add_loop(config.organ_bed, config.bed_volume_db)
 	for _i in 2:
-		var player := AudioStreamPlayer.new()
-		player.stream = drone
-		player.volume_db = config.drone_volume_db
-		add_child(player)
-		player.play()
-		_drones.append(player)
+		_drones.append(_add_loop(config.hole_hum, config.hum_volume_db))
 	for _i in POOL_SIZE:
 		var voice := AudioStreamPlayer.new()
 		add_child(voice)
@@ -61,15 +43,20 @@ func set_masses(player_mass: float, opponent_mass: float, base_mass: float) -> v
 	)
 
 
-func _render(recipe: SfxRecipe, rng: RandomNumberGenerator) -> AudioStreamWAV:
-	return Synth.to_stream(Synth.render_samples(recipe, MIX_RATE, rng), MIX_RATE, recipe.loop)
+func _add_loop(stream: AudioStream, volume_db: float) -> AudioStreamPlayer:
+	var player := AudioStreamPlayer.new()
+	player.stream = stream
+	player.volume_db = volume_db
+	add_child(player)
+	player.play()
+	return player
 
 
 func _hole_pitch(hole_index: int) -> float:
 	return config.player_drone_pitch if hole_index == GravitySim.PLAYER else config.opponent_drone_pitch
 
 
-func _play(stream: AudioStreamWAV, volume_db: float, pitch: float = 1.0) -> void:
+func _play(stream: AudioStream, volume_db: float, pitch: float = 1.0) -> void:
 	var voice := _pool[_next_voice]
 	_next_voice = (_next_voice + 1) % _pool.size()
 	voice.stream = stream
@@ -79,15 +66,15 @@ func _play(stream: AudioStreamWAV, volume_db: float, pitch: float = 1.0) -> void
 
 
 func _on_swallowed(hole_index: int) -> void:
-	_play(_chirp, config.chirp_volume_db, _hole_pitch(hole_index))
+	_play(config.chirp, config.chirp_volume_db, _hole_pitch(hole_index))
 
 
 func _on_spat(hole_index: int) -> void:
-	_play(_spit, config.spit_volume_db, _hole_pitch(hole_index))
+	_play(config.spit, config.spit_volume_db, _hole_pitch(hole_index))
 
 
 func _on_goal(_scorer_index: int) -> void:
-	_play(_goal, config.goal_volume_db)
+	_play(config.goal, config.goal_volume_db)
 
 
 func _on_wave(_position: Vector2, amplitude: float) -> void:
@@ -98,4 +85,4 @@ func _on_wave(_position: Vector2, amplitude: float) -> void:
 	if level <= 0.0:
 		return
 	_last_whoosh_ms = now
-	_play(_whoosh, config.whoosh_volume_db + linear_to_db(level))
+	_play(config.whoosh, config.whoosh_volume_db + linear_to_db(level))

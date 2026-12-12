@@ -1,66 +1,18 @@
 [gd_resource type="Resource" script_class="AudioConfig" format=3]
 
 [ext_resource type="Script" path="res://src/game/audio/audio_config.gd" id="1_cfg"]
-[ext_resource type="Script" path="res://src/game/audio/sfx_recipe.gd" id="2_recipe"]
-
-[sub_resource type="Resource" id="Resource_drone"]
-script = ExtResource("2_recipe")
-freq_start = 110.0
-freq_end = 110.0
-duration = 4.0
-gain = 0.6
-loop = true
-harmonics = PackedFloat32Array(1, 0.4, 0.15, 0.05)
-detune_hz = 0.5
-swell_depth = 0.4
-
-[sub_resource type="Resource" id="Resource_chirp"]
-script = ExtResource("2_recipe")
-wave = 0
-freq_start = 200.0
-freq_end = 1400.0
-duration = 0.35
-attack = 0.3
-release = 0.03
-gain = 0.7
-
-[sub_resource type="Resource" id="Resource_spit"]
-script = ExtResource("2_recipe")
-wave = 3
-freq_start = 700.0
-freq_end = 150.0
-duration = 0.15
-attack = 0.003
-release = 0.04
-gain = 0.6
-noise_mix = 0.2
-
-[sub_resource type="Resource" id="Resource_goal"]
-script = ExtResource("2_recipe")
-wave = 0
-freq_start = 120.0
-freq_end = 40.0
-duration = 0.5
-attack = 0.005
-release = 0.2
-gain = 0.9
-noise_mix = 0.15
-
-[sub_resource type="Resource" id="Resource_whoosh"]
-script = ExtResource("2_recipe")
-freq_start = 2500.0
-freq_end = 300.0
-duration = 0.6
-attack = 0.15
-release = 0.25
-gain = 0.7
-noise_mix = 1.0
+[ext_resource type="AudioStream" uid="uid://b7i5mqw46toyx" path="res://assets/audio/organ_bed.ogg" id="2_organ_bed"]
+[ext_resource type="AudioStream" uid="uid://oama3xrs5r7s" path="res://assets/audio/hole_hum.ogg" id="3_hole_hum"]
+[ext_resource type="AudioStream" uid="uid://bffwnyid7n6nw" path="res://assets/audio/chirp.ogg" id="4_chirp"]
+[ext_resource type="AudioStream" uid="uid://fnunm5gfd2o6" path="res://assets/audio/spit.ogg" id="5_spit"]
+[ext_resource type="AudioStream" uid="uid://bj4wsu67yv3ap" path="res://assets/audio/goal.ogg" id="6_goal"]
+[ext_resource type="AudioStream" uid="uid://xwckwurbre21" path="res://assets/audio/whoosh.ogg" id="7_whoosh"]
 
 [resource]
 script = ExtResource("1_cfg")
-drone = SubResource("Resource_drone")
-chirp = SubResource("Resource_chirp")
-spit = SubResource("Resource_spit")
-goal = SubResource("Resource_goal")
-whoosh = SubResource("Resource_whoosh")
-drone_volume_db = -20.0
+organ_bed = ExtResource("2_organ_bed")
+hole_hum = ExtResource("3_hole_hum")
+chirp = ExtResource("4_chirp")
+spit = ExtResource("5_spit")
+goal = ExtResource("6_goal")
+whoosh = ExtResource("7_whoosh")
