@@ -10,6 +10,7 @@ const MOVE_UP := &"move_up"
 const MOVE_DOWN := &"move_down"
 const SPIT := &"spit"
 const PAUSE := &"pause"
+const TOGGLE_PERF := &"toggle_perf"
 
 const DEFAULT_KEYS := {
 	MOVE_LEFT: [KEY_A, KEY_LEFT],
@@ -18,6 +19,7 @@ const DEFAULT_KEYS := {
 	MOVE_DOWN: [KEY_S, KEY_DOWN],
 	SPIT: [KEY_SPACE],
 	PAUSE: [KEY_ESCAPE, KEY_P],
+	TOGGLE_PERF: [KEY_F3],
 }
 
 

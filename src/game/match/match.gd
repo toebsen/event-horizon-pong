@@ -9,6 +9,9 @@ extends Node3D
 const MENU_SCENE := "res://src/game/menu/main_menu.tscn"
 # Hole colours are set on the view instances in match.tscn (views build their
 # materials in their own _ready, which runs before this one).
+# Editor Debugger > Monitors graphs these (max ms over the PerfStats window).
+const MONITOR_AI := &"game/ai_ms"
+const MONITOR_SIM := &"game/sim_ms"
 const PLAYER_COLOR := Color("ff8a3d")
 const OPPONENT_COLOR := Color("3dd9ff")
 const PLAYER_TOAST := Color("ff9a55")
@@ -20,6 +23,7 @@ const OPPONENT_TOAST := Color("55e0ff")
 
 var sim: GravitySim
 var ai: PlannerAI
+var perf := PerfStats.new()
 
 @onready var _grid: SpacetimeGrid = $SpacetimeGrid
 @onready var _arena: ArenaLines = $ArenaLines
@@ -30,6 +34,7 @@ var ai: PlannerAI
 @onready var _control: PlayerControl = $PlayerControl
 @onready var _hud: Hud = $Hud
 @onready var _pause_menu: PauseMenu = $PauseMenu
+@onready var _perf_overlay: PerfOverlay = $PerfOverlay
 
 
 func _ready() -> void:
@@ -52,13 +57,28 @@ func _ready() -> void:
 	_pause_menu.quit_requested.connect(_quit_to_menu)
 
 	_hud.set_score(sim.score)
+	_perf_overlay.stats = perf
+	Performance.add_custom_monitor(MONITOR_AI, perf.max_value.bind(&"ai"))
+	Performance.add_custom_monitor(MONITOR_SIM, perf.max_value.bind(&"sim"))
 	Events.match_started.emit()
 
 
+func _exit_tree() -> void:
+	Performance.remove_custom_monitor(MONITOR_AI)
+	Performance.remove_custom_monitor(MONITOR_SIM)
+
+
 func _physics_process(delta: float) -> void:
+	var t0 := Time.get_ticks_usec()
 	_control.apply(sim)
+	var t1 := Time.get_ticks_usec()
 	ai.update(sim)
+	var t2 := Time.get_ticks_usec()
 	sim.step(delta)
+	var t3 := Time.get_ticks_usec()
+	perf.record(&"input", (t1 - t0) / 1000.0)
+	perf.record(&"ai", (t2 - t1) / 1000.0)
+	perf.record(&"sim", (t3 - t2) / 1000.0)
 
 
 func _process(delta: float) -> void:
