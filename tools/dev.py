@@ -26,6 +26,7 @@ BUILD = ROOT / "build"
 APP = "event-horizon-pong"
 GODOT_VERSION = os.environ.get("GODOT_VERSION", "4.8")
 RELEASE_BASE = f"https://github.com/godotengine/godot/releases/download/{GODOT_VERSION}-stable"
+BUTLER_VERSION = os.environ.get("BUTLER_VERSION", "15.32.0")
 SMOKE_ERRORS = re.compile(r"SCRIPT ERROR|Parse Error|ERROR:")
 
 
@@ -103,6 +104,37 @@ def godot_binary() -> Path:
         except (OSError, subprocess.TimeoutExpired):
             pass
     return _cached_godot()
+
+
+# --- butler (itch.io uploader) --------------------------------------------------------
+
+
+def butler_binary() -> Path:
+    """`butler` from PATH if it is the pinned version, else that version downloaded into .tools/."""
+    on_path = shutil.which("butler")
+    if on_path:
+        try:
+            out = subprocess.run([on_path, "version"], capture_output=True, text=True, timeout=60, check=False)
+            version = (out.stdout + out.stderr).strip()
+        except (OSError, subprocess.SubprocessError):
+            version = ""
+        if version.startswith(f"v{BUTLER_VERSION},"):
+            return Path(on_path)
+    os_name, machine = system(), platform.machine().lower()
+    arch = "arm64" if machine in ("arm64", "aarch64") else "amd64"
+    channel = {"windows": "windows-amd64", "linux": f"linux-{arch}", "macos": f"darwin-{arch}"}.get(os_name)
+    if channel is None or channel == "linux-arm64":
+        fail(f"No butler download for {os_name}/{machine}. Install it: https://itch.io/docs/butler/")
+    d = TOOLS / f"butler-{BUTLER_VERSION}"
+    binary = d / ("butler.exe" if os_name == "windows" else "butler")
+    if not binary.exists():
+        zip_path = d / "butler.zip"
+        download(f"https://broth.itch.zone/butler/{channel}/{BUTLER_VERSION}/archive/default", zip_path)
+        extract(zip_path, d)
+        zip_path.unlink()
+        if os_name != "windows":
+            binary.chmod(0o755)
+    return binary
 
 
 def run_godot(args: list[str], quiet: bool = False, capture: bool = False) -> subprocess.CompletedProcess:
@@ -486,6 +518,7 @@ def main() -> int:
 
     # `godot` passes everything through untouched (handled before argparse, see below).
     sub.add_parser("godot", help="run the pinned Godot with any arguments (downloads on first use)")
+    sub.add_parser("butler", help="run butler (itch.io uploader) with any arguments (downloads on first use)")
     sub.add_parser("import").set_defaults(fn=cmd_import)
     sub.add_parser("templates").set_defaults(fn=cmd_templates)
     s = sub.add_parser("test")
@@ -540,6 +573,8 @@ def main() -> int:
 
     if len(sys.argv) > 1 and sys.argv[1] == "godot":
         return run_godot(sys.argv[2:]).returncode
+    if len(sys.argv) > 1 and sys.argv[1] == "butler":
+        return subprocess.run([str(butler_binary()), *sys.argv[2:]], check=False).returncode
     a = p.parse_args()
     return a.fn(a)
 

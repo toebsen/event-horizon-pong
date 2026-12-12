@@ -54,13 +54,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "${GITHUB_REF_NAME}" build/dist/*.zip --generate-notes
 
-      - name: Install butler
-        if: env.BUTLER_API_KEY != '' && env.ITCH_TARGET != ''
-        run: |
-          curl -fsSL https://broth.itch.zone/butler/linux-amd64/LATEST/archive/default -o butler.zip
-          unzip -q butler.zip -d "$HOME/.butler" && chmod +x "$HOME/.butler/butler"
-          echo "$HOME/.butler" >> "$GITHUB_PATH"
-
-      - name: Deploy to itch.io
+      - name: Deploy to itch.io (just fetches the pinned butler)
         if: env.BUTLER_API_KEY != '' && env.ITCH_TARGET != ''
         run: just deploy-itch-all

@@ -22,11 +22,17 @@ Tick the box (`[x]`) in the same commit that completes the item.
 - [x] Pause menu (action `pause`), resume / restart / quit.
 - [x] Audio pass: mass-pitched drone per hole, swallow chirp, spit, goal, wave whoosh (listen to `Events`).
 - [x] Haptics tuned per event; setting respected. *Pulses per event in `config/haptics/default_haptics.tres`;
-      feel still to be checked on a real phone during the Android item.*
-- [ ] Verify every export preset once on a real machine (`just build-*`); let the editor re-save
-      `export_presets.cfg` and commit the result.
-- [ ] Android debug build on a device (`just android-debug-keystore`, `just build-android`);
-      measure frame time and AI plan time.
+      feel checked on a Galaxy A52s, 2026-12-12.*
+- [x] Verify the export presets on a real machine (`just build-*`); let the editor re-save
+      `export_presets.cfg` and commit the result. *2026-12-12 on Windows: Windows exe boots clean
+      (headless and windowed), web build runs in the browser (render, audio, no console errors),
+      Android debug APK builds, signs and runs on a device. Editor re-save gave no diff. App id
+      `de.tobiasbichlmaier.eventhorizonpong`. macOS/Linux desktop and iOS moved to M4 (need a Mac).*
+- [x] Android debug build on a device (`just android-debug-keystore`, `just build-android`);
+      measure frame time and AI plan time. *2026-12-12, Galaxy A52s (Adreno 642L, Android 14,
+      120 Hz), debug APK, Normal AI, perf overlay over ~15 s: 106–116 fps, frame 10–12 ms, GPU
+      3.5–3.9 ms, sim step avg 0.2 ms (max 3.5–7.5 ms), **AI worst tick 43.7–45.2 ms** (avg
+      0.8–2.1 ms): a visible hitch every `think_interval`, about 3× the desktop debug cost. See M1.5.*
 - [x] Enable GitHub Pages (Settings → Pages → GitHub Actions) and confirm the web deploy.
 - [ ] Difficulty tuning: Easy beatable by a first-time player, Hard wins ≥ 70 % vs. Normal AI
       (add an AI-vs-AI test harness in `tests/`). *Harness done (`just duel`); 2026-12-12: Hard 18/20
@@ -53,6 +59,7 @@ Tools exist: perf overlay (F3 / three-finger tap), editor Debugger → Monitors 
          `ai.update()` bench. Slicing changes decisions, so re-run `just duel hard normal 20`
          and `just duel normal easy 20` and compare with the M1 baseline (Hard 18/20, 76 %
          points; Normal 19/20, 74 %); lower `think_interval` if every tier got weaker.
+      Phone (Galaxy A52s, debug APK, 2026-12-12): worst `ai.update()` tick 43.7–45.2 ms.
       *Done when* worst `ai.update()` tick ≤ 2 ms for every profile on desktop debug, the duel
       targets still hold, and the Android overlay shows no AI spikes over the frame budget.
 
@@ -73,6 +80,7 @@ Tools exist: perf overlay (F3 / three-finger tap), editor Debugger → Monitors 
 ## M4 — Polish & release
 
 - [ ] Visual polish: accretion-disk shader, lensing hint around holes, screen shake on waves.
+- [ ] macOS, Linux and iOS exports verified on real machines (deferred from M1).
 - [ ] iOS export, store assets, privacy policy, accessibility (colour-blind safe palette option).
 - [ ] Daily anomaly mode (seeded modifiers).
 - [ ] Soft launch metrics hookup (privacy-friendly, opt-in).
