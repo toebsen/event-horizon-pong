@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/haptics/game_haptics.gd" id="1_haptics"]
+[ext_resource type="Resource" path="res://config/haptics/default_haptics.tres" id="2_config"]
+
+[node name="GameHaptics" type="Node"]
+script = ExtResource("1_haptics")
+config = ExtResource("2_config")

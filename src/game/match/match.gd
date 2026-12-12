@@ -36,6 +36,7 @@ var perf := PerfStats.new()
 @onready var _pause_menu: PauseMenu = $PauseMenu
 @onready var _perf_overlay: PerfOverlay = $PerfOverlay
 @onready var _audio: GameAudio = $GameAudio
+@onready var _haptics: GameHaptics = $GameHaptics
 
 
 func _ready() -> void:
@@ -90,12 +91,12 @@ func _process(delta: float) -> void:
 	_comet_view.update_from(sim)
 	_hud.set_masses(sim.holes[0].mass, sim.holes[1].mass)
 	_audio.set_masses(sim.holes[0].mass, sim.holes[1].mass, sim.cfg.base_mass)
+	_haptics.update_from(sim)
 
 
 func _on_swallowed(hole_index: int) -> void:
 	if hole_index == GravitySim.PLAYER:
 		_hud.toast("SWALLOWED! aim & SPIT", PLAYER_TOAST)
-		Settings.vibrate(80)
 	else:
 		_hud.toast("AI swallowed it…", OPPONENT_TOAST)
 	Events.comet_swallowed.emit(hole_index)
@@ -104,7 +105,6 @@ func _on_swallowed(hole_index: int) -> void:
 func _on_spat(hole_index: int) -> void:
 	if hole_index == GravitySim.PLAYER:
 		_hud.toast("PTOO!", PLAYER_TOAST)
-		Settings.vibrate(40)
 	else:
 		_hud.toast("AI spits!", OPPONENT_TOAST)
 	Events.comet_spat.emit(hole_index)

@@ -22,11 +22,6 @@ func ai_profile() -> AIProfile:
 	return load(path) as AIProfile
 
 
-func vibrate(duration_ms: int) -> void:
-	if haptics_enabled:
-		Input.vibrate_handheld(duration_ms)
-
-
 func load_settings() -> void:
 	var file := ConfigFile.new()
 	if file.load(PATH) != OK:
