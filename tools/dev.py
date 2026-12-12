@@ -156,6 +156,44 @@ def cmd_test(a: argparse.Namespace) -> int:
     ).returncode
 
 
+def cmd_duel(a: argparse.Namespace) -> int:
+    """AI-vs-AI series: one Godot process per match, run in parallel, seats alternate."""
+    import json
+    from concurrent.futures import ThreadPoolExecutor
+
+    def one(game: int) -> dict:
+        a_seat = game % 2
+        seats = [a.a, a.b] if a_seat == 0 else [a.b, a.a]
+        res = run_godot(
+            ["--headless", "--path", ".", "-s", "res://tests/duel/run_duel.gd", "--",
+             f"--seat0={seats[0]}", f"--seat1={seats[1]}", f"--seed={game + 1}", f"--points={a.points}"],
+            capture=True,
+        )
+        line = next((ln for ln in (res.stdout or "").splitlines() if ln.startswith("DUEL ")), None)
+        if line is None:
+            fail(f"duel game {game} produced no result:\n{res.stdout}\n{res.stderr}")
+        r = json.loads(line[5:])
+        r["a_seat"] = a_seat
+        return r
+
+    workers = a.jobs or max(1, (os.cpu_count() or 2) - 1)
+    print(f"{a.a} vs {a.b}: {a.games} games to {a.points}, {workers} in parallel...")
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        results = list(pool.map(one, range(a.games)))
+
+    a_wins = sum(1 for r in results if r["winner"] == r["a_seat"])
+    timeouts = sum(1 for r in results if r["winner"] < 0)
+    b_wins = a.games - a_wins - timeouts
+    pts_a = sum(r["score"][r["a_seat"]] for r in results)
+    pts_b = sum(r["score"][1 - r["a_seat"]] for r in results)
+    print(f"{a.a} wins {a_wins}/{a.games} ({100 * a_wins / a.games:.0f} %), {a.b} wins {b_wins}, "
+          f"timeouts {timeouts}")
+    print(f"points {pts_a} : {pts_b} ({100 * pts_a / max(1, pts_a + pts_b):.0f} % to {a.a})")
+    print(f"avg match {sum(r['seconds'] for r in results) / a.games:.0f} sim s, "
+          f"max AI tick {max(r['max_tick_ms'] for r in results):.1f} ms (both AIs, one physics step)")
+    return 0
+
+
 def cmd_smoke(a: argparse.Namespace) -> int:
     res = run_godot(["--headless", "--path", ".", a.scene, "--quit-after", str(a.frames)], capture=True)
     log = (res.stdout or "") + (res.stderr or "")
@@ -338,6 +376,13 @@ def main() -> int:
     s = sub.add_parser("test")
     s.add_argument("filter", nargs="?", default="")
     s.set_defaults(fn=cmd_test)
+    s = sub.add_parser("duel")
+    s.add_argument("a")
+    s.add_argument("b")
+    s.add_argument("games", type=int)
+    s.add_argument("points", type=int)
+    s.add_argument("--jobs", type=int, default=0)
+    s.set_defaults(fn=cmd_duel)
     s = sub.add_parser("smoke")
     s.add_argument("--scene", default="res://src/game/match/match.tscn")
     s.add_argument("--frames", type=int, default=120)

@@ -30,6 +30,7 @@ Recipes must work on Linux/macOS (`sh`) **and** Windows (PowerShell 5.1+). Rules
 | One-time setup (Python tools via `uv sync`, Godot, export templates) | `just setup` |
 | Everything CI runs (format, lint, tests, smoke boot) | `just check` (alias `just ci`) |
 | Unit tests only | `just test` · filtered: `just test gravity` |
+| AI-vs-AI difficulty series (slow, not in CI) | `just duel hard normal 20` → win rate, point share, AI tick time |
 | Format / lint | `just fmt` · `just fmt-check` · `just lint` |
 | Run the game / one scene | `just run` · `just run res://src/game/match/match.tscn` |
 | Open the editor | `just editor` |
@@ -109,7 +110,7 @@ commit the `.uid` files Godot creates next to scripts.
 - The finite speed of gravity is the core identity — don't "optimise" it away (e.g. by reading
   current positions instead of `retarded_state`).
 - Keep the AI beatable: difficulty lives in `config/ai/*.tres`. If you strengthen the planner,
-  re-check Easy/Normal still lose regularly.
+  re-check with `just duel` (Hard vs Normal ≥ 70 %, Normal beats Easy) and a human playtest.
 
 ## Task workflow for agents
 
