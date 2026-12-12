@@ -61,3 +61,11 @@ A good first prompt: *"Read AGENTS.md, then do the first unchecked item in docs/
 - [Game design document](docs/GDD.md)
 - [Architecture](docs/ARCHITECTURE.md)
 - [Decisions (ADRs)](docs/decisions/)
+
+## License
+
+Code is [MIT](LICENSE). Sounds, icon, media and the name "Event Horizon Pong" are reserved; see
+[LICENSE-ASSETS.md](LICENSE-ASSETS.md). The shipped game also includes the Godot Engine, which is
+MIT-licensed and whose notice must come with every build; see [CREDITS.md](CREDITS.md). Builds
+don't show that notice yet: an in-game Licenses screen is on the roadmap (M4) and must land
+before any store release.
