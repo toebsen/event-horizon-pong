@@ -84,7 +84,7 @@ opponent's retarded pull per step, lower grid resolution on low-end devices.
 
 - **Overlay:** F3 or a three-finger tap (debug builds only) shows fps, frame/physics ms, input/AI/sim cost (last, avg,
   max over 120 ticks), render CPU/GPU ms and draw calls, plus a per-tick bar graph (AI in orange,
-  16.7 ms budget line) that makes the planner's once-per-think spike visible. Render GPU shows
+  16.7 ms budget line) that makes any AI or sim cost spike visible. Render GPU shows
   `n/a` when the driver reports no GPU timing.
 - **Monitors:** the editor Debugger > Monitors tab graphs `game/ai_ms` and `game/sim_ms`; this also
   works against a phone attached via remote debug.

@@ -6,14 +6,14 @@ const DT := 1.0 / 60.0
 const COUNT := 3
 
 
-## Mid-rally state: both holes have moved for 3 s (history filled), the comet is free.
-static func build(index: int) -> GravitySim:
+## Mid-rally state: both holes have moved for `ticks` physics steps (3 s by default, so the
+## history is not yet full; pass more to make the ring buffer wrap), the comet is free.
+static func build(index: int, ticks: int = 180) -> GravitySim:
 	var cfg := SimConfig.new()
 	cfg.rng_seed = 99
 	var sim := GravitySim.new(cfg, DT)
 	var comet_pos: Array[Vector2] = [Vector2(-1.5, -2.0), Vector2(2.5, 1.0), Vector2(0.3, -4.5)]
 	var comet_vel: Array[Vector2] = [Vector2(1.2, -3.0), Vector2(-2.0, -1.5), Vector2(0.5, 2.5)]
-	var ticks := 180
 	for t in ticks:
 		var u := float(t) / float(ticks)
 		var player: BlackHole = sim.holes[GravitySim.PLAYER]

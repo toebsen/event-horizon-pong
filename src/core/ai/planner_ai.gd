@@ -101,7 +101,8 @@ func update(sim: GravitySim) -> void:
 		_finish_plan(me)
 
 
-## Returns the best target point for our hole, evaluating every candidate now.
+## Returns the best target point for our hole, evaluating every candidate now. For tests and
+## benchmarks: it reuses the plan state, so calling it mid-plan replaces the spread plan.
 func plan(sim: GravitySim) -> Vector2:
 	_begin_plan(sim)
 	_evaluate_next(sim, _plan_candidates.size())
