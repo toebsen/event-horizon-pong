@@ -21,7 +21,8 @@ Tick the box (`[x]`) in the same commit that completes the item.
       *Done when* a playtester can't tell which feels "more right".
 - [x] Pause menu (action `pause`), resume / restart / quit.
 - [x] Audio pass: mass-pitched drone per hole, swallow chirp, spit, goal, wave whoosh (listen to `Events`).
-- [ ] Haptics tuned per event; setting respected.
+- [x] Haptics tuned per event; setting respected. *Pulses per event in `config/haptics/default_haptics.tres`;
+      feel still to be checked on a real phone during the Android item.*
 - [ ] Verify every export preset once on a real machine (`just build-*`); let the editor re-save
       `export_presets.cfg` and commit the result.
 - [ ] Android debug build on a device (`just android-debug-keystore`, `just build-android`);

@@ -112,7 +112,7 @@ Each level: short intro card with the real physics fact + one modifier + 3 star 
 - **Touch (primary):** drag anywhere to set the hole's target (offset above the finger so the thumb doesn't hide it). Lift finger = spit when holding.
 - **Mouse:** move = target, click/release = spit (mouse is mapped to touch emulation).
 - **Keyboard:** WASD / arrows move, Space = spit.
-- Haptics: light tick on near pass, heavy on swallow, medium on spit.
+- Haptics (felt from the player's side, off via the menu toggle): a faint tick when the comet escapes a close pass by your hole (a near miss of the capture radius), heavy on your swallow, short and crisp on your spit, a firm buzz for your goal, a long dull one for a goal against, and a strong or long-faint pulse when the match is won or lost. AI swallows and spits don't vibrate. Pulses live in `config/haptics/default_haptics.tres`.
 
 ## 8. Presentation
 

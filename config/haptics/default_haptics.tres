@@ -1,0 +1,49 @@
+[gd_resource type="Resource" script_class="HapticsConfig" format=3]
+
+[ext_resource type="Script" path="res://src/game/haptics/haptics_config.gd" id="1_cfg"]
+[ext_resource type="Script" path="res://src/game/haptics/haptic_pulse.gd" id="2_pulse"]
+
+[sub_resource type="Resource" id="Pulse_near_pass"]
+script = ExtResource("2_pulse")
+duration_ms = 12
+amplitude = 0.25
+
+[sub_resource type="Resource" id="Pulse_swallow"]
+script = ExtResource("2_pulse")
+duration_ms = 90
+amplitude = 0.8
+
+[sub_resource type="Resource" id="Pulse_spit"]
+script = ExtResource("2_pulse")
+duration_ms = 40
+amplitude = 0.55
+
+[sub_resource type="Resource" id="Pulse_goal_for"]
+script = ExtResource("2_pulse")
+duration_ms = 120
+amplitude = 0.9
+
+[sub_resource type="Resource" id="Pulse_goal_against"]
+script = ExtResource("2_pulse")
+duration_ms = 220
+amplitude = 0.35
+
+[sub_resource type="Resource" id="Pulse_match_won"]
+script = ExtResource("2_pulse")
+duration_ms = 350
+amplitude = 1.0
+
+[sub_resource type="Resource" id="Pulse_match_lost"]
+script = ExtResource("2_pulse")
+duration_ms = 500
+amplitude = 0.3
+
+[resource]
+script = ExtResource("1_cfg")
+near_pass = SubResource("Pulse_near_pass")
+swallow = SubResource("Pulse_swallow")
+spit = SubResource("Pulse_spit")
+goal_for = SubResource("Pulse_goal_for")
+goal_against = SubResource("Pulse_goal_against")
+match_won = SubResource("Pulse_match_won")
+match_lost = SubResource("Pulse_match_lost")
