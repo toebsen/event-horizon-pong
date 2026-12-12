@@ -309,7 +309,8 @@ def cmd_bench(a: argparse.Namespace) -> int:
 
 
 def cmd_smoke(a: argparse.Namespace) -> int:
-    res = run_godot(["--headless", "--path", ".", a.scene, "--quit-after", str(a.frames)], capture=True)
+    args = ["--headless", "--path", ".", "-s", "res://tests/smoke/smoke.gd", "--"]
+    res = run_godot([*args, f"--scene={a.scene}", f"--frames={a.frames}"], capture=True)
     log = (res.stdout or "") + (res.stderr or "")
     TOOLS.mkdir(exist_ok=True)
     (TOOLS / "smoke.log").write_text(log, encoding="utf-8")
