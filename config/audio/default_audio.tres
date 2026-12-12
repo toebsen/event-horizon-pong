@@ -5,12 +5,14 @@
 
 [sub_resource type="Resource" id="Resource_drone"]
 script = ExtResource("2_recipe")
-wave = 1
 freq_start = 110.0
 freq_end = 110.0
-duration = 1.0
+duration = 4.0
 gain = 0.6
 loop = true
+harmonics = PackedFloat32Array(1, 0.4, 0.15, 0.05)
+detune_hz = 0.5
+swell_depth = 0.4
 
 [sub_resource type="Resource" id="Resource_chirp"]
 script = ExtResource("2_recipe")
@@ -61,3 +63,4 @@ chirp = SubResource("Resource_chirp")
 spit = SubResource("Resource_spit")
 goal = SubResource("Resource_goal")
 whoosh = SubResource("Resource_whoosh")
+drone_volume_db = -20.0

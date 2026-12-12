@@ -59,10 +59,11 @@ func test_chirp_rises_and_spit_and_goal_fall() -> void:
 
 func test_drone_loops_without_a_click_on_whole_cycles() -> void:
 	var samples := _render(_cfg.drone)
-	var step := 4.0 * _cfg.drone.freq_start / RATE  # largest sample-to-sample jump of the triangle
-	assert_lt(absf(samples[0] - samples[samples.size() - 1]), step * 2.0 * _cfg.drone.gain, "no click")
-	var cycles := float(samples.size()) * _cfg.drone.freq_start / RATE
-	assert_almost(cycles, roundf(cycles), 0.01, "whole cycles")
+	var largest_step := 0.0
+	for i in range(1, samples.size()):
+		largest_step = maxf(largest_step, absf(samples[i] - samples[i - 1]))
+	var seam := absf(samples[0] - samples[samples.size() - 1])
+	assert_true(seam <= largest_step, "seam is no bigger a jump than the loop itself makes")
 	var stream := Synth.to_stream(samples, RATE, true)
 	assert_eq(stream.loop_mode, AudioStreamWAV.LOOP_FORWARD)
 	assert_eq(stream.loop_end, samples.size())

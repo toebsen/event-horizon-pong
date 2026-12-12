@@ -38,11 +38,27 @@ static func to_stream(samples: PackedFloat32Array, mix_rate: int, loop: bool) ->
 
 
 static func _render_loop(recipe: SfxRecipe, mix_rate: int, out: PackedFloat32Array) -> void:
-	var cycles := maxi(1, roundi(recipe.duration * recipe.freq_start))
-	var frames := maxi(1, roundi(float(cycles) * mix_rate / recipe.freq_start))
+	# Every component completes a whole number of cycles over the loop: no click at the seam.
+	var frames := maxi(1, roundi(recipe.duration * mix_rate))
+	var length := float(frames) / mix_rate
+	var cycles := maxf(1.0, roundf(recipe.freq_start * length))
+	var detune_cycles := roundf(recipe.detune_hz * length)
 	out.resize(frames)
 	for i in frames:
-		out[i] = _osc(recipe.wave, fposmod(float(cycles) * i / frames, 1.0))
+		var u := float(i) / frames
+		var s := _partials(recipe.harmonics, cycles * u)
+		if recipe.detune_hz != 0.0:
+			s += _partials(recipe.harmonics, (cycles + detune_cycles) * u)
+		var swell := 1.0 - recipe.swell_depth * (0.5 - 0.5 * cos(TAU * u))
+		out[i] = s * swell
+
+
+## Sum of sine partials at `phase` cycles of the fundamental.
+static func _partials(harmonics: PackedFloat32Array, phase: float) -> float:
+	var s := 0.0
+	for k in harmonics.size():
+		s += harmonics[k] * sin(TAU * fposmod(phase * (k + 1), 1.0))
+	return s
 
 
 static func _render_oneshot(
