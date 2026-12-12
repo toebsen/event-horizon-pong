@@ -6,7 +6,7 @@ Swallow the comet and spit it back as a jet.
 
 ![prototype](docs/media/prototype_reference.jpg)
 
-- **Engine:** Godot 4.7+ (Mobile renderer), GDScript, portrait, iOS/Android first
+- **Engine:** Godot 4.8+ (Mobile renderer), GDScript, portrait, iOS/Android first
 - **Status:** pre-production. M0 skeleton, see [`docs/ROADMAP.md`](docs/ROADMAP.md)
 
 ## Quick start

@@ -5,7 +5,7 @@ Read it fully before changing anything. `CLAUDE.md` simply imports this file.
 
 ## Project in one paragraph
 
-**Event Horizon Pong** is a mobile (portrait) Godot 4.7+ game: Pong where the paddles are black
+**Event Horizon Pong** is a mobile (portrait) Godot 4.8+ game: Pong where the paddles are black
 holes and gravity propagates at a finite speed. Design: `docs/GDD.md`. Architecture:
 `docs/ARCHITECTURE.md`. Work queue: `docs/ROADMAP.md`. The original three.js prototype is in
 `prototype/web/` — it is the behavioural reference for the physics feel.
@@ -68,6 +68,9 @@ holes and gravity propagates at a finite speed. Design: `docs/GDD.md`. Architect
   (instanced scenes) over deep inheritance.
 - Doc comments (`##`) on every class and on non-obvious public methods.
 - Line length 110, tabs for indentation (enforced by `gdformat`).
+- Never redeclare or shadow a member that a base class already has (e.g. a `size` var in a
+  `Camera3D` script). Since Godot 4.8 this is an error ("Object 'X' already has member 'Y'"),
+  and shadowing with locals is confusing even where it's only a warning.
 
 ## Working on `.tscn` / `.tres` files
 

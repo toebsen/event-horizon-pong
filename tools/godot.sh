@@ -2,7 +2,7 @@
 # Locates (or downloads) a Godot binary and runs it with the given arguments.
 # Order: $GODOT env var → `godot` on PATH → cached download in .tools/.
 set -euo pipefail
-GODOT_VERSION="${GODOT_VERSION:-4.7.2}"
+GODOT_VERSION="${GODOT_VERSION:-4.8}"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CACHE="$ROOT/.tools/godot-$GODOT_VERSION"
 

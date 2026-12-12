@@ -16,10 +16,10 @@ func _ready() -> void:
 
 
 func fit() -> void:
-	var size: Vector2 = get_viewport().get_visible_rect().size
-	if size.y <= 0.0:
+	var viewport_size: Vector2 = get_viewport().get_visible_rect().size
+	if viewport_size.y <= 0.0:
 		return
-	var aspect: float = size.x / size.y
+	var aspect: float = viewport_size.x / viewport_size.y
 	var t: float = tan(deg_to_rad(fov) * 0.5)
 	var dist: float = maxf(visible_half_extents.y / t * 0.95, visible_half_extents.x / (t * aspect))
 	var tilt: float = deg_to_rad(tilt_degrees)

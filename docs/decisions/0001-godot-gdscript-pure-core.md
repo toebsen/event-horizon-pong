@@ -11,11 +11,15 @@ web build.
 
 ## Decision
 
-- Godot 4.7+ (Mobile renderer), GDScript with static typing.
+- Godot 4.8+ (Mobile renderer), GDScript with static typing.
 - Gameplay simulation lives in `src/core/` as Node-free `RefCounted`/`Resource` classes, stepped
   at a fixed 60 Hz. Rendering and input are thin layers on top.
 - Tests run headless with a tiny in-repo runner (`tests/run_tests.gd`) instead of an addon, so
   agents and CI need nothing but the Godot binary.
+
+Engine version: pinned to **4.8** (stable since 10 Dec 2026) in `tools/godot.sh` and CI. Bump the
+pin deliberately (read the official "Upgrading from 4.x" page, run `tools/check.sh`, commit the
+re-saved scenes in a separate commit).
 
 ## Consequences
 

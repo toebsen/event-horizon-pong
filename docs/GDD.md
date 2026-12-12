@@ -1,6 +1,6 @@
 # Event Horizon Pong — Game Design Document
 
-> Working title. Status: **pre-production** · Engine: Godot 4.7+ · Target: iOS / Android (portrait), desktop & web for dev builds.
+> Working title. Status: **pre-production** · Engine: Godot 4.8+ · Target: iOS / Android (portrait), desktop & web for dev builds.
 
 ## 1. One-liner
 
