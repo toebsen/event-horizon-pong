@@ -40,7 +40,7 @@ Recipes must work on Linux/macOS (`sh`) **and** Windows (PowerShell 5.1+). Rules
 | Look at the game (renders a PNG, Xvfb if headless) | `just screenshot` → `build/screenshot.png` |
 | Builds | `just build-web`, `build-android`, `build-android-aab`, `build-ios`, `build-linux`, `build-windows`, `build-macos`, `build-all` |
 | Release | `just bump 0.2.0` → commit → `git tag v0.2.0` → push tags (release workflow builds & publishes) |
-| Deploy | `just deploy-itch`, `just deploy-itch-all` (butler is fetched into `.tools/`; `just butler <args>` runs it), `just deploy-play internal`; Pages deploy runs in CI |
+| Deploy | `just deploy-itch`, `just deploy-itch-all` (butler is the pinned `BUTLER_VERSION`: one on PATH is used only if it matches, else it is fetched into `.tools/`; `just butler <args>` runs it), `just deploy-play internal`; Pages deploy runs in CI |
 
 `just godot` uses `$GODOT`, then a matching `godot` on PATH, else downloads the pinned version
 (`GODOT_VERSION`, default 4.8) into `.tools/` (Linux, needs github.com). Secrets and machine

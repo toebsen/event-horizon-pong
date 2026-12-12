@@ -110,10 +110,16 @@ def godot_binary() -> Path:
 
 
 def butler_binary() -> Path:
-    """`butler` from PATH, else the pinned version downloaded into .tools/ on first use."""
+    """`butler` from PATH if it is the pinned version, else that version downloaded into .tools/."""
     on_path = shutil.which("butler")
     if on_path:
-        return Path(on_path)
+        try:
+            out = subprocess.run([on_path, "version"], capture_output=True, text=True, timeout=60, check=False)
+            version = (out.stdout + out.stderr).strip()
+        except (OSError, subprocess.SubprocessError):
+            version = ""
+        if version.startswith(f"v{BUTLER_VERSION},"):
+            return Path(on_path)
     os_name, machine = system(), platform.machine().lower()
     arch = "arm64" if machine in ("arm64", "aarch64") else "amd64"
     channel = {"windows": "windows-amd64", "linux": f"linux-{arch}", "macos": f"darwin-{arch}"}.get(os_name)
