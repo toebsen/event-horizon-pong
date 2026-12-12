@@ -1,0 +1,35 @@
+class_name AudioConfig
+extends Resource
+## Tunable mix for `GameAudio`. The sounds themselves are rendered offline by
+## `tools/sounds.py` (`just sounds`) into `assets/audio/`.
+
+@export_group("Streams")
+## Constant-pitch organ chord under the whole match (looped).
+@export var organ_bed: AudioStream
+## One per hole, retuned by mass (looped).
+@export var hole_hum: AudioStream
+@export var chirp: AudioStream
+@export var spit: AudioStream
+@export var goal: AudioStream
+@export var whoosh: AudioStream
+
+@export_group("Drone")
+## Per-hole pitch_scale offsets. At base mass the player's hum is the bed's root (A) and the
+## opponent's its fifth (E); as holes grow they sink below the chord.
+@export var player_drone_pitch: float = 1.0
+@export var opponent_drone_pitch: float = 1.5
+## pitch_scale = hole_pitch * (base_mass / mass) ^ exponent. Ringdown frequency is
+## proportional to 1/M (exponent 1); lower keeps it audible on phone speakers.
+@export var drone_mass_exponent: float = 0.5
+@export var bed_volume_db: float = -14.0
+@export var hum_volume_db: float = -20.0
+
+@export_group("One-shots")
+@export var chirp_volume_db: float = -4.0
+@export var spit_volume_db: float = -4.0
+@export var goal_volume_db: float = -2.0
+@export var whoosh_volume_db: float = -8.0
+## Wave amplitude at which the whoosh reaches full volume; louder is capped.
+@export var whoosh_reference_amplitude: float = 0.9
+## Whooshes closer together than this (seconds) are dropped.
+@export var whoosh_min_interval: float = 0.15

@@ -96,4 +96,4 @@ opponent's retarded pull per step, lower grid resolution on low-end devices.
 - **New mechanic:** add config fields → logic in `src/core` + tests → view/UI → GDD entry.
 - **New level/modifier:** create a `SimConfig` variant `.tres`; later a `LevelDef` Resource that
   references config + goals (see roadmap M3).
-- **Audio/haptics:** listen to `Events` in a new autoload or node; don't touch the sim.
+- **Audio/haptics:** `GameAudio` (`src/game/audio/`, instanced in `match.tscn`) listens to `Events` and never touches the sim. It plays OGG files from `assets/audio/` named in `config/audio/default_audio.tres`: a looped organ bed, a looped hum per hole retuned through `pitch_scale` from the masses `match.gd` pushes each frame, and a voice pool for one-shots. The OGGs are rendered offline by `tools/sounds.py` (`just sounds`, ADR 0005), because web exports skip bus effects and runtime synthesis can't afford reverb. Haptics go through `Settings.vibrate`.

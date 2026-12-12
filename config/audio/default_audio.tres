@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="AudioConfig" format=3]
+
+[ext_resource type="Script" path="res://src/game/audio/audio_config.gd" id="1_cfg"]
+[ext_resource type="AudioStream" uid="uid://b7i5mqw46toyx" path="res://assets/audio/organ_bed.ogg" id="2_organ_bed"]
+[ext_resource type="AudioStream" uid="uid://oama3xrs5r7s" path="res://assets/audio/hole_hum.ogg" id="3_hole_hum"]
+[ext_resource type="AudioStream" uid="uid://bffwnyid7n6nw" path="res://assets/audio/chirp.ogg" id="4_chirp"]
+[ext_resource type="AudioStream" uid="uid://fnunm5gfd2o6" path="res://assets/audio/spit.ogg" id="5_spit"]
+[ext_resource type="AudioStream" uid="uid://bj4wsu67yv3ap" path="res://assets/audio/goal.ogg" id="6_goal"]
+[ext_resource type="AudioStream" uid="uid://xwckwurbre21" path="res://assets/audio/whoosh.ogg" id="7_whoosh"]
+
+[resource]
+script = ExtResource("1_cfg")
+organ_bed = ExtResource("2_organ_bed")
+hole_hum = ExtResource("3_hole_hum")
+chirp = ExtResource("4_chirp")
+spit = ExtResource("5_spit")
+goal = ExtResource("6_goal")
+whoosh = ExtResource("7_whoosh")
