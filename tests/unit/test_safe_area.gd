@@ -19,6 +19,14 @@ func test_landscape_cutout_on_the_side() -> void:
 	assert_almost(insets.y, 0.0, 0.001)
 
 
+func test_offset_window_measures_insets_from_its_own_edges() -> void:
+	# Window placed at (0, 40) on a 1080×2440 screen; the notch ends at y = 136.
+	var safe := Rect2i(0, 136, 1080, 2440 - 136)
+	var insets := SafeArea.insets_for(safe, Rect2i(0, 40, 1080, 2400), Vector2(720, 1600))
+	assert_almost(insets.y, 64.0, 0.001, "top inset counts from the window's top, not the screen's")
+	assert_almost(insets.w, 0.0, 0.001, "window ends where the safe area ends")
+
+
 func test_full_screen_safe_area_or_bad_input_gives_no_insets() -> void:
 	var full := Rect2i(0, 0, 1080, 2400)
 	assert_eq(SafeArea.insets_for(full, full, Vector2(720, 1600)), Vector4.ZERO, "no cutout")

@@ -229,6 +229,7 @@ deploy-play track="internal": _play-ready build-android-aab
 [private]
 _itch-ready:
     {{ dev }} require-env ITCH_TARGET BUTLER_API_KEY
+    {{ dev }} butler version
 
 [private]
 _play-ready:
