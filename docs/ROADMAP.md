@@ -22,12 +22,12 @@ Tick the box (`[x]`) in the same commit that completes the item.
 - [x] Pause menu (action `pause`), resume / restart / quit.
 - [x] Audio pass: mass-pitched drone per hole, swallow chirp, spit, goal, wave whoosh (listen to `Events`).
 - [x] Haptics tuned per event; setting respected. *Pulses per event in `config/haptics/default_haptics.tres`;
-      feel still to be checked on a real phone during the Android item.*
-- [ ] Verify every export preset once on a real machine (`just build-*`); let the editor re-save
+      feel checked on a Galaxy A52s, 2026-12-12.*
+- [x] Verify the export presets on a real machine (`just build-*`); let the editor re-save
       `export_presets.cfg` and commit the result. *2026-12-12 on Windows: Windows exe boots clean
-      (headless and windowed), Web exports, Android debug APK builds and signs with the VIBRATE
-      permission. Editor re-save gave no diff (presets already canonical). Open: macOS/iOS (need a Mac), web run in a browser. App id is now
-      `de.tobiasbichlmaier.eventhorizonpong` (Android and iOS).*
+      (headless and windowed), web build runs in the browser (render, audio, no console errors),
+      Android debug APK builds, signs and runs on a device. Editor re-save gave no diff. App id
+      `de.tobiasbichlmaier.eventhorizonpong`. macOS/Linux desktop and iOS moved to M4 (need a Mac).*
 - [x] Android debug build on a device (`just android-debug-keystore`, `just build-android`);
       measure frame time and AI plan time. *2026-12-12, Galaxy A52s (Adreno 642L, Android 14,
       120 Hz), debug APK, Normal AI, perf overlay over ~15 s: 106–116 fps, frame 10–12 ms, GPU
@@ -80,6 +80,7 @@ Tools exist: perf overlay (F3 / three-finger tap), editor Debugger → Monitors 
 ## M4 — Polish & release
 
 - [ ] Visual polish: accretion-disk shader, lensing hint around holes, screen shake on waves.
+- [ ] macOS, Linux and iOS exports verified on real machines (deferred from M1).
 - [ ] iOS export, store assets, privacy policy, accessibility (colour-blind safe palette option).
 - [ ] Daily anomaly mode (seeded modifiers).
 - [ ] Soft launch metrics hookup (privacy-friendly, opt-in).
