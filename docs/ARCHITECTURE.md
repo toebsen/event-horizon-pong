@@ -39,6 +39,7 @@ autoload: Events (signal bus) · Settings (difficulty, haptics, input actions)
 | `views/black_hole_view.*`, `views/comet_view.*` | Visuals; read-only access to sim. |
 | `views/field_camera.gd` | Aspect-aware framing + screen→field projection. |
 | `hud/hud.*` | Score, masses, toasts, game-over panel. |
+| `pause/pause_menu.*` | Pause overlay (`pause` action, on-screen button, Android back, focus loss). Pauses the tree; runs with `process_mode = ALWAYS` and unpauses before restart/quit. |
 | `menu/main_menu.*` | Difficulty selection. |
 | `input_actions.gd` | Registers default key bindings at startup. |
 

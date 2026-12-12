@@ -19,7 +19,7 @@ Tick the box (`[x]`) in the same commit that completes the item.
 
 - [ ] Feel parity with `prototype/web/index.html` (side-by-side): grid look, glow, sling feel.
       *Done when* a playtester can't tell which feels "more right".
-- [ ] Pause menu (action `pause`), resume / restart / quit.
+- [x] Pause menu (action `pause`), resume / restart / quit.
 - [ ] Audio pass: mass-pitched drone per hole, swallow chirp, spit, goal, wave whoosh (listen to `Events`).
 - [ ] Haptics tuned per event; setting respected.
 - [ ] Verify every export preset once on a real machine (`just build-*`); let the editor re-save

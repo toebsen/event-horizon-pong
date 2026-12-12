@@ -29,6 +29,7 @@ var ai: PlannerAI
 @onready var _camera: FieldCamera = $FieldCamera
 @onready var _control: PlayerControl = $PlayerControl
 @onready var _hud: Hud = $Hud
+@onready var _pause_menu: PauseMenu = $PauseMenu
 
 
 func _ready() -> void:
@@ -45,8 +46,10 @@ func _ready() -> void:
 	sim.spat.connect(_on_spat)
 	sim.goal_scored.connect(_on_goal_scored)
 	sim.match_over.connect(_on_match_over)
-	_hud.restart_requested.connect(func() -> void: get_tree().reload_current_scene())
-	_hud.menu_requested.connect(func() -> void: get_tree().change_scene_to_file(MENU_SCENE))
+	_hud.restart_requested.connect(_restart)
+	_hud.menu_requested.connect(_quit_to_menu)
+	_pause_menu.restart_requested.connect(_restart)
+	_pause_menu.quit_requested.connect(_quit_to_menu)
 
 	_hud.set_score(sim.score)
 	Events.match_started.emit()
@@ -94,6 +97,15 @@ func _on_goal_scored(scorer_index: int) -> void:
 	Events.score_changed.emit(sim.score)
 
 
+func _restart() -> void:
+	get_tree().reload_current_scene()
+
+
+func _quit_to_menu() -> void:
+	get_tree().change_scene_to_file(MENU_SCENE)
+
+
 func _on_match_over(winner_index: int) -> void:
+	_pause_menu.enabled = false
 	_hud.show_match_over(winner_index == GravitySim.PLAYER)
 	Events.match_ended.emit(winner_index)
