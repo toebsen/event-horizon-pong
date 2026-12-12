@@ -17,8 +17,8 @@ web build.
 - Tests run headless with a tiny in-repo runner (`tests/run_tests.gd`) instead of an addon, so
   agents and CI need nothing but the Godot binary.
 
-Engine version: pinned to **4.8** (stable since 10 Dec 2026) in `tools/godot.sh` and CI. Bump the
-pin deliberately (read the official "Upgrading from 4.x" page, run `tools/check.sh`, commit the
+Engine version: pinned to **4.8** (stable since 10 Dec 2026) in the `justfile` (`GODOT_VERSION`) and CI. Bump the
+pin deliberately (read the official "Upgrading from 4.x" page, run `just check`, commit the
 re-saved scenes in a separate commit).
 
 ## Consequences

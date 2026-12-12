@@ -19,8 +19,10 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install gdtoolkit
-        run: pip install "gdtoolkit==4.*"
+      - name: Install just + Python tools
+        run: |
+          pip install rust-just
+          just tools
 
       - name: Cache Godot
         uses: actions/cache@v4
@@ -28,5 +30,5 @@ jobs:
           path: .tools/godot-${{ env.GODOT_VERSION }}
           key: godot-${{ env.GODOT_VERSION }}-linux
 
-      - name: Lint, test, smoke-run
-        run: tools/check.sh
+      - name: just ci (format, lint, tests, smoke boot)
+        run: just ci

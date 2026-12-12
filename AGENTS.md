@@ -12,27 +12,40 @@ holes and gravity propagates at a finite speed. Design: `docs/GDD.md`. Architect
 
 ## Commands
 
+All project automation goes through [`just`](https://just.systems) (`justfile` at the root).
+Run `just` to list every recipe. **Never add shell scripts or ad-hoc CI steps — add a recipe.**
+
 | Task | Command |
 |---|---|
-| Everything CI runs (lint + tests + smoke boot) | `tools/check.sh` |
-| Unit tests only | `tools/test.sh` (filter: `tools/test.sh --filter=gravity`) |
-| Lint / format check | `tools/lint.sh` · auto-fix: `gdformat --line-length 110 src tests` |
-| Run the game | `tools/godot.sh --path .` |
-| Run one scene | `tools/godot.sh --path . res://src/game/match/match.tscn` |
-| Open the editor | `tools/godot.sh --path . -e` |
+| One-time setup (Python tools, Godot, export templates) | `just setup` |
+| Everything CI runs (format, lint, tests, smoke boot) | `just check` (alias `just ci`) |
+| Unit tests only | `just test` · filtered: `just test gravity` |
+| Format / lint | `just fmt` · `just fmt-check` · `just lint` |
+| Run the game / one scene | `just run` · `just run res://src/game/match/match.tscn` |
+| Open the editor | `just editor` |
+| Any Godot CLI call | `just godot <args>` |
+| Look at the game (renders a PNG, Xvfb if headless) | `just screenshot` → `build/screenshot.png` |
+| Builds | `just build-web`, `build-android`, `build-android-aab`, `build-ios`, `build-linux`, `build-windows`, `build-macos`, `build-all` |
+| Release | `just bump 0.2.0` → commit → `git tag v0.2.0` → push tags (release workflow builds & publishes) |
+| Deploy | `just deploy-itch`, `just deploy-itch-all`, `just deploy-play internal`; Pages deploy runs in CI |
 
-`tools/godot.sh` uses `$GODOT`, then `godot` on PATH, else downloads the pinned version into
-`.tools/` (needs network access to github.com). Lint needs `pip install "gdtoolkit==4.*"`.
+`just godot` uses `$GODOT`, then a matching `godot` on PATH, else downloads the pinned version
+(`GODOT_VERSION`, default 4.8) into `.tools/` (Linux, needs github.com). Secrets and machine
+paths go in `.env` (see `.env.example`); `just` loads it automatically.
+
+CI (`.github/workflows/`) only calls recipes: `ci.yml` → `just ci`, `deploy-web.yml` →
+`just pages`, `release.yml` → `just ci`, `just build-all`, `just package`, `just deploy-itch-all`.
 
 ## Definition of done
 
-1. `tools/check.sh` passes (lint, format, unit tests, headless smoke boot with no `ERROR:` lines).
-2. New gameplay rules have unit tests in `tests/unit/` (test the *behaviour*, e.g. "comet escapes
+1. `just check` passes (format, lint, unit tests, headless smoke boot with no `ERROR:` lines).
+2. Visual changes: run `just screenshot` and actually look at the image (agents can read PNGs).
+3. New gameplay rules have unit tests in `tests/unit/` (test the *behaviour*, e.g. "comet escapes
    after spit at max mass", not implementation details).
-3. Tunable numbers live in `SimConfig` / `AIProfile` resources, not literals in logic.
-4. Docs updated when behaviour changes: `docs/GDD.md` (design), `docs/ARCHITECTURE.md`
+4. Tunable numbers live in `SimConfig` / `AIProfile` resources, not literals in logic.
+5. Docs updated when behaviour changes: `docs/GDD.md` (design), `docs/ARCHITECTURE.md`
    (structure), roadmap checkbox ticked. Significant decisions get an ADR in `docs/decisions/`.
-5. If you could not run something (e.g. no Godot binary available), say so explicitly in your
+6. If you could not run something (e.g. no Godot binary available), say so explicitly in your
    summary — never claim tests passed without running them.
 
 ## Architecture rules (enforced in review)
@@ -76,7 +89,7 @@ holes and gravity propagates at a finite speed. Design: `docs/GDD.md`. Architect
 
 These are text but brittle. When editing by hand: keep `format=3`, keep `ext_resource` ids
 unique, use `unique_name_in_owner = true` for nodes accessed with `%`, and run
-`tools/check.sh` — the smoke boot catches broken scenes. Let Godot regenerate `uid` values;
+`just check` — the smoke boot catches broken scenes. Let Godot regenerate `uid` values;
 commit the `.uid` files Godot creates next to scripts.
 
 ## Physics and design guardrails
@@ -93,7 +106,7 @@ commit the `.uid` files Godot creates next to scripts.
 1. Pick the first unchecked item in the current milestone of `docs/ROADMAP.md` (or the task
    you were given). Restate the acceptance criteria before coding.
 2. Write/adjust tests first for core logic; then implement; then views/UI.
-3. Run `tools/check.sh`. Fix everything it reports.
+3. Run `just check`. Fix everything it reports.
 4. Tick the roadmap box, update docs, summarise what changed and what you could not verify.
 5. Keep commits focused (one feature/fix per commit, imperative subject line).
 
@@ -102,4 +115,6 @@ commit the `.uid` files Godot creates next to scripts.
 - Don't add addons/plugins without an ADR (`docs/decisions/`).
 - Don't commit `.godot/`, `.tools/`, export credentials, keystores.
 - Don't change `project.godot` renderer, physics tick rate, or orientation without an ADR.
+- Don't edit version numbers by hand — use `just bump`.
+- Don't commit `.env`, keystores or store credentials; CI reads them from repository secrets.
 - Don't put secrets, API keys or signing passwords anywhere in the repo.

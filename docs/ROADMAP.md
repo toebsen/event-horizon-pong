@@ -6,12 +6,14 @@ Tick the box (`[x]`) in the same commit that completes the item.
 ## M0 — Foundation (this commit)
 
 - [x] Repo skeleton, agent docs, CI (lint + headless tests + smoke boot)
+- [x] `justfile` for setup, checks, builds, releases and deploys; export presets; release + Pages workflows
 - [x] Core simulation ported from the web prototype (retarded gravity, swallow/spit, waves, scoring)
 - [x] Planner AI with Easy/Normal/Hard profiles
 - [x] GPU spacetime grid, hole/comet views, HUD, menu
-- [ ] **Verify on a real Godot install** — the initial skeleton was written without running
-      Godot. Run `tools/check.sh`, open the editor once (commit generated `.uid` files), fix any
-      errors. *Done when CI is green and a match is playable on desktop.*
+- [x] Verify on real Godot 4.8: 24/24 unit tests pass, headless smoke boot clean, match renders
+      with the Mobile renderer (`just screenshot`), web export runs in Chrome.
+- [ ] Open once in the editor (`just editor`), let it re-save scenes/presets, commit the diff.
+- [ ] First green CI run on GitHub.
 
 ## M1 — Playable vertical slice
 
@@ -20,7 +22,11 @@ Tick the box (`[x]`) in the same commit that completes the item.
 - [ ] Pause menu (action `pause`), resume / restart / quit.
 - [ ] Audio pass: mass-pitched drone per hole, swallow chirp, spit, goal, wave whoosh (listen to `Events`).
 - [ ] Haptics tuned per event; setting respected.
-- [ ] Android export preset + debug build on a device; measure frame time and AI plan time.
+- [ ] Verify every export preset once on a real machine (`just build-*`); let the editor re-save
+      `export_presets.cfg` and commit the result.
+- [ ] Android debug build on a device (`just android-debug-keystore`, `just build-android`);
+      measure frame time and AI plan time.
+- [ ] Enable GitHub Pages (Settings → Pages → GitHub Actions) and confirm the web deploy.
 - [ ] Difficulty tuning: Easy beatable by a first-time player, Hard wins ≥ 70 % vs. Normal AI
       (add an AI-vs-AI test harness in `tests/`).
 

@@ -11,17 +11,22 @@ Swallow the comet and spit it back as a jet.
 
 ## Quick start
 
-```bash
-# Run the game (uses $GODOT, `godot` on PATH, or downloads the pinned version to .tools/)
-tools/godot.sh --path .
+Everything runs through [`just`](https://just.systems) (`brew install just`, `cargo install just`,
+or `pip install rust-just`):
 
-# Everything CI runs: format + lint + unit tests + headless smoke boot
-pip install "gdtoolkit==4.*"
-tools/check.sh
+```bash
+just              # list all recipes
+just setup        # Python tools + pinned Godot + export templates
+just run          # play
+just editor       # open in the Godot editor
+just check        # everything CI runs: format, lint, unit tests, headless smoke boot
+just build-web    # export (also: build-android, build-ios, build-linux, build-windows, build-macos)
 ```
 
-Open in the editor: `tools/godot.sh --path . -e` (or import `project.godot` from the Godot
-project manager).
+Releasing: `just bump 0.2.0`, commit, `git tag v0.2.0 && git push --tags`. The release workflow
+builds web + desktop, attaches zips to a GitHub release and pushes to itch.io if configured.
+Every push to `main` deploys the web build to GitHub Pages. Copy `.env.example` to `.env` for
+local signing keys and deploy credentials.
 
 ## Repository layout
 
@@ -33,7 +38,8 @@ src/core/          Pure simulation: gravity, comet, swallow/spit, waves, planner
 src/game/          Scenes, views, shader, HUD, menu, input
 src/autoload/      Events (signal bus), Settings
 tests/             Headless test runner + unit tests
-tools/             godot.sh, test.sh, lint.sh, check.sh
+justfile          All automation: setup, checks, builds, releases, deploys
+export_presets.cfg Web, Android (APK/AAB), iOS, Linux, Windows, macOS
 ```
 
 ## Working with coding agents
@@ -43,7 +49,7 @@ The repo is set up for agentic development (Claude Code, Codex, etc.):
 - [`AGENTS.md`](AGENTS.md) is the working agreement: commands, architecture rules, conventions,
   definition of done. `CLAUDE.md` imports it.
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) is the work queue with acceptance criteria.
-- `tools/check.sh` is the single "am I done?" command, identical to CI.
+- `just check` is the single "am I done?" command, identical to CI.
 - Physics is in `src/core` and fully unit-testable headless, so agents can verify gameplay
   changes without a screen.
 

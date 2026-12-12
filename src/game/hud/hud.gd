@@ -32,7 +32,8 @@ func set_score(score: PackedInt32Array) -> void:
 
 
 func set_masses(player_mass: float, opponent_mass: float) -> void:
-	_mass_label.text = "mass %d M☉        %d M☉" % [roundi(player_mass), roundi(opponent_mass)]
+	# Plain text: the default font has no ☉ glyph on every platform (e.g. web).
+	_mass_label.text = "mass %d        mass %d" % [roundi(player_mass), roundi(opponent_mass)]
 
 
 func set_hint(text: String) -> void:
