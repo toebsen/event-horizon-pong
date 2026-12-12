@@ -18,7 +18,7 @@ build := "build"
 app := "event-horizon-pong"
 version := replace_regex(read(justfile_directory() / "project.godot"), '(?s).*\nconfig/version="([^"]*)".*', '$1')
 itch_target := env("ITCH_TARGET", "")
-android_package := env("ANDROID_PACKAGE", "com.example.eventhorizonpong")
+android_package := env("ANDROID_PACKAGE", "de.tobiasbichlmaier.eventhorizonpong")
 
 alias ci := check
 

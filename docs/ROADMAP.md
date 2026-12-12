@@ -26,8 +26,8 @@ Tick the box (`[x]`) in the same commit that completes the item.
 - [ ] Verify every export preset once on a real machine (`just build-*`); let the editor re-save
       `export_presets.cfg` and commit the result. *2026-12-12 on Windows: Windows exe boots clean
       (headless and windowed), Web exports, Android debug APK builds and signs with the VIBRATE
-      permission. Open: macOS/iOS (need a Mac), web run in a browser, editor re-save, and a real
-      Android package id (still `com.example.eventhorizonpong`, which Play rejects).*
+      permission. Open: macOS/iOS (need a Mac), web run in a browser, editor re-save. App id is now
+      `de.tobiasbichlmaier.eventhorizonpong` (Android and iOS).*
 - [ ] Android debug build on a device (`just android-debug-keystore`, `just build-android`);
       measure frame time and AI plan time.
 - [x] Enable GitHub Pages (Settings → Pages → GitHub Actions) and confirm the web deploy.
