@@ -14,3 +14,12 @@ extends Resource
 @export var points_to_win: int = 5
 ## Exactly three, in display order. Each one needs a win.
 @export var star_goals: Array[StarGoal] = []
+
+
+## Bit i is set if `star_goals[i]` was met in the finished match `sim`.
+func stars_earned(sim: GravitySim) -> int:
+	var mask := 0
+	for i in star_goals.size():
+		if star_goals[i].is_met(sim):
+			mask |= 1 << i
+	return mask

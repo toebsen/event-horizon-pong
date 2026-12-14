@@ -2,8 +2,10 @@
 
 [ext_resource type="Script" path="res://src/core/campaign/campaign_def.gd" id="1_campaign"]
 [ext_resource type="Script" path="res://src/core/campaign/chapter_def.gd" id="2_chapter"]
-[ext_resource type="Resource" path="res://config/campaign/ch3_horizons.tres" id="3_horizons"]
+[ext_resource type="Resource" path="res://config/campaign/ch1_newton.tres" id="3_newton"]
+[ext_resource type="Resource" path="res://config/campaign/ch2_speed_limit.tres" id="4_speed"]
+[ext_resource type="Resource" path="res://config/campaign/ch3_horizons.tres" id="5_horizons"]
 
 [resource]
 script = ExtResource("1_campaign")
-chapters = Array[ExtResource("2_chapter")]([ExtResource("3_horizons")])
+chapters = Array[ExtResource("2_chapter")]([ExtResource("3_newton"), ExtResource("4_speed"), ExtResource("5_horizons")])
