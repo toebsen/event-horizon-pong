@@ -53,7 +53,7 @@ Control: the hole follows a target point (finger / mouse / keys) with accelerati
 ### 5.3 Finite speed of gravity (signature mechanic)
 
 - Changes in a hole's field propagate outward at speed `c` (16 units/s, deliberately slow).
-- **Physics lab** (match settings, off by default): choose `c` from 10 to 30. Real gravity travels at light speed, so a higher `c` is closer to Newton's instant pull and the comet feels each hole where it is now; the default is the slowest, laggiest gravity. The slider never goes below the default, because the delayed-position solve needs `c` above the hole speeds.
+- **Physics lab** (match settings, off by default): choose `c` from 10 to 30; the slider starts at the game's own value (16). Real gravity travels at light speed, so a higher `c` is closer to Newton's instant pull and the comet feels each hole where it is now; lower `c` means laggier gravity. The slider stops at 10, because the delayed-position solve needs `c` above the hole speeds (player 8).
 - The comet is pulled toward the hole's **retarded position** — where it was `distance / c` seconds ago — and feels its retarded mass.
 - Each hole's history is stored in a fixed-step ring buffer; the retarded position is solved by 3 fixed-point iterations.
 - **Readability:** a ghost ring shows where the comet currently "feels" each hole; the grid dent visibly trails a fast-moving hole.

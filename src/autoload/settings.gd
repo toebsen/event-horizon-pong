@@ -9,15 +9,18 @@ const AI_PROFILES := {
 	"hard": "res://config/ai/hard.tres",
 }
 const OPTIONS := preload("res://config/match_options.tres")
+## The game's own values: the defaults for the match options, so a fresh player's match is the
+## designed one even after switching the physics lab on.
+const DEFAULT_SIM := preload("res://config/default_sim_config.tres")
 
 var difficulty: String = "normal"
 var haptics_enabled: bool = true
 ## Score that ends a match.
-var points_to_win: int = 7
+var points_to_win: int = DEFAULT_SIM.points_to_win
 ## The "physics lab" toggle: only with it on does `c_gravity` apply.
 var physics_lab: bool = false
 ## Speed of gravity picked with the lab slider (units/s).
-var c_gravity: float = 10.0
+var c_gravity: float = DEFAULT_SIM.c_gravity
 
 
 func _ready() -> void:

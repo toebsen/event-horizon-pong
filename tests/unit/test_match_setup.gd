@@ -65,6 +65,16 @@ func test_lab_off_ignores_the_slider_value() -> void:
 	settings.free()
 
 
+func test_switching_the_lab_on_keeps_the_games_c_until_the_slider_moves() -> void:
+	var settings := _fresh_settings()
+	settings.set("physics_lab", true)
+	var rules := settings.call("match_rules") as MatchRules
+	assert_almost(
+		rules.apply_to(_base()).c_gravity, _base().c_gravity, 0.0, "same gravity as with the lab off"
+	)
+	settings.free()
+
+
 func test_an_old_settings_file_loads_with_defaults() -> void:
 	var old := ConfigFile.new()
 	old.set_value("game", "difficulty", "hard")
@@ -74,7 +84,7 @@ func test_an_old_settings_file_loads_with_defaults() -> void:
 	settings.call("load_settings", TEST_CFG)
 	assert_eq(settings.get("difficulty"), "hard")
 	assert_eq(settings.get("haptics_enabled"), false)
-	assert_eq(settings.get("points_to_win"), 7, "new key keeps its default")
+	assert_eq(settings.get("points_to_win"), _base().points_to_win, "new key keeps its default")
 	assert_eq(settings.get("physics_lab"), false)
 	settings.free()
 	DirAccess.remove_absolute(TEST_CFG)
