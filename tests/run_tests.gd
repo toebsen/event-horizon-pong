@@ -5,6 +5,7 @@ extends SceneTree
 ## Exit code 0 = all passed, 1 = failures.
 
 const TEST_DIR := "res://tests/unit"
+const SETTLE_SEC := 0.5
 
 
 func _initialize() -> void:
@@ -47,6 +48,10 @@ func _run_all() -> void:
 					print("       - ", f)
 
 	print("\n%d passed, %d failed (%d ms)" % [passed, failed, Time.get_ticks_msec() - started])
+	# Tests that free a match scene leave stopped audio playbacks that the audio server releases
+	# only on a later step of its mix thread (see tests/smoke/smoke.gd). Quitting at once would
+	# report them as leaked, so let the engine settle first.
+	await create_timer(SETTLE_SEC).timeout
 	quit(1 if failed > 0 or passed == 0 else 0)
 
 
