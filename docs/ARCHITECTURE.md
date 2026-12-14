@@ -4,7 +4,7 @@
 
 ```
 ┌──────────────────────────── src/game (Nodes, scenes) ────────────────────────────┐
-│  menu/main_menu.tscn ──► match/match.tscn                                         │
+│  menu/main_menu.tscn ──MatchSetup──► match/match.tscn                            │
 │                            │                                                      │
 │   PlayerControl ──writes target / spit──┐        ┌──reads state── views/*        │
 │   (touch, mouse, keys)                  ▼        │   SpacetimeGrid (GPU shader)   │
@@ -13,7 +13,7 @@
 │                                  │ (src/core)  │──signals──► match.gd ─► Hud      │
 │                                  └─────────────┘                  └──► Events     │
 └───────────────────────────────────────────────────────────────────────────────────┘
-autoload: Events (signal bus) · Settings (difficulty, haptics, input actions)
+autoload: Events (signal bus) · Settings (difficulty, haptics, match rules, input actions)
 ```
 
 ### `src/core/` — simulation (pure GDScript)
@@ -26,6 +26,8 @@ autoload: Events (signal bus) · Settings (difficulty, haptics, input actions)
 | `comet.gd` | Ball state machine: `FREE`, `HELD`, `RESPAWNING`. |
 | `gravity_sim.gd` | The match: retarded gravity, substepped comet integration, horizons, swallow/spit, goals, waves, signals. |
 | `sheet_math.gd` | Visual "rubber sheet" formulas shared with the shader. |
+| `match_rules.gd` | `MatchRules`: the player's per-match overrides (points to win, `c`). `apply_to(base)` returns a modified copy, never the shared config. |
+| `match_options.gd` | `MatchOptions` Resource: choices the match settings screen offers (`config/match_options.tres`). |
 | `ai/ai_profile.gd` | `AIProfile` Resource: difficulty knobs. Instances in `config/ai/`. |
 | `ai/planner_ai.gd` | Model-predictive opponent (simulates candidate moves with the same physics). |
 
@@ -33,7 +35,8 @@ autoload: Events (signal bus) · Settings (difficulty, haptics, input actions)
 
 | Path | Responsibility |
 |---|---|
-| `match/match.gd/.tscn` | Composition root for a match; fixed-step loop; signal wiring. |
+| `match/match.gd/.tscn` | Composition root for a match; fixed-step loop; signal wiring. `Match.launch(tree, setup)` starts one; restart relaunches with the same setup. |
+| `match/match_setup.gd` | `MatchSetup`: which match to play (config copy, AI profile). Built by the menu, owned by the match (ADR 0006). `from_settings()` is the fallback for `match.tscn` opened directly. |
 | `match/player_control.gd` | Input → target point / spit request. Mouse is emulated as touch. |
 | `views/spacetime_grid.*` | Line mesh displaced in a vertex shader using both holes' history textures. |
 | `views/black_hole_view.*`, `views/comet_view.*` | Visuals; read-only access to sim. |
@@ -41,7 +44,8 @@ autoload: Events (signal bus) · Settings (difficulty, haptics, input actions)
 | `hud/hud.*` | Score, masses, toasts, game-over panel. |
 | `debug/perf_*` | Perf overlay (`PerfOverlay`, `PerfGraph`) and `PerfStats` rolling ms windows. Match times input/AI/sim each physics tick; overlay only reads. F3 or three-finger tap toggles it (debug builds only). |
 | `pause/pause_menu.*` | Pause overlay (`pause` action, on-screen button, Android back, focus loss). Pauses the tree; runs with `process_mode = ALWAYS` and unpauses before restart/quit. |
-| `menu/main_menu.*` | Difficulty selection. |
+| `menu/main_menu.*` | Difficulty selection; starts a match with `Match.launch`. |
+| `menu/match_settings.*` | Points to win and the "physics lab" `c` slider; saved in `Settings`. |
 | `input_actions.gd` | Registers default key bindings at startup. |
 
 ## Simulation tick (60 Hz)
