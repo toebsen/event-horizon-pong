@@ -50,6 +50,7 @@ func _ready() -> void:
 	_grid.setup(sim)
 	_arena.setup(sim.cfg, PLAYER_COLOR, OPPONENT_COLOR)
 	_control.camera = _camera
+	_control.left_handed = Settings.left_handed
 
 	sim.swallowed.connect(_on_swallowed)
 	sim.spat.connect(_on_spat)

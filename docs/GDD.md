@@ -111,10 +111,10 @@ Each level: short intro card with the real physics fact + one modifier + 3 star 
 
 ## 7. Controls
 
-- **Touch (primary):** drag anywhere to set the hole's target (offset above the finger so the thumb doesn't hide it). Lift finger = spit when holding.
+- **Touch (primary):** drag anywhere to set the hole's target. The hole sits a little above the finger and slightly to its left, so the thumb doesn't hide it; the **Left-handed** setting mirrors that to the right. Lift finger = spit when holding.
 - **Mouse:** move = target, click/release = spit (mouse is mapped to touch emulation).
 - **Keyboard:** WASD / arrows move, Space = spit.
-- Haptics (felt from the player's side, off via the menu toggle): a faint tick when the comet escapes a close pass by your hole (a near miss of the capture radius), heavy on your swallow, short and crisp on your spit, a firm buzz for your goal, a long dull one for a goal against, and a strong or long-faint pulse when the match is won or lost. AI swallows and spits don't vibrate. Pulses live in `config/haptics/default_haptics.tres`.
+- Haptics (felt from the player's side, off in the Settings screen): a faint tick when the comet escapes a close pass by your hole (a near miss of the capture radius), heavy on your swallow, short and crisp on your spit, a firm buzz for your goal, a long dull one for a goal against, and a strong or long-faint pulse when the match is won or lost. AI swallows and spits don't vibrate. Pulses live in `config/haptics/default_haptics.tres`.
 
 ## 8. Presentation
 
@@ -123,7 +123,7 @@ Each level: short intro card with the real physics fact + one modifier + 3 star 
 - **Comet:** warm white core + fading trail.
 - **Camera:** fixed, tilted ~60°, auto-fits the field to any aspect ratio.
 - **Audio:** cinematic and slow, not chiptune. Sounds are designed in code and rendered offline (`just sounds`, ADR 0005). A quiet organ chord in A breathes under the match at a constant pitch. Each hole adds a soft hum whose pitch ∝ 1/M like a black-hole ringdown: at base mass the player's hum is the chord's root and the opponent's its fifth, and as a hole grows it sinks below the chord (softened exponent keeps it audible on phone speakers). Swallow plays a gravitational-wave chirp from the real inspiral law (f ∝ (t_c − t)^(−3/8), amplitude ∝ f^(2/3)) ending in a damped ringdown; a pre-swallow chirp as the comet spirals in is a later idea. Spit is a soft falling "ptoo". Goal is a sub-bass impact with a closing brass swell. Waves play a dark noise whoosh whose loudness ∝ wave amplitude (gravitational-wave strain).
-- **UI:** minimal HUD (score, masses); physics fact cards in menus.
+- **UI:** minimal HUD (score, masses); physics fact cards in menus. A Settings screen holds volume (Master bus), haptics and the left-handed offset.
 
 ## 9. Monetisation (proposal, undecided)
 

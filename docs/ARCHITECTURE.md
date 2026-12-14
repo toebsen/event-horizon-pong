@@ -13,7 +13,7 @@
 │                                  │ (src/core)  │──signals──► match.gd ─► Hud      │
 │                                  └─────────────┘                  └──► Events     │
 └───────────────────────────────────────────────────────────────────────────────────┘
-autoload: Events (signal bus) · Settings (difficulty, haptics, match rules, input actions)
+autoload: Events (signal bus) · Settings (difficulty, haptics, volume, handedness, match rules, input actions)
 ```
 
 ### `src/core/` — simulation (pure GDScript)
@@ -37,7 +37,7 @@ autoload: Events (signal bus) · Settings (difficulty, haptics, match rules, inp
 |---|---|
 | `match/match.gd/.tscn` | Composition root for a match; fixed-step loop; signal wiring. `Match.launch(tree, setup)` starts one; restart relaunches with the same setup. |
 | `match/match_setup.gd` | `MatchSetup`: which match to play (config copy, AI profile). Built by the menu, owned by the match (ADR 0006). `from_settings()` is the fallback for `match.tscn` opened directly. |
-| `match/player_control.gd` | Input → target point / spit request. Mouse is emulated as touch. |
+| `match/player_control.gd` | Input → target point / spit request. Mouse is emulated as touch. The target is offset from the finger (up, and to the side away from the thumb; mirrored when left-handed). |
 | `views/spacetime_grid.*` | Line mesh displaced in a vertex shader using both holes' history textures. |
 | `views/black_hole_view.*`, `views/comet_view.*` | Visuals; read-only access to sim. |
 | `views/field_camera.gd` | Aspect-aware framing + screen→field projection. |
@@ -45,6 +45,7 @@ autoload: Events (signal bus) · Settings (difficulty, haptics, match rules, inp
 | `debug/perf_*` | Perf overlay (`PerfOverlay`, `PerfGraph`) and `PerfStats` rolling ms windows. Match times input/AI/sim each physics tick; overlay only reads. F3 or three-finger tap toggles it (debug builds only). |
 | `pause/pause_menu.*` | Pause overlay (`pause` action, on-screen button, Android back, focus loss). Pauses the tree; runs with `process_mode = ALWAYS` and unpauses before restart/quit. |
 | `menu/main_menu.*` | Difficulty selection; starts a match with `Match.launch`. |
+| `settings/settings_screen.*` | Volume (applies to the Master bus through `Settings.apply_audio()`), haptics toggle, left-handed offset; saved in `Settings`. |
 | `menu/match_settings.*` | Points to win and the "physics lab" `c` slider; saved in `Settings`. |
 | `input_actions.gd` | Registers default key bindings at startup. |
 
