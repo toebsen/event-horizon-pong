@@ -90,7 +90,7 @@ Control: the hole follows a target point (finger / mouse / keys) with accelerati
 
 | Mode | Description | Milestone |
 |---|---|---|
-| Tutorial | 3 short lessons (steer, slingshot, spit), each ending in a physics fact card. The comet comes only when a lesson asks for it; the opponent hole stays parked and goals don't count. Starts by itself the first time the game opens (marked seen on launch, so quitting it does not bring it back); the Tutorial button on the main menu replays it. | M2 |
+| Tutorial | 3 short lessons (steer, slingshot, spit), each ending in a physics fact card, then a "Heavier holes" card with no task: swallowing adds mass, which means a stronger pull and a bigger horizon but a slower hole, and the extra mass evaporates (Hawking radiation). The comet comes only when a lesson asks for it; the opponent hole stays parked and goals don't count. Starts by itself the first time the game opens (marked seen on launch, so quitting it does not bring it back); the Tutorial button on the main menu replays it. | M2 |
 | Quick match | vs AI, first to 7 (3, 5, 7 or 11 in the match settings) | M1 |
 | Physics lab | match setting: pick the speed of gravity `c` (10–30) | M2 |
 | Campaign ("Curriculum") | ~30 levels introducing one concept at a time | M3 |

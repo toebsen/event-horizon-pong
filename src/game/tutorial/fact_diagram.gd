@@ -7,6 +7,8 @@ extends Control
 ##   it was (the ghost ring), not where it is.
 ## - SLING: a comet's path bends around the hole; the dotted line is the path without gravity.
 ## - SPIT: the hole swallows the comet, grows, then fires it out as a jet and shrinks.
+## - MASS: a hole at base mass next to one that just swallowed: the heavy one has a bigger
+##   horizon and a wider pull but swings more slowly, and evaporates back to base mass.
 
 const HOLE_COLOR := Color(1.0, 0.54, 0.24)
 const COMET_COLOR := Color(0.72, 1.0, 0.86)
@@ -25,6 +27,10 @@ const SLING_START := Vector2(20.0, 70.0)
 const SLING_VELOCITY := Vector2(230.0, 0.0)
 const SLING_GM := 1.6e6
 const SLING_SECONDS := 2.2
+## MASS: mass ratio after swallowing, seconds it stays heavy, seconds it takes to evaporate.
+const MASS_HEAVY := 2.0
+const MASS_HOLD := 1.5
+const MASS_EVAPORATE := 3.0
 ## SPIT: seconds of approach, hold and jet.
 const SPIT_PHASES := Vector3(1.2, 0.8, 1.4)
 
@@ -55,6 +61,8 @@ func _draw() -> void:
 			_draw_sling()
 		TutorialStep.Kind.SPIT:
 			_draw_spit()
+		TutorialStep.Kind.MASS:
+			_draw_mass()
 
 
 # --- STEER: gravity has a speed ---------------------------------------------------------
@@ -154,6 +162,31 @@ func _draw_spit() -> void:
 		_hole(hole, lerpf(big, HOLE_RADIUS, minf(1.0, k * 3.0)))
 		_comet(p)
 		_label(Vector2(12.0, size.y - 12.0), "3  spit: lighter")
+
+
+# --- MASS: heavier is stronger but slower, and evaporates ---------------------------------
+
+
+func _draw_mass() -> void:
+	var t: float = fmod(_time, MASS_HOLD + MASS_EVAPORATE + 0.5)
+	var k: float = smoothstep(MASS_HOLD, MASS_HOLD + MASS_EVAPORATE, t)
+	var heavy: float = lerpf(MASS_HEAVY, 1.0, k)
+	_draw_swinging_hole(Vector2(size.x * 0.27, size.y * 0.5), 1.0)
+	_draw_swinging_hole(Vector2(size.x * 0.73, size.y * 0.5), heavy)
+	_label(Vector2(size.x * 0.27 - 42.0, size.y - 12.0), "base mass")
+	var right := "after swallowing" if t < MASS_HOLD else "evaporating"
+	_label(Vector2(size.x * 0.73 - 66.0, size.y - 12.0), right)
+
+
+## A hole of `mass` (1 = base) swinging sideways: heavier means a bigger horizon, a wider pull
+## and a smaller, slower swing (top speed ∝ mass^-0.7, as in the game).
+func _draw_swinging_hole(center: Vector2, mass: float) -> void:
+	var swing: float = 55.0 * pow(mass, -0.7)
+	var p := center + Vector2(swing * sin(TAU * _time / 1.6), 0.0)
+	for ring in 3:
+		var radius: float = (34.0 + ring * 18.0) * sqrt(mass)
+		draw_arc(p, radius, 0.0, TAU, 48, Color(HOLE_COLOR, 0.28 - ring * 0.08), 2.0, true)
+	_hole(p, HOLE_RADIUS * (0.6 + 0.4 * mass))
 
 
 # --- Shapes -------------------------------------------------------------------------------
