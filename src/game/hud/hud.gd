@@ -75,6 +75,10 @@ func toast(text: String, color: Color) -> void:
 func show_match_over(text: String, color: Color) -> void:
 	_result_label.text = text
 	_result_label.add_theme_color_override("font_color", color)
+	# The winning goal's toast would show through the translucent panel.
+	if _toast_tween:
+		_toast_tween.kill()
+	_toast_label.modulate.a = 0.0
 	_game_over.visible = true
 
 
