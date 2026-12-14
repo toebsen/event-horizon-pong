@@ -199,6 +199,7 @@ func _evaluate(sim: GravitySim, candidate: Vector2) -> float:
 	var soft: float = cfg.hole_softening()
 	var iterations: int = cfg.retarded_iterations
 	var max_v: float = cfg.max_speed
+	var energy_cap: bool = cfg.caps_energy()
 	var half_width: float = cfg.half_width
 	var restitution: float = cfg.wall_restitution
 	var goal_z: float = cfg.goal_z
@@ -269,6 +270,10 @@ func _evaluate(sim: GravitySim, candidate: Vector2) -> float:
 		var d := Vector2(src.x - p.x, src.y - p.y)
 		var r2: float = d.length_squared() + soft
 		var acc: Vector2 = d * (g * src.z / (r2 * sqrt(r2)))
+		# Well depth for the energy cap (GravitySim.depth_at), only when the level uses it.
+		var depth := 0.0
+		if energy_cap:
+			depth = g * src.z / sqrt(r2)
 		if (p - hp).length_squared() < capture2:
 			score += profile.capture_score + s
 			finished = true
@@ -287,6 +292,8 @@ func _evaluate(sim: GravitySim, candidate: Vector2) -> float:
 		d = Vector2(os.x - p.x, os.y - p.y)
 		r2 = d.length_squared() + soft
 		acc += d * (g * os.z / (r2 * sqrt(r2)))
+		if energy_cap:
+			depth += g * os.z / sqrt(r2)
 
 		# Fixed wells: a static field, so there is no delay to solve.
 		for k in well_count:
@@ -294,13 +301,16 @@ func _evaluate(sim: GravitySim, candidate: Vector2) -> float:
 			d = Vector2(w.x - p.x, w.y - p.y)
 			r2 = d.length_squared() + w.w
 			acc += d * (g * w.z / (r2 * sqrt(r2)))
+			if energy_cap:
+				depth += g * w.z / sqrt(r2)
 
 		if probe:
 			probe_positions.append(p)
 			probe_accelerations.append(acc)
 		v += acc * sdt
-		if v.length() > max_v:
-			v = v.normalized() * max_v
+		var cap: float = sqrt(max_v * max_v + 2.0 * depth) if energy_cap else max_v
+		if v.length() > cap:
+			v = v.normalized() * cap
 		p += v * sdt
 		if p.x > half_width:
 			p.x = half_width

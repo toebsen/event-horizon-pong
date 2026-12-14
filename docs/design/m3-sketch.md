@@ -314,15 +314,15 @@ static func for_level(base: SimConfig, campaign: CampaignDef, level: LevelDef) -
 
 | Level | Modifier on top of the chapter | Wells (x, z · mass) | AI | Goals 2 and 3 |
 |---|---|---|---|---|
-| **Ch 1 Newton** | `instant_gravity`, `horizons = false` | | | |
+| **Ch 1 Newton** | `instant_gravity`, `horizons = false`, `g_constant` 3, `max_speed` 10 | | | |
 | 1.1 First orbit | none | | easy | win by 2 · win by 3 |
 | 1.2 Narrow tube | `half_width` 4.5 | | easy | win by 3 · win to 0 |
-| 1.3 A moon | none | (2.5, 0) · 30 | normal | win by 2 · win by 3 |
+| 1.3 A moon | none | (2.5, 0) · 15 | normal | win by 2 · win by 3 |
 | 1.4 Newton's duel | none | | normal | win by 3 · win to 0 |
-| **Ch 2 Speed limit** | `horizons = false` | | | |
+| **Ch 2 Speed limit** | `horizons = false`, `g_constant` 3, `max_speed` 10 | | | |
 | 2.1 Barely late | `c_gravity` 30 | | easy | win by 2 · win by 3 |
 | 2.2 Ghost rings | `c_gravity` 16 (default) | | normal | win by 2 · win by 3 |
-| 2.3 Still planet | `c_gravity` 12 | (-2.8, 0.8) · 30 | normal | win by 3 · win to 0 |
+| 2.3 Still planet | `c_gravity` 12 | (-2.8, 0.8) · 15 | normal | win by 3 · win to 0 |
 | 2.4 Slow light | `c_gravity` 10 | | hard | win by 2 · win by 3 |
 | **Ch 3 Horizons** | none (the full game) | | | |
 | 3.1 Big appetite | `horizon_per_mass` 0.013 | | easy | win by 3 · no captures |
@@ -387,9 +387,13 @@ The owner decides which of these become accepted. Listed by the step they belong
 - Step 2 adds `BlackHoleView.setup(cfg)`, called from `match.gd`, so the view reads the flags
   once. It also adds `--set=name=value` to `tests/capture/capture.gd` for screenshots of other
   configs.
-- Step 2 gives a hole without a horizon a body: `SimConfig.body_radius` (0.5) and
-  `SimConfig.hole_softening()`, which the sim and the planner read. A point mass trapped the
-  comet in the owner's playtest (the speed cap drains its energy on every deep pass). The sketch
+- Step 2 gives a hole without a horizon a body: `SimConfig.body_radius` (0.25) and
+  `SimConfig.hole_softening()`, and caps the comet's energy instead of its speed
+  (`SimConfig.caps_energy()`, `speed_cap()`), all read by the sim and the planner. A point mass
+  trapped the comet in the owner's playtest (the speed cap drains its energy on every deep pass);
+  a wide body (0.5) freed it but made fast comets impossible to bend back (second playtest). The
+  owner chose honest flybys, tuned easier: chapters 1–2 set `g_constant` 3 and `max_speed` 10,
+  and their wells weigh 15 instead of 30. The sketch
   said "Newtonian point mass". With no horizon the capture radius is 0, so the near-miss haptic
   tick never fires in Newton and Speed-limit levels.
 - Step 3 is split in two, with progress in between, so the campaign screen gets real stars and

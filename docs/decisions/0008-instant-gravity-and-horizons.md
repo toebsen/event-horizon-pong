@@ -31,10 +31,13 @@ The obvious encoding is `c_gravity = INF`. It breaks in three places:
   hole's own colour, so the hole stays visible on the dark field. With instant gravity it drops
   the ghost ring, since there is no delayed position to show.
 
-- Without horizons a hole is a body of `body_radius` and its pull is softened by its square
-  (`SimConfig.hole_softening()`, read by the sim and the planner). Added after the owner's
-  playtest: as a point mass the comet fell so deep that the speed cap drained its energy and it
-  stayed bound to the hole for the whole match.
+- Without horizons a hole is a body of `body_radius` (0.25) and its pull is softened by its
+  square (`SimConfig.hole_softening()`), and the comet's speed cap becomes an energy cap
+  (`SimConfig.caps_energy()`, `speed_cap(depth)`, `GravitySim.depth_at`). Both are read by the sim
+  and the planner. Added after the owner's playtests: a plain speed cap throws energy away deep in
+  a well, so the comet stayed bound to a hole for the whole match; a wide body (0.5) freed it but
+  left too little pull to bend a fast comet back. The energy cap is tied to `horizons` so the
+  trapping combination (no horizon, plain speed cap) cannot be configured.
 
 ## Consequences
 

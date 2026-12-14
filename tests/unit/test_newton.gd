@@ -163,3 +163,48 @@ func test_the_ai_does_not_keep_the_comet_in_a_newton_level() -> void:
 		longest = maxf(longest, stuck)
 	assert_lt(longest, 5.0, "longest stay by the AI's hole")
 	assert_gt(sim.score[0] + sim.score[1], 0, "somebody scored")
+
+
+## Without a horizon the comet falls deep into a hole's well. Its energy is capped, so it speeds up on
+## the way in and slows down on the way out, as energy conservation says, so it leaves a still
+## hole as fast as it came. A plain speed cap would have thrown the extra energy away.
+func test_with_the_energy_cap_a_comet_leaves_a_still_hole_as_fast_as_it_came() -> void:
+	var cfg := _newton(true, false)
+	var sim := GravitySim.new(cfg, DT)
+	var hole: BlackHole = sim.holes[GravitySim.PLAYER]
+	hole.target = hole.position
+	sim.holes[GravitySim.OPPONENT].target = sim.holes[GravitySim.OPPONENT].position
+	sim.comet.state = Comet.State.FREE
+	# Across the field, so it reaches neither a goal line nor a wall.
+	sim.comet.position = hole.position + Vector2(-4.0, 0.3)
+	sim.comet.velocity = Vector2(cfg.max_speed, 0.0)
+	var fastest := 0.0
+	while sim.comet.position.distance_to(hole.position) < 4.5 and sim.time < 3.0:
+		sim.step(DT)
+		fastest = maxf(fastest, sim.comet.velocity.length())
+	assert_gt(fastest, cfg.max_speed * 1.2, "faster than the cap deep in the well")
+	assert_almost(
+		sim.comet.velocity.length(), cfg.max_speed, cfg.max_speed * 0.05, "leaves as fast as it came"
+	)
+
+
+## Chapter 1's tuning must let a still hole send a full-speed comet back (turn it past 90°).
+func test_a_newton_level_can_return_a_full_speed_comet() -> void:
+	var campaign := load("res://config/campaign/campaign.tres") as CampaignDef
+	var cfg := MatchSetup.campaign_level(campaign.levels()[0]).config
+	var best := 0.0
+	for i in 30:
+		var sim := GravitySim.new(cfg, DT)
+		var hole: BlackHole = sim.holes[GravitySim.PLAYER]
+		hole.target = hole.position
+		sim.holes[GravitySim.OPPONENT].target = sim.holes[GravitySim.OPPONENT].position
+		sim.comet.state = Comet.State.FREE
+		sim.comet.position = hole.position + Vector2(0.05 + 0.05 * i, -4.0)
+		sim.comet.velocity = Vector2(0.0, cfg.max_speed)
+		# The last velocity before a goal resets the comet for the next serve.
+		var last := sim.comet.velocity
+		while sim.comet.is_free() and sim.comet.position.distance_to(hole.position) < 4.5 and sim.time < 3.0:
+			last = sim.comet.velocity
+			sim.step(DT)
+		best = maxf(best, rad_to_deg(absf(Vector2(0.0, 1.0).angle_to(last))))
+	assert_gt(best, 90.0, "sharpest turn of a full-speed comet past a still hole")

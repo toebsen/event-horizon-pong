@@ -83,7 +83,7 @@ label = "Win 5–0"
 [sub_resource type="Resource" id="Well_speed_limit_3_1"]
 script = ExtResource("7_well")
 position = Vector2(-2.8, 0.8)
-mass = 30
+mass = 15
 
 [sub_resource type="Resource" id="Level_speed_limit_3"]
 script = ExtResource("2_level")
@@ -132,6 +132,8 @@ script = ExtResource("1_chapter")
 title = "Speed limit"
 intro = "Gravity travels at a finite speed, so the comet feels each hole where it was a moment ago. Nothing in the universe is quite on time."
 overrides = {
-"horizons": false
+"g_constant": 3.0,
+"horizons": false,
+"max_speed": 10.0
 }
 levels = Array[ExtResource("2_level")]([SubResource("Level_speed_limit_1"), SubResource("Level_speed_limit_2"), SubResource("Level_speed_limit_3"), SubResource("Level_speed_limit_4")])

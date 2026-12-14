@@ -20,7 +20,7 @@ autoload: Events (signal bus) · Settings (difficulty, haptics, volume, handedne
 
 | File | Responsibility |
 |---|---|
-| `sim_config.gd` | `SimConfig` Resource: every tunable number. Default: `config/default_sim_config.tres`. Helpers own the rules that flags change: `inverse_c()`, `capture_radius(mass)`, `hole_softening()` (`body_radius²` without horizons), `well_data()`. `with_overrides` applies sparse overrides to a copy; `override_errors` says what is wrong with a set of them (unknown key, wrong type, `wells`). |
+| `sim_config.gd` | `SimConfig` Resource: every tunable number. Default: `config/default_sim_config.tres`. Helpers own the rules that flags change: `inverse_c()`, `capture_radius(mass)`, `hole_softening()` (`body_radius²` without horizons), `caps_energy()` / `speed_cap(depth)` (an energy cap without horizons), `well_data()`. `with_overrides` applies sparse overrides to a copy; `override_errors` says what is wrong with a set of them (unknown key, wrong type, `wells`). |
 | `hole_history.gd` | Fixed-step ring buffer of (x, z, mass). O(1) lookup of "state `age` seconds ago". |
 | `black_hole.gd` | Paddle state + steering (`steer()` is static and shared with the AI's look-ahead). |
 | `comet.gd` | Ball state machine: `FREE`, `HELD`, `RESPAWNING`. |
@@ -81,10 +81,11 @@ ring buffers into a 2-row `RGBAF` texture each frame (`head`, `count`, `capacity
 Newtonian levels set `SimConfig.instant_gravity` and `SimConfig.horizons` (ADR 0008). Rules read
 the flags only through helpers: `SimConfig.inverse_c()` (the delay per unit distance, 0 when
 instant; the shader's `inv_c` uniform), `SimConfig.capture_radius(mass)` (0 without horizons) and
-`SimConfig.hole_softening()` (`body_radius²` without horizons, else `softening`). The sim, the
+`SimConfig.hole_softening()` (`body_radius²` without horizons, else `softening`) and
+`SimConfig.speed_cap(depth)` (an energy cap without horizons, from `GravitySim.depth_at`). The sim, the
 planner's inlined copy, the grid shader and `NearPassDetector` use them. Presentation and wave
 emission read the flags directly: `GravitySim._emit_wave` emits nothing when gravity is instant,
-`BlackHoleView` draws a plain body of `body_radius` without horizons and no ghost ring when gravity
+`BlackHoleView` draws a plain coloured core (no disk, no photon ring) without horizons and no ghost ring when gravity
 is instant, and `match.gd` picks the hint text by `horizons`.
 
 ## Determinism
