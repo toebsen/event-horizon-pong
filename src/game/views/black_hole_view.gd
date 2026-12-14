@@ -2,7 +2,7 @@ class_name BlackHoleView
 extends Node3D
 ## Visual for one BlackHole: black core, photon ring, spinning accretion disk,
 ## a "ghost" ring at the retarded position felt by the comet, and an aim line
-## while holding a swallowed comet. Reads simulation state; never writes it.
+## while holding a captured comet. Reads simulation state; never writes it.
 
 const DISK_SPIN := 1.5
 const DISK_SPIN_HOLDING := 6.0

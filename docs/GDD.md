@@ -24,7 +24,7 @@ Pong where the paddles are black holes. You never touch the ball: you bend space
 ```
 Serve → steer your black hole → comet curves through both gravity wells
      → (a) comet crosses a goal line → point
-     → (b) comet crosses an event horizon → swallowed → aim → SPIT → rally continues
+     → (b) comet gets close to a hole → captured into its disk → aim → SPIT → rally continues
 → first to N points wins the match → rewards / next level
 ```
 
@@ -46,7 +46,7 @@ All numbers are prototype values in game units (field ≈ 11 × 19 units). They 
 | Base mass | `M₀` | 40 |
 | Event horizon | `r_s = k·M` (Schwarzschild radius ∝ mass) | k = 0.009 → 0.36 |
 | Top speed | `v_max · (M₀/M)^0.7` (heavier = slower) | player 8, AI 7 |
-| Evaporation | excess mass decays toward `M₀` ("Hawking radiation") | 3 % of excess / s |
+| Disk gas loss | excess mass decays toward `M₀`: leftover gas from captured comets blows out of the disk (disk winds and radiation) | 3 % of excess / s |
 
 Control: the hole follows a target point (finger / mouse / keys) with acceleration limits so movement has weight.
 
@@ -59,17 +59,20 @@ Control: the hole follows a target point (finger / mouse / keys) with accelerati
 - **Readability:** a ghost ring shows where the comet currently "feels" each hole; the grid dent visibly trails a fast-moving hole.
 - **Skill expression:** fake one way, the comet still falls toward where you *were*; pulling away right before a close pass flings the comet ("lag sling").
 
-### 5.4 Event horizon: swallow & spit
+### 5.4 Accretion disk: capture & spit
 
-- If the comet comes closer than `1.1 · r_s` to a hole's *current* position (the horizon is local, no delay), it is **swallowed**.
-- Swallowing: no point; hole gains +10 mass (max 110), emits a strong gravitational wave.
+Nothing comes back out of an event horizon, so the comet never crosses one. It is caught just outside, circling in the hole's accretion disk, and leaves along a jet. (Code and config still call the capture "swallow".)
+
+- If the comet comes closer than `1.1 · r_s` to a hole's *current* position (local, no delay), it is **captured**: it circles in the disk, drawn at its outer rim (3.1 `r_s`).
+- Capture: no point; hole gains +10 mass (max 110), emits a strong gravitational wave. Real physics: a mass orbiting close to a hole pulls along with it, so from outside the pair acts as one heavier mass (stronger pull, bigger horizon).
 - While holding: the accretion disk spins up, an aim line shows the jet direction. Aim by moving sideways (`angle = clamp(v_x · 0.1, ±0.75 rad)`).
-- **Spit** (release touch / click / Space, or auto after 2.5 s): comet launched at 13 units/s from `1.2 + 0.022·(M−M₀)` units out (always escapes); hole sheds 6 mass (net +4 per swallow); 0.4 s immunity against being re-swallowed by the spitter.
-- Design intent: swallowing is a *risky resource*, not a failure. It gives control at the cost of mass (slower, bigger horizon).
+- **Spit** (release touch / click / Space, or auto after 2.5 s): the comet is flung out along the jet at 13 units/s from `1.2 + 0.022·(M−M₀)` units out (always escapes); hole sheds 6 mass, keeping +4 per capture; 0.4 s immunity against being recaptured by the spitter. Real physics: jets are launched from the disk, never from inside the horizon, and a body caught that close is torn by tidal forces. In real tidal disruptions about half the debris stays bound to the hole, which is the +4 left in the disk.
+- Heavier = slower is gamified (a real hole's speed doesn't depend on its mass); it makes mass a cost.
+- Design intent: capturing is a *risky resource*, not a failure. It gives control at the cost of mass (slower, bigger horizon).
 
 ### 5.5 Gravitational waves
 
-- Emitted on swallow (amp 0.9), spit (0.55), goal (0.6) and sharp jerks (0.12, 0.3 s cooldown).
+- Emitted on capture (amp 0.9), spit (0.55), goal (0.6) and sharp jerks (0.12, 0.3 s cooldown).
 - Travel at `c`, rendered as ripples on the grid. **Currently cosmetic.**
 - Planned: waves stretch/squeeze space (+/× polarization) and nudge the comet's velocity; quadrupole rule — only accelerating, asymmetric mass radiates.
 
@@ -82,7 +85,7 @@ Control: the hole follows a target point (finger / mouse / keys) with accelerati
 ### 5.7 Opponent AI
 
 - **Planner AI:** every 0.12 s it simulates the next 1.6 s for ~66 candidate target points (grid over its zone + ring around the comet), using the same retarded-gravity physics, assuming the opponent stays still. The candidates are scored a slice per physics tick, so the new target applies up to one think interval later.
-- Scoring: big penalty for conceding or swallowing; reward for comet velocity/position toward the opponent's goal; small cost for travel distance.
+- Scoring: big penalty for conceding or being captured into its own disk; reward for comet velocity/position toward the opponent's goal; small cost for travel distance.
 - Difficulty knobs: planning interval, horizon length, candidate count, max speed, aim noise, reaction delay.
 - Prototype benchmark: returns ~95 % of balls against a skilled opponent → needs difficulty tiers.
 
@@ -90,7 +93,7 @@ Control: the hole follows a target point (finger / mouse / keys) with accelerati
 
 | Mode | Description | Milestone |
 |---|---|---|
-| Tutorial | 3 short lessons (steer, slingshot, spit), each ending in a physics fact card, then a "Heavier holes" card with no task: swallowing adds mass, which means a stronger pull and a bigger horizon but a slower hole, and the extra mass evaporates (Hawking radiation). The comet comes only when a lesson asks for it; the opponent hole stays parked and goals don't count. Starts by itself the first time the game opens (marked seen on launch, so quitting it does not bring it back); the Tutorial button on the main menu replays it. | M2 |
+| Tutorial | 3 short lessons (steer, slingshot, spit), each ending in a physics fact card, then a "Heavier holes" card with no task: a captured comet adds mass, which means a stronger pull and a bigger horizon but a slower hole, and the leftover gas in the disk slowly blows away. The comet comes only when a lesson asks for it; the opponent hole stays parked and goals don't count. Starts by itself the first time the game opens (marked seen on launch, so quitting it does not bring it back); the Tutorial button on the main menu replays it. | M2 |
 | Quick match | vs AI, first to 7 (3, 5, 7 or 11 in the match settings) | M1 |
 | Physics lab | match setting: pick the speed of gravity `c` (10–30) | M2 |
 | Campaign ("Curriculum") | ~30 levels introducing one concept at a time | M3 |
@@ -102,13 +105,13 @@ Control: the hole follows a target point (finger / mouse / keys) with accelerati
 
 1. **Newton** — instant gravity, no horizon. Learn slingshots.
 2. **Speed limit** — finite `c` turned on, ghost rings introduced.
-3. **Horizons** — swallow & spit.
-4. **Evaporation** — mass management, small vs. big holes.
+3. **Horizons** — capture & spit: the disk outside the horizon, jets.
+4. **Disk gas** — mass management, small vs. big holes.
 5. **Waves** — waves push the comet; bait opponents into ripples.
 6. **Binaries** — orbit a companion mass to emit waves on purpose (quadrupole weapon).
 7. **Spin** — Kerr black holes drag space around them (frame dragging curves shots).
 
-Each level: short intro card with the real physics fact + one modifier + 3 star goals (win, win by 3+, win without swallowing).
+Each level: short intro card with the real physics fact + one modifier + 3 star goals (win, win by 3+, win without capturing).
 
 ## 7. Controls
 
@@ -116,17 +119,17 @@ Each level: short intro card with the real physics fact + one modifier + 3 star 
 - **Mouse:** move = target, click/release = spit (mouse is mapped to touch emulation).
 - **Keyboard:** WASD / arrows move, Space = spit. In local versus the bottom player (P1) uses the arrows and Enter, the top player (P2) WASD and Space.
 - **Local versus touch:** each player drags in their own half of the screen; a finger only steers the hole whose half it touched down in. The top player's hole sits ahead of their finger, toward the bottom, the same picture turned around. Haptics treat both holes as the holder's: every goal buzzes as a goal for.
-- Haptics (felt from the player's side, off in the Settings screen): a faint tick when the comet escapes a close pass by your hole (a near miss of the capture radius), heavy on your swallow, short and crisp on your spit, a firm buzz for your goal, a long dull one for a goal against, and a strong or long-faint pulse when the match is won or lost. AI swallows and spits don't vibrate. Pulses live in `config/haptics/default_haptics.tres`.
+- Haptics (felt from the player's side, off in the Settings screen): a faint tick when the comet escapes a close pass by your hole (a near miss of the capture radius), heavy on your capture, short and crisp on your spit, a firm buzz for your goal, a long dull one for a goal against, and a strong or long-faint pulse when the match is won or lost. AI captures and spits don't vibrate. Pulses live in `config/haptics/default_haptics.tres`.
 
 ## 8. Presentation
 
 - **Visual style:** dark space, neon line-art spacetime grid (purple → gold with depth), additive glow (bloom). Orange = player, cyan = opponent.
 - **Black holes:** black core, white photon ring, spinning coloured accretion disk; scale ∝ mass.
-- **Comet:** white nucleus in a pale green coma (real comas glow green from diatomic carbon) with a short dust tail that widens and fades behind it. A long thin trail read as a squiggle, so the tail is short and broad.
+- **Comet:** a captured comet stays visible, circling small in the holder's disk. White nucleus in a pale green coma (real comas glow green from diatomic carbon) with a short dust tail that widens and fades behind it. A long thin trail read as a squiggle, so the tail is short and broad.
 - **Camera:** fixed, tilted ~60°, auto-fits the field to any aspect ratio.
-- **Audio:** cinematic and slow, not chiptune. Sounds are designed in code and rendered offline (`just sounds`, ADR 0005). A quiet organ chord in A breathes under the match at a constant pitch. Each hole adds a soft hum whose pitch ∝ 1/M like a black-hole ringdown: at base mass the player's hum is the chord's root and the opponent's its fifth, and as a hole grows it sinks below the chord (softened exponent keeps it audible on phone speakers). Swallow plays a gravitational-wave chirp from the real inspiral law (f ∝ (t_c − t)^(−3/8), amplitude ∝ f^(2/3)) ending in a damped ringdown; a pre-swallow chirp as the comet spirals in is a later idea. Spit is a soft falling "ptoo". Goal is a sub-bass impact with a closing brass swell. Waves play a dark noise whoosh whose loudness ∝ wave amplitude (gravitational-wave strain).
+- **Audio:** cinematic and slow, not chiptune. Sounds are designed in code and rendered offline (`just sounds`, ADR 0005). A quiet organ chord in A breathes under the match at a constant pitch. Each hole adds a soft hum whose pitch ∝ 1/M like a black-hole ringdown: at base mass the player's hum is the chord's root and the opponent's its fifth, and as a hole grows it sinks below the chord (softened exponent keeps it audible on phone speakers). Capture plays a gravitational-wave chirp from the real inspiral law (f ∝ (t_c − t)^(−3/8), amplitude ∝ f^(2/3)) ending in a damped ringdown; a pre-capture chirp as the comet spirals in is a later idea. Spit is a soft falling "ptoo". Goal is a sub-bass impact with a closing brass swell. Waves play a dark noise whoosh whose loudness ∝ wave amplitude (gravitational-wave strain).
 - **Menu:** three pages, one visible at a time. Root: Play, Tutorial, Settings. Play: vs AI, Local versus, Match settings, Back. vs AI: Easy, Normal, Hard, Back. Back and the Android back button climb one page; on the root page they quit.
-- **UI:** minimal HUD (score, masses); physics fact cards in menus and after each tutorial lesson. A tutorial card is a looping diagram plus one sentence, not a paragraph: the hole moving while its pull spreads in rings and the comet feels its old position (finite speed of gravity), a path bending past the hole next to the straight path it would take (gravitational slingshot), and swallow, hold, spit (jets from black holes). A Settings screen holds volume (Master bus), haptics and the left-handed offset.
+- **UI:** minimal HUD (score, masses); physics fact cards in menus and after each tutorial lesson. A tutorial card is a looping diagram plus one sentence, not a paragraph: the hole moving while its pull spreads in rings and the comet feels its old position (finite speed of gravity), a path bending past the hole next to the straight path it would take (gravitational slingshot), capture, circling, spit (jets from the disk), and a light next to a heavy hole (what mass does). A Settings screen holds volume (Master bus), haptics and the left-handed offset.
 
 ## 9. Monetisation (proposal, undecided)
 
@@ -145,7 +148,7 @@ See `docs/ARCHITECTURE.md`. Key points:
 |---|---|
 | Delay mechanic feels like input lag | Ghost rings, tutorial chapter, tunable `c`; playtest early |
 | Planner AI too strong / too expensive on low-end phones | Difficulty tiers; reduce candidates/horizon; move planner to a thread |
-| Swallow loop frustrates beginners | Larger spit speed, aim assist on easy |
+| Capture loop frustrates beginners | Larger spit speed, aim assist on easy |
 | Is first-to-7 the right match length? | Playtest 5 / 7 / timed |
 | Portrait vs. landscape | Portrait-first; revisit for tablets |
 
@@ -158,6 +161,7 @@ See `docs/ARCHITECTURE.md`. Key points:
 
 - **Retarded position:** where a source was when the influence now arriving left it.
 - **Event horizon / Schwarzschild radius:** boundary beyond which nothing escapes; grows linearly with mass.
-- **Hawking radiation:** quantum evaporation of black holes (real effect is negligible for stellar masses; gamified here).
+- **Accretion disk:** hot gas orbiting just outside the horizon; the captured comet circles here.
+- **Tidal disruption:** a body passing close to a hole is torn apart; roughly half the debris stays bound.
 - **Quadrupole radiation:** gravitational waves need an accelerating, non-spherical mass distribution.
-- **Relativistic jet:** real black holes launch matter in jets; our "spit".
+- **Relativistic jet:** real black holes launch matter from the disk in jets; our "spit".
