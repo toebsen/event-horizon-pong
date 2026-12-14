@@ -8,9 +8,6 @@ extends CanvasLayer
 signal opened
 signal closed
 
-## Passed as `diagram` to hide the diagram.
-const NO_DIAGRAM := -1
-
 @onready var _card: Control = %Card
 @onready var _title: Label = %CardTitle
 @onready var _body: Label = %CardBody
@@ -27,13 +24,24 @@ func is_open() -> bool:
 	return _card.visible
 
 
-## Shows the card. `diagram` is a `TutorialStep.Kind`, or `NO_DIAGRAM` for none.
-func open(title: String, body: String, diagram: int = NO_DIAGRAM, button_text: String = "Continue") -> void:
+## Shows the card with no diagram.
+func open(title: String, body: String, button_text: String = "Continue") -> void:
+	_diagram.visible = false
+	_show(title, body, button_text)
+
+
+## Shows the card with the looping diagram for `kind`.
+func open_with_diagram(
+	title: String, body: String, kind: TutorialStep.Kind, button_text: String = "Continue"
+) -> void:
+	_diagram.kind = kind
+	_diagram.visible = true
+	_show(title, body, button_text)
+
+
+func _show(title: String, body: String, button_text: String) -> void:
 	_title.text = title
 	_body.text = body
-	_diagram.visible = diagram != NO_DIAGRAM
-	if diagram != NO_DIAGRAM:
-		_diagram.kind = diagram as TutorialStep.Kind
 	_button.text = button_text
 	_card.visible = true
 	_button.grab_focus()

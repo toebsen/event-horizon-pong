@@ -1,0 +1,9 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/campaign/campaign_director.gd" id="1_director"]
+[ext_resource type="PackedScene" path="res://src/game/ui/fact_card.tscn" id="2_card"]
+
+[node name="CampaignDirector" type="Node"]
+script = ExtResource("1_director")
+
+[node name="FactCard" parent="." instance=ExtResource("2_card")]

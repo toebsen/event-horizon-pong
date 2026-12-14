@@ -70,7 +70,7 @@ func _level_button(campaign: CampaignDef, level: LevelDef) -> Button:
 
 
 func _play(level: LevelDef) -> void:
-	Match.launch(get_tree(), MatchSetup.for_level(MatchSetup.DEFAULT_CONFIG, MatchSetup.CAMPAIGN, level))
+	Match.launch(get_tree(), MatchSetup.campaign_level(level))
 
 
 func _leave() -> void:

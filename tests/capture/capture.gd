@@ -77,8 +77,7 @@ func _set_level(instance: Node) -> void:
 	var campaign: Resource = setup_script.get("CAMPAIGN")
 	for level: Resource in campaign.call("levels"):
 		if str(level.get("id")) == _level_id:
-			var base := load(BASE_CONFIG) as SimConfig
-			var setup: Variant = setup_script.call("for_level", base, campaign, level)
+			var setup: Variant = setup_script.call("campaign_level", level)
 			setup.set("intro_seen", _skip_intro or _result != "")
 			instance.set("setup", setup)
 			return

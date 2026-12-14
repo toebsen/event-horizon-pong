@@ -107,6 +107,7 @@ func test_a_won_match_records_its_stars_and_offers_the_next_level() -> void:
 	assert_eq(_label(node, "ResultLabel").text, "YOU WIN!")
 	assert_eq((node.find_child("GoalsBox", true, false) as Control).get_child_count(), 3)
 	assert_true((node.find_child("NextButton", true, false) as Button).visible, "level 2 is open")
+	assert_eq((node.find_child("RestartButton", true, false) as Button).text, "Retry")
 	var saved := ConfigFile.new()
 	assert_eq(saved.load(Progress.path), OK, "written to disk")
 	assert_eq(saved.get_value(Progress.SECTION, String(_level(0).id)), 0b111)

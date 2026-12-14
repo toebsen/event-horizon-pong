@@ -83,8 +83,8 @@ func show_match_over(text: String, color: Color) -> void:
 
 
 ## Adds a campaign level's goals to the match-over panel, each lit if its bit is set in `mask`,
-## and a Next button when the following level is open.
-func show_campaign_result(level: LevelDef, mask: int, has_next: bool) -> void:
+## and a Next button when the following level is open. The restart button reads `restart_text`.
+func show_campaign_result(level: LevelDef, mask: int, has_next: bool, restart_text: String) -> void:
 	for i in level.star_goals.size():
 		var met := mask & (1 << i) != 0
 		var goal := Label.new()
@@ -95,6 +95,6 @@ func show_campaign_result(level: LevelDef, mask: int, has_next: bool) -> void:
 		_goals_box.add_child(goal)
 	_goals_box.visible = true
 	_next_button.visible = has_next
-	_restart_button.text = "Retry"
+	_restart_button.text = restart_text
 	if has_next:
 		_next_button.grab_focus()

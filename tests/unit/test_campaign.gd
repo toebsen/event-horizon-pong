@@ -75,6 +75,15 @@ func test_a_level_sets_its_own_points_and_opponent() -> void:
 	assert_eq(setup.human_holes(), PackedInt32Array([GravitySim.PLAYER]))
 
 
+func test_a_campaign_level_leaves_for_level_select_and_other_matches_for_the_menu() -> void:
+	var level := MatchSetup.CAMPAIGN.levels()[0]
+	var setup := MatchSetup.campaign_level(level)
+	assert_eq(setup.mode, MatchSetup.Mode.CAMPAIGN)
+	assert_true(setup.level == level)
+	assert_eq(setup.exit_scene(), MatchSetup.CAMPAIGN_SCREEN_SCENE)
+	assert_eq(MatchSetup.from_settings().exit_scene(), MatchSetup.MENU_SCENE)
+
+
 func test_the_physics_lab_does_not_reach_a_level() -> void:
 	var lab_c := Settings.c_gravity
 	var lab_on := Settings.physics_lab
