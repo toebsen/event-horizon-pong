@@ -23,8 +23,12 @@ const OPPONENT_TOAST := Color("55e0ff")
 ## What to play. Set before the scene enters the tree; empty means the saved settings.
 var setup: MatchSetup
 var sim: GravitySim
-var ai: PlannerAI
 var perf := PerfStats.new()
+
+var _controls: Array[PlayerControl] = []
+var _ais: Array[PlannerAI] = []
+## Display names of hole 0 and hole 1.
+var _names: PackedStringArray
 
 @onready var _grid: SpacetimeGrid = $SpacetimeGrid
 @onready var _arena: ArenaLines = $ArenaLines
@@ -32,7 +36,6 @@ var perf := PerfStats.new()
 @onready var _opponent_view: BlackHoleView = $OpponentHole
 @onready var _comet_view: CometView = $Comet
 @onready var _camera: FieldCamera = $FieldCamera
-@onready var _control: PlayerControl = $PlayerControl
 @onready var _hud: Hud = $Hud
 @onready var _pause_menu: PauseMenu = $PauseMenu
 @onready var _perf_overlay: PerfOverlay = $PerfOverlay
@@ -44,13 +47,21 @@ func _ready() -> void:
 	if setup == null:
 		setup = MatchSetup.from_settings()
 	sim = GravitySim.new(setup.config, 1.0 / float(Engine.physics_ticks_per_second))
-	ai = PlannerAI.new(setup.ai_profile, GravitySim.OPPONENT)
-	ai.attach(sim)
+	var humans := setup.human_holes()
+	_names = PackedStringArray(["P1", "P2"]) if humans.size() > 1 else PackedStringArray(["YOU", "AI"])
+	for hole_index in sim.holes.size():
+		if hole_index in humans:
+			_add_control(hole_index)
+		else:
+			var planner := PlannerAI.new(setup.ai_profile, hole_index)
+			planner.attach(sim)
+			_ais.append(planner)
 
 	_grid.setup(sim)
 	_arena.setup(sim.cfg, PLAYER_COLOR, OPPONENT_COLOR)
-	_control.camera = _camera
-	_control.left_handed = Settings.left_handed
+	_haptics.setup(humans)
+	_hud.setup(_names)
+	_hud.set_hint(_hint_text(humans.size() > 1))
 
 	sim.swallowed.connect(_on_swallowed)
 	sim.spat.connect(_on_spat)
@@ -84,9 +95,11 @@ func _exit_tree() -> void:
 
 func _physics_process(delta: float) -> void:
 	var t0 := Time.get_ticks_usec()
-	_control.apply(sim)
+	for control in _controls:
+		control.apply(sim)
 	var t1 := Time.get_ticks_usec()
-	ai.update(sim)
+	for planner in _ais:
+		planner.update(sim)
 	var t2 := Time.get_ticks_usec()
 	sim.step(delta)
 	var t3 := Time.get_ticks_usec()
@@ -106,7 +119,9 @@ func _process(delta: float) -> void:
 
 
 func _on_swallowed(hole_index: int) -> void:
-	if hole_index == GravitySim.PLAYER:
+	if _is_versus():
+		_hud.toast("%s swallowed it! aim & SPIT" % _names[hole_index], _toast_color(hole_index))
+	elif hole_index == GravitySim.PLAYER:
 		_hud.toast("SWALLOWED! aim & SPIT", PLAYER_TOAST)
 	else:
 		_hud.toast("AI swallowed it…", OPPONENT_TOAST)
@@ -114,7 +129,9 @@ func _on_swallowed(hole_index: int) -> void:
 
 
 func _on_spat(hole_index: int) -> void:
-	if hole_index == GravitySim.PLAYER:
+	if _is_versus():
+		_hud.toast("%s spits!" % _names[hole_index], _toast_color(hole_index))
+	elif hole_index == GravitySim.PLAYER:
 		_hud.toast("PTOO!", PLAYER_TOAST)
 	else:
 		_hud.toast("AI spits!", OPPONENT_TOAST)
@@ -123,7 +140,9 @@ func _on_spat(hole_index: int) -> void:
 
 func _on_goal_scored(scorer_index: int) -> void:
 	_hud.set_score(sim.score)
-	if scorer_index == GravitySim.PLAYER:
+	if _is_versus():
+		_hud.toast("%s scores!" % _names[scorer_index], _toast_color(scorer_index))
+	elif scorer_index == GravitySim.PLAYER:
 		_hud.toast("GOAL!", PLAYER_TOAST)
 	else:
 		_hud.toast("AI scores", OPPONENT_TOAST)
@@ -145,5 +164,35 @@ func _quit_to_menu() -> void:
 
 func _on_match_over(winner_index: int) -> void:
 	_pause_menu.enabled = false
-	_hud.show_match_over(winner_index == GravitySim.PLAYER)
+	if _is_versus():
+		_hud.show_match_over("%s WINS!" % _names[winner_index], _toast_color(winner_index))
+	elif winner_index == GravitySim.PLAYER:
+		_hud.show_match_over("YOU WIN!", PLAYER_TOAST)
+	else:
+		_hud.show_match_over("AI WINS", OPPONENT_TOAST)
 	Events.match_ended.emit(winner_index)
+
+
+func _add_control(hole_index: int) -> void:
+	var control := PlayerControl.new()
+	control.hole_index = hole_index
+	control.camera = _camera
+	control.left_handed = Settings.left_handed
+	control.actions = setup.control_actions(hole_index)
+	control.touch_region = setup.touch_region(hole_index)
+	add_child(control)
+	_controls.append(control)
+
+
+func _is_versus() -> bool:
+	return setup.human_holes().size() > 1
+
+
+static func _toast_color(hole_index: int) -> Color:
+	return PLAYER_TOAST if hole_index == GravitySim.PLAYER else OPPONENT_TOAST
+
+
+static func _hint_text(versus: bool) -> String:
+	if versus:
+		return "Drag in your half to steer · lift your finger to SPIT\nP1: arrows + Enter   P2: WASD + Space"
+	return "Drag to steer · swallowed it? move sideways to aim, lift finger / Space to SPIT"

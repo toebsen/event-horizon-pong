@@ -18,3 +18,14 @@ func apply_to(base: SimConfig) -> SimConfig:
 	if c_gravity > 0.0:
 		cfg.c_gravity = c_gravity
 	return cfg
+
+
+## A copy of `base` in which the opponent's hole has the same top speed, zone depth and start
+## as the player's, mirrored across the middle of the field. Local versus uses it so neither
+## side is handicapped; `base` gives the AI a 7-unit speed and a deeper zone.
+static func mirrored(base: SimConfig) -> SimConfig:
+	var cfg := base.duplicate() as SimConfig
+	cfg.ai_speed = cfg.player_speed
+	cfg.ai_zone = Vector2(-cfg.player_zone.y, -cfg.player_zone.x)
+	cfg.ai_start_z = -cfg.player_start_z
+	return cfg

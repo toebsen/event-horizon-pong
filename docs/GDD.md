@@ -93,7 +93,7 @@ Control: the hole follows a target point (finger / mouse / keys) with accelerati
 | Quick match | vs AI, first to 7 (3, 5, 7 or 11 in the match settings) | M1 |
 | Physics lab | match setting: pick the speed of gravity `c` (10–30) | M2 |
 | Campaign ("Curriculum") | ~30 levels introducing one concept at a time | M3 |
-| Local versus | 2 players, one phone, top/bottom halves | M2 |
+| Local versus | 2 players, one phone, top/bottom halves. Both holes are identical (same speed, zone depth, mass rules), so the match is the symmetric two-body problem and only skill differs. P1 sits at the bottom, P2 at the top. | M2 |
 | Daily anomaly | seeded modifier challenge (e.g. c = 6, triple mass) | M4 |
 | Online versus | rollback netcode; delay is thematic | stretch |
 
@@ -113,7 +113,8 @@ Each level: short intro card with the real physics fact + one modifier + 3 star 
 
 - **Touch (primary):** drag anywhere to set the hole's target. The hole sits a little above the finger and slightly to its left, so the thumb doesn't hide it; the **Left-handed** setting mirrors that to the right. Lift finger = spit when holding.
 - **Mouse:** move = target, click/release = spit (mouse is mapped to touch emulation).
-- **Keyboard:** WASD / arrows move, Space = spit.
+- **Keyboard:** WASD / arrows move, Space = spit. In local versus the bottom player (P1) uses the arrows and Enter, the top player (P2) WASD and Space.
+- **Local versus touch:** each player drags in their own half of the screen; a finger only steers the hole whose half it touched down in. The top player's hole sits ahead of their finger, toward the bottom, the same picture turned around. Haptics treat both holes as the holder's: every goal buzzes as a goal for.
 - Haptics (felt from the player's side, off in the Settings screen): a faint tick when the comet escapes a close pass by your hole (a near miss of the capture radius), heavy on your swallow, short and crisp on your spit, a firm buzz for your goal, a long dull one for a goal against, and a strong or long-faint pulse when the match is won or lost. AI swallows and spits don't vibrate. Pulses live in `config/haptics/default_haptics.tres`.
 
 ## 8. Presentation

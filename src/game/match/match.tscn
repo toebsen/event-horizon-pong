@@ -7,7 +7,6 @@
 [ext_resource type="Script" path="res://src/game/views/arena_lines.gd" id="5_arena"]
 [ext_resource type="PackedScene" path="res://src/game/views/black_hole_view.tscn" id="6_hole"]
 [ext_resource type="PackedScene" path="res://src/game/views/comet_view.tscn" id="7_comet"]
-[ext_resource type="Script" path="res://src/game/match/player_control.gd" id="8_control"]
 [ext_resource type="PackedScene" path="res://src/game/hud/hud.tscn" id="9_hud"]
 [ext_resource type="PackedScene" path="res://src/game/pause/pause_menu.tscn" id="10_pause"]
 [ext_resource type="PackedScene" path="res://src/game/debug/perf_overlay.tscn" id="11_perf"]
@@ -51,9 +50,6 @@ show_aim = true
 color = Color(0.239, 0.851, 1, 1)
 
 [node name="Comet" parent="." instance=ExtResource("7_comet")]
-
-[node name="PlayerControl" type="Node" parent="."]
-script = ExtResource("8_control")
 
 [node name="Hud" parent="." instance=ExtResource("9_hud")]
 

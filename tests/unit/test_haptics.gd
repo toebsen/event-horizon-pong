@@ -134,3 +134,29 @@ func test_no_near_pass_tick_when_swallowed_or_after_own_spit() -> void:
 	detector.update(sim)
 	_place_comet(sim, near * 2.0)
 	assert_false(detector.update(sim), "own spit is not a near miss")
+
+
+func test_versus_feels_both_players_plays_and_every_goal_as_a_goal_for() -> void:
+	var node := _haptics()
+	node.setup(PackedInt32Array([GravitySim.PLAYER, GravitySim.OPPONENT]))
+	var cfg := node.config
+	Events.comet_swallowed.emit(GravitySim.OPPONENT)
+	Events.comet_spat.emit(GravitySim.OPPONENT)
+	Events.goal_scored.emit(GravitySim.OPPONENT)
+	var expected: Array[int] = [cfg.swallow.duration_ms, cfg.spit.duration_ms, cfg.goal_for.duration_ms]
+	assert_eq(_pulses, expected, "the top player's plays are felt too")
+	_done(node)
+
+
+func test_versus_ticks_for_a_near_pass_at_either_hole() -> void:
+	var node := _haptics()
+	node.setup(PackedInt32Array([GravitySim.PLAYER, GravitySim.OPPONENT]))
+	var sim := _free_sim()
+	var top: BlackHole = sim.holes[GravitySim.OPPONENT]
+	var near := sim.cfg.horizon_radius(top.mass) * sim.cfg.capture_factor * 3.0
+	sim.comet.position = top.position + Vector2(near * 0.5, 0.0)
+	node.update_from(sim)
+	sim.comet.position = top.position + Vector2(near * 3.0, 0.0)
+	node.update_from(sim)
+	assert_eq(_pulses, [node.config.near_pass.duration_ms] as Array[int])
+	_done(node)
