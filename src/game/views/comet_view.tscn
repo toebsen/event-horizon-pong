@@ -3,10 +3,12 @@
 [ext_resource type="Script" path="res://src/game/views/comet_view.gd" id="1_view"]
 
 [sub_resource type="SphereMesh" id="SphereMesh_core"]
-radius = 0.17
-height = 0.34
+radius = 0.12
+height = 0.24
 radial_segments = 20
 rings = 10
+
+[sub_resource type="QuadMesh" id="QuadMesh_coma"]
 
 [node name="CometView" type="Node3D"]
 script = ExtResource("1_view")
@@ -14,4 +16,7 @@ script = ExtResource("1_view")
 [node name="Core" type="MeshInstance3D" parent="."]
 mesh = SubResource("SphereMesh_core")
 
-[node name="Trail" type="MeshInstance3D" parent="."]
+[node name="Coma" type="MeshInstance3D" parent="."]
+mesh = SubResource("QuadMesh_coma")
+
+[node name="Tail" type="MeshInstance3D" parent="."]

@@ -77,7 +77,7 @@ Control: the hole follows a target point (finger / mouse / keys) with accelerati
 
 - Speed clamp `[3, 15]` units/s (slow comets get a gentle boost so rallies never stall).
 - Serves from the centre at 6 units/s toward the player who conceded, 0.8 s into the match and 1 s after each goal. With `auto_serve` off (the tutorial) the comet waits until a controller asks for a serve toward a given hole.
-- Trail shows recent path; comet rides the spacetime sheet visually.
+- A short, widening tail shows its recent path; the comet rides the spacetime sheet visually.
 
 ### 5.7 Opponent AI
 
@@ -122,7 +122,7 @@ Each level: short intro card with the real physics fact + one modifier + 3 star 
 
 - **Visual style:** dark space, neon line-art spacetime grid (purple → gold with depth), additive glow (bloom). Orange = player, cyan = opponent.
 - **Black holes:** black core, white photon ring, spinning coloured accretion disk; scale ∝ mass.
-- **Comet:** warm white core + fading trail.
+- **Comet:** white nucleus in a pale green coma (real comas glow green from diatomic carbon) with a short dust tail that widens and fades behind it. A long thin trail read as a squiggle, so the tail is short and broad.
 - **Camera:** fixed, tilted ~60°, auto-fits the field to any aspect ratio.
 - **Audio:** cinematic and slow, not chiptune. Sounds are designed in code and rendered offline (`just sounds`, ADR 0005). A quiet organ chord in A breathes under the match at a constant pitch. Each hole adds a soft hum whose pitch ∝ 1/M like a black-hole ringdown: at base mass the player's hum is the chord's root and the opponent's its fifth, and as a hole grows it sinks below the chord (softened exponent keeps it audible on phone speakers). Swallow plays a gravitational-wave chirp from the real inspiral law (f ∝ (t_c − t)^(−3/8), amplitude ∝ f^(2/3)) ending in a damped ringdown; a pre-swallow chirp as the comet spirals in is a later idea. Spit is a soft falling "ptoo". Goal is a sub-bass impact with a closing brass swell. Waves play a dark noise whoosh whose loudness ∝ wave amplitude (gravitational-wave strain).
 - **Menu:** three pages, one visible at a time. Root: Play, Tutorial, Settings. Play: vs AI, Local versus, Match settings, Back. vs AI: Easy, Normal, Hard, Back. Back and the Android back button climb one page; on the root page they quit.
