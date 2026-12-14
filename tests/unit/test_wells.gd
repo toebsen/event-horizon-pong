@@ -119,3 +119,14 @@ func test_a_served_comet_does_not_orbit_a_well_forever() -> void:
 				MAX_NEAR_SECONDS,
 				"%s seed %d: time near a well" % [level.id, seed_value]
 			)
+
+
+func test_well_data_packs_position_mass_and_squared_radius() -> void:
+	var w := _well(2.0, -0.5, 30.0)
+	w.radius = 0.6
+	var cfg := make_config()
+	cfg.wells = [w]
+	var data := cfg.well_data()
+	assert_eq(data.size(), 1)
+	assert_eq(data[0], Vector4(2.0, -0.5, 30.0, 0.36))
+	assert_eq(make_config().well_data().size(), 0, "none without wells")

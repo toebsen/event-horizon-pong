@@ -32,8 +32,11 @@ extends Resource
 ## Refinement steps when solving for the delayed position (CPU and GPU).
 @export var retarded_iterations: int = 3
 
-## Fixed masses on the field (campaign levels). Read-only at runtime. The data test keeps them
-## to the grid shader's `MAX_WELLS` and off the holes' zones and the serve point.
+## Fixed masses on the field (campaign levels). Read-only at runtime. `duplicate()` (and so
+## `with_overrides`) copies the array by reference: the copy shares its wells with the original,
+## so assign a new array instead of editing this one. The data test keeps them to the grid
+## shader's `MAX_WELLS` and off the holes' zones and the serve point. Read them for physics
+## through `well_data()`.
 @export var wells: Array[GravityWell] = []
 
 @export_group("Black holes")
@@ -116,7 +119,7 @@ extends Resource
 
 @export_group("Waves")
 ## How hard a passing ripple pushes the comet down the ripple's slope (acceleration per unit of
-## slope). 0 = ripples are only visual. No level sets it yet; it is for the Waves chapter.
+## slope). 0 = ripples are only visual.
 @export var wave_kick: float = 0.0
 ## Ripple height on a swallow.
 @export var wave_amp_swallow: float = 0.9
@@ -159,6 +162,15 @@ func capture_radius(mass: float) -> float:
 ## Plummer softening (units²) of a hole's pull: `softening`, or body_radius² when horizons are off.
 func hole_softening() -> float:
 	return softening if horizons else body_radius * body_radius
+
+
+## The wells as one vector each: (x, z, mass, radius²), the radius² being the Plummer softening of
+## its pull. The planner's inlined physics and the grid shader read this form.
+func well_data() -> PackedVector4Array:
+	var data := PackedVector4Array()
+	for w in wells:
+		data.append(Vector4(w.position.x, w.position.y, w.mass, w.radius * w.radius))
+	return data
 
 
 ## A copy with `overrides` (property name → value) applied. Never modifies this resource, which
