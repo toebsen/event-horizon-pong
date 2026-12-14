@@ -12,3 +12,4 @@ aim_noise = 0.12
 speed_scale = 0.9
 spit_delay_min = 0.6
 spit_delay_max = 1.2
+capture_score = -60.0
