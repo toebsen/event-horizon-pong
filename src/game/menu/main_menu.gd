@@ -46,7 +46,9 @@ func _ready() -> void:
 	(%HardButton as Button).pressed.connect(_start.bind("hard"))
 	(%VsAiBackButton as Button).pressed.connect(_go_back)
 	_show(start_page)
-	if start_page == Page.ROOT and Settings.take_first_run():
+	# Only a real start: the smoke boot, screenshots and tests add the menu by hand (it is not the
+	# current scene), and must neither launch the tutorial nor mark it seen.
+	if start_page == Page.ROOT and get_tree().current_scene == self and Settings.take_first_run():
 		_launch_tutorial.call_deferred()
 
 
