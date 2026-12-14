@@ -123,3 +123,43 @@ func test_planner_plans_legally_in_a_newtonian_world() -> void:
 		assert_true(target.y >= cfg.ai_zone.x - 0.001 and target.y <= cfg.ai_zone.y + 0.001, "plan in zone")
 		if not flags[1]:
 			assert_true(sim.comet.state != Comet.State.HELD, "nothing to swallow without horizons")
+
+
+## Without a horizon nothing captures the comet, so it must never stay stuck to a hole. A point
+## mass would trap it: deep in the well the speed cap throws energy away on every pass.
+func test_a_hole_without_a_horizon_does_not_hold_the_comet() -> void:
+	for instant in [true, false]:
+		for seed_value in [1, 2, 3, 4]:
+			var cfg := _newton(instant, false)
+			cfg.rng_seed = seed_value
+			var sim := GravitySim.new(cfg, DT)
+			var stuck := 0.0
+			var longest := 0.0
+			while sim.time < 40.0 and not sim.is_over:
+				sim.step(DT)
+				var near := false
+				for hole in sim.holes:
+					near = near or sim.comet.position.distance_to(hole.position) < 1.5
+				stuck = stuck + DT if near and sim.comet.is_free() else 0.0
+				longest = maxf(longest, stuck)
+			assert_lt(longest, 3.0, "instant %s, seed %d: longest stay by a hole" % [instant, seed_value])
+
+
+## The owner's playtest: in a Newton level the AI kept the comet bound to its hole. The AI may
+## carry it a moment, but the match must move on.
+func test_the_ai_does_not_keep_the_comet_in_a_newton_level() -> void:
+	var cfg := _newton(true, false)
+	cfg.rng_seed = 3
+	var sim := GravitySim.new(cfg, DT)
+	var ai := PlannerAI.new(load("res://config/ai/normal.tres") as AIProfile, GravitySim.OPPONENT, 3)
+	ai.attach(sim)
+	var stuck := 0.0
+	var longest := 0.0
+	while sim.time < 30.0 and not sim.is_over:
+		ai.update(sim)
+		sim.step(DT)
+		var near := sim.comet.position.distance_to(sim.holes[GravitySim.OPPONENT].position) < 1.5
+		stuck = stuck + DT if near and sim.comet.is_free() else 0.0
+		longest = maxf(longest, stuck)
+	assert_lt(longest, 5.0, "longest stay by the AI's hole")
+	assert_gt(sim.score[0] + sim.score[1], 0, "somebody scored")

@@ -31,6 +31,11 @@ The obvious encoding is `c_gravity = INF`. It breaks in three places:
   hole's own colour, so the hole stays visible on the dark field. With instant gravity it drops
   the ghost ring, since there is no delayed position to show.
 
+- Without horizons a hole is a body of `body_radius` and its pull is softened by its square
+  (`SimConfig.hole_softening()`, read by the sim and the planner). Added after the owner's
+  playtest: as a point mass the comet fell so deep that the speed cap drained its energy and it
+  stayed bound to the hole for the whole match.
+
 ## Consequences
 
 - + Level files read as intent: "instant gravity, no horizons". Nothing turns into NaN.

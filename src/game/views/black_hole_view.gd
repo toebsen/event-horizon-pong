@@ -12,6 +12,8 @@ const AIM_LENGTH := 2.6
 @export var show_aim: bool = false
 
 var _instant_gravity: bool = false
+## Without horizons the hole has a fixed body radius (`SimConfig.body_radius`); 0 = scale with mass.
+var _body_radius: float = 0.0
 var _aim_mesh := ImmediateMesh.new()
 var _aim_material: StandardMaterial3D
 
@@ -43,7 +45,8 @@ func _ready() -> void:
 
 
 ## Reads the rules once. Without horizons the hole is a glowing Newtonian mass: no photon ring,
-## no disk, and a core in the hole's own colour so it stays visible on the dark field. With
+## no disk, and a core of the body's radius in the hole's own colour so it stays visible on the
+## dark field. With
 ## instant gravity there is no delayed position, so no ghost ring.
 func setup(cfg: SimConfig) -> void:
 	_instant_gravity = cfg.instant_gravity
@@ -51,6 +54,7 @@ func setup(cfg: SimConfig) -> void:
 		_photon.visible = false
 		_disk.visible = false
 		_core.material_override = ViewMaterials.unshaded(color)
+		_body_radius = cfg.body_radius
 
 
 func update_from(sim: GravitySim, hole_index: int, delta: float) -> void:
@@ -59,7 +63,7 @@ func update_from(sim: GravitySim, hole_index: int, delta: float) -> void:
 	var holding: bool = comet.state == Comet.State.HELD and comet.held_by == hole_index
 
 	position = Vector3(hole.position.x, sim.sheet_height(hole.position) * 0.55 + 0.1, hole.position.y)
-	scale = Vector3.ONE * sim.cfg.horizon_radius(hole.mass)
+	scale = Vector3.ONE * (_body_radius if _body_radius > 0.0 else sim.cfg.horizon_radius(hole.mass))
 	_disk.rotate_object_local(Vector3.UP, (DISK_SPIN_HOLDING if holding else DISK_SPIN) * delta)
 
 	_ghost.visible = false

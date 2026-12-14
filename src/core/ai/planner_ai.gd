@@ -198,7 +198,7 @@ func _evaluate(sim: GravitySim, candidate: Vector2) -> float:
 	var steer_k: float = minf(1.0, sdt * cfg.steer_response)
 	var inv_c: float = cfg.inverse_c()
 	var g: float = cfg.g_constant
-	var soft: float = cfg.softening
+	var soft: float = cfg.hole_softening()
 	var iterations: int = cfg.retarded_iterations
 	var max_v: float = cfg.max_speed
 	var half_width: float = cfg.half_width
