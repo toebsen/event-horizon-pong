@@ -379,3 +379,12 @@ without capturing" only makes sense from chapter 3 on, because in chapters 1–2
 - Step 1 has no debug menu entry. It ships the real level 3.2 ("The disk") instead of a
   placeholder, and a test plays it as a match (`test_a_level_plays_as_a_match`). The menu entry
   arrives with the campaign screen in step 3.
+- Step 2 adds `BlackHoleView.setup(cfg)`, called from `match.gd`, so the view reads the flags
+  once. It also adds `--set=name=value` to `tests/capture/capture.gd` for screenshots of other
+  configs.
+- Step 3 is split in two, with progress in between, so the campaign screen gets real stars and
+  unlocks the first time it is built:
+  - **3a:** capture count, star evaluation and the 12 levels (core and data).
+  - **4:** progress.
+  - **3b:** fact card, intro and result panels, campaign screen, and a hint without capture
+    wording in levels with no horizons.
