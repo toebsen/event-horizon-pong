@@ -152,6 +152,16 @@ build-web mode="release": (_export "Web" (build / "web/index.html") mode)
 [group('build')]
 build-android mode="debug": (_export "Android" (build / "android" / app + "-" + mode + ".apk") mode)
 
+# Install the Android APK on the connected phone, over USB or Wi-Fi (see adb-wifi)
+[group('build')]
+install-android mode="debug" device=env("ANDROID_DEVICE", ""):
+    {{ dev }} install-android "{{ build / "android" / app + "-" + mode + ".apk" }}" --device="{{ device }}"
+
+# Connect adb to the phone over Wi-Fi: plug it in by USB once (and after each phone reboot)
+[group('build')]
+adb-wifi address=env("ANDROID_DEVICE", ""):
+    {{ dev }} adb-wifi {{ address }}
+
 # Android App Bundle for Google Play (needs the Gradle template: just android-template)
 [group('build')]
 build-android-aab: (_export "Android AAB" (build / "android" / app + ".aab") "release")
