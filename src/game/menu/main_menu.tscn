@@ -1,8 +1,8 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://31w6hg1jpd7l"]
 
-[ext_resource type="Script" path="res://src/game/menu/main_menu.gd" id="1_menu"]
+[ext_resource type="Script" uid="uid://u2wttlq8jx0" path="res://src/game/menu/main_menu.gd" id="1_menu"]
 
-[node name="MainMenu" type="Control"]
+[node name="MainMenu" type="Control" unique_id=26201693]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -11,7 +11,7 @@ grow_horizontal = 2
 grow_vertical = 2
 script = ExtResource("1_menu")
 
-[node name="Background" type="ColorRect" parent="."]
+[node name="Background" type="ColorRect" parent="." unique_id=1672531851]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -20,7 +20,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.012, 0.012, 0.04, 1)
 
-[node name="Center" type="CenterContainer" parent="."]
+[node name="Center" type="CenterContainer" parent="." unique_id=1714656330]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -28,11 +28,11 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Column" type="VBoxContainer" parent="Center"]
+[node name="Column" type="VBoxContainer" parent="Center" unique_id=631543600]
 layout_mode = 2
 theme_override_constants/separation = 20
 
-[node name="Title" type="Label" parent="Center/Column"]
+[node name="Title" type="Label" parent="Center/Column" unique_id=125718735]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.6, 0.33, 1)
 theme_override_font_sizes/font_size = 56
@@ -40,35 +40,35 @@ text = "EVENT HORIZON
 PONG"
 horizontal_alignment = 1
 
-[node name="Tagline" type="Label" parent="Center/Column"]
+[node name="Tagline" type="Label" parent="Center/Column" unique_id=878861429]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.6, 0.64, 0.75, 1)
 theme_override_font_sizes/font_size = 22
 text = "Gravity isn't instant."
 horizontal_alignment = 1
 
-[node name="EasyButton" type="Button" parent="Center/Column"]
+[node name="EasyButton" type="Button" parent="Center/Column" unique_id=1396967058]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(320, 80)
 layout_mode = 2
 theme_override_font_sizes/font_size = 30
 text = "Play · Easy"
 
-[node name="NormalButton" type="Button" parent="Center/Column"]
+[node name="NormalButton" type="Button" parent="Center/Column" unique_id=1170385179]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(320, 80)
 layout_mode = 2
 theme_override_font_sizes/font_size = 30
 text = "Play · Normal"
 
-[node name="HardButton" type="Button" parent="Center/Column"]
+[node name="HardButton" type="Button" parent="Center/Column" unique_id=11866743]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(320, 80)
 layout_mode = 2
 theme_override_font_sizes/font_size = 30
 text = "Play · Hard"
 
-[node name="HapticsToggle" type="CheckButton" parent="Center/Column"]
+[node name="HapticsToggle" type="CheckButton" parent="Center/Column" unique_id=104532429]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 22

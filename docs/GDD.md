@@ -52,7 +52,7 @@ Control: the hole follows a target point (finger / mouse / keys) with accelerati
 
 ### 5.3 Finite speed of gravity (signature mechanic)
 
-- Changes in a hole's field propagate outward at speed `c` (10 units/s, deliberately slow).
+- Changes in a hole's field propagate outward at speed `c` (16 units/s, deliberately slow).
 - The comet is pulled toward the hole's **retarded position** — where it was `distance / c` seconds ago — and feels its retarded mass.
 - Each hole's history is stored in a fixed-step ring buffer; the retarded position is solved by 3 fixed-point iterations.
 - **Readability:** a ghost ring shows where the comet currently "feels" each hole; the grid dent visibly trails a fast-moving hole.

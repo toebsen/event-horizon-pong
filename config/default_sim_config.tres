@@ -1,6 +1,8 @@
-[gd_resource type="Resource" script_class="SimConfig" format=3]
+[gd_resource type="Resource" script_class="SimConfig" format=3 uid="uid://bb7e7r0vxtqy4"]
 
-[ext_resource type="Script" path="res://src/core/sim_config.gd" id="1_cfg"]
+[ext_resource type="Script" uid="uid://dqmqv8jyi3sd5" path="res://src/core/sim_config.gd" id="1_cfg"]
 
 [resource]
 script = ExtResource("1_cfg")
+c_gravity = 16.0
+g_constant = 1.5
