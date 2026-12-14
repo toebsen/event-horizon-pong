@@ -118,17 +118,37 @@ func test_a_finger_claimed_by_one_half_is_ignored_by_the_other() -> void:
 	top.free()
 
 
-func test_drags_of_unclaimed_fingers_do_not_move_the_target() -> void:
+## Hole target after one finger goes down at `down` and drags to `drag_to` (screen fractions).
+func _steered_target(region: Rect2, down: Vector2, drag_to: Vector2, drag_index: int = 0) -> Vector2:
 	var tree := Engine.get_main_loop() as SceneTree
+	var size := tree.root.get_visible_rect().size
 	var camera := FieldCamera.new()
 	tree.root.add_child(camera)
 	var control := _control_in_tree()
 	control.camera = camera
-	control.touch_region = MatchSetup.BOTTOM_HALF
+	control.touch_region = region
+	var touch := _touch(0, true)
+	touch.position = size * down
+	control._unhandled_input(touch)
 	var drag := InputEventScreenDrag.new()
-	drag.index = 3
-	drag.position = tree.root.get_visible_rect().size * 0.5
+	drag.index = drag_index
+	drag.position = size * drag_to
 	control._unhandled_input(drag)
-	assert_false(control.get("_has_pointer_target"), "this finger never touched down in our region")
+	var sim := GravitySim.new(make_config())
+	var before: Vector2 = sim.holes[GravitySim.PLAYER].target
+	control.apply(sim)
+	var target: Vector2 = sim.holes[GravitySim.PLAYER].target
 	control.free()
 	camera.free()
+	return target - before
+
+
+func test_touch_and_drag_steer_the_hole() -> void:
+	var moved := _steered_target(Rect2(0.0, 0.0, 1.0, 1.0), Vector2(0.5, 0.8), Vector2(0.8, 0.8))
+	assert_gt(moved.x, 0.5, "the hole heads to where the finger (or mouse) dragged")
+
+
+func test_drags_of_unclaimed_fingers_do_not_move_the_target() -> void:
+	# Finger 0 goes down in the top half, outside our region; finger 3 was never seen going down.
+	var moved := _steered_target(MatchSetup.BOTTOM_HALF, Vector2(0.5, 0.2), Vector2(0.9, 0.8), 3)
+	assert_eq(moved, Vector2.ZERO, "no claimed finger, so the target stays put")

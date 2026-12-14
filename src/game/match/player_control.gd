@@ -80,3 +80,4 @@ func _set_pointer(screen_pos: Vector2) -> void:
 	if left_handed:
 		offset.x = -offset.x
 	_pointer_target = p + offset
+	_has_pointer_target = true
