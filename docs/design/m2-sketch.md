@@ -178,7 +178,7 @@ cards), ARCHITECTURE (layer diagram, `MatchSetup`, autoload line), roadmap boxes
 
 ## Accepted deviations
 
-All of these are **proposed, not yet accepted** by the owner.
+Accepted by the owner (toebsen) on 2026-12-14.
 
 - `MatchSetup.tutorial(base, def)` is named `MatchSetup.for_tutorial(base, def)`: a static
   function cannot share a name with the `tutorial` member variable.
