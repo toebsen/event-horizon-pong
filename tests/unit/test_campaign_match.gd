@@ -36,11 +36,8 @@ func _cleanup(node: Match) -> void:
 ## `scorer` puts the comet across the opponent's (PLAYER scores) or the player's goal line,
 ## `times` times.
 func _score(node: Match, scorer: int, times: int) -> void:
-	var from_z := -9.55 if scorer == GravitySim.PLAYER else 9.55
 	for _i in times:
-		node.sim.comet.state = Comet.State.FREE
-		node.sim.comet.position = Vector2(0.0, from_z)
-		node.sim.comet.velocity = Vector2(0.0, 12.0 * signf(from_z))
+		ForcedGoal.aim(node.sim, scorer)
 		node._physics_process(DT)
 
 
