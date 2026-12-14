@@ -6,8 +6,7 @@ signal restart_requested
 signal menu_requested
 signal next_requested
 
-const GOAL_MET_COLOR := Color("ffd24d")
-const GOAL_MISSED_COLOR := Color("8a8fa3")
+const GOAL_STAR_SIZE := 30.0
 
 var _names := PackedStringArray(["YOU", "AI"])
 var _toast_tween: Tween
@@ -86,13 +85,23 @@ func show_match_over(text: String, color: Color) -> void:
 ## and a Next button when the following level is open. The restart button reads `restart_text`.
 func show_campaign_result(level: LevelDef, mask: int, has_next: bool, restart_text: String) -> void:
 	for i in level.star_goals.size():
-		var met := mask & (1 << i) != 0
+		var stars := StarRow.new()
+		stars.name = "Stars"
+		stars.star_size = GOAL_STAR_SIZE
+		stars.configure(1, mask, i)
+		stars.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var goal := Label.new()
-		goal.text = "%s  %s" % ["★" if met else "☆", level.star_goals[i].label]
-		goal.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		goal.text = level.star_goals[i].label
 		goal.add_theme_font_size_override("font_size", 30)
-		goal.add_theme_color_override("font_color", GOAL_MET_COLOR if met else GOAL_MISSED_COLOR)
-		_goals_box.add_child(goal)
+		goal.add_theme_color_override(
+			"font_color", StarRow.FILLED_COLOR if StarRow.is_lit(mask, i) else StarRow.EMPTY_COLOR
+		)
+		var line := HBoxContainer.new()
+		line.alignment = BoxContainer.ALIGNMENT_CENTER
+		line.add_theme_constant_override("separation", 14)
+		line.add_child(stars)
+		line.add_child(goal)
+		_goals_box.add_child(line)
 	_goals_box.visible = true
 	_next_button.visible = has_next
 	_restart_button.text = restart_text

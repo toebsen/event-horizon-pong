@@ -25,6 +25,10 @@ func _button(level: LevelDef) -> Button:
 	return _screen.find_child(String(level.id), true, false) as Button
 
 
+func _stars(level: LevelDef) -> StarRow:
+	return _button(level).find_child("Stars", true, false) as StarRow
+
+
 func _cleanup() -> void:
 	_screen.free()
 	_progress.end()
@@ -67,8 +71,10 @@ func test_a_star_on_level_one_opens_level_two_and_no_more() -> void:
 func test_a_level_shows_its_number_title_and_stars() -> void:
 	_open()
 	var level := MatchSetup.CAMPAIGN.levels()[1]
-	assert_eq(_button(level).text, "1.2  %s  ☆☆☆" % level.title)
+	assert_eq(_button(level).text, "1.2  %s" % level.title)
+	assert_eq(_stars(level).lit_count(), 0)
 	Progress.model.record(level.id, 0b101)
 	_reopen()
-	assert_eq(_button(level).text, "1.2  %s  ★☆★" % level.title)
+	assert_eq(_stars(level).lit_count(), 2, "the first and third goal")
+	assert_true(StarRow.is_lit(0b101, 2) and not StarRow.is_lit(0b101, 1))
 	_cleanup()

@@ -118,10 +118,10 @@ func test_the_result_panel_marks_only_the_goals_met_this_match() -> void:
 	var node := _campaign_match(0, false)
 	_score(node, GravitySim.OPPONENT, 3)
 	_score(node, GravitySim.PLAYER, node.sim.cfg.points_to_win)
-	var marks: Array[String] = []
-	for goal: Label in (node.find_child("GoalsBox", true, false) as Control).get_children():
-		marks.append(goal.text.substr(0, 1))
-	assert_eq(marks, ["★", "★", "☆"] as Array[String], "won 5-3: win and win by 2, not by 3")
+	var marks: Array[int] = []
+	for line: Control in (node.find_child("GoalsBox", true, false) as Control).get_children():
+		marks.append((line.find_child("Stars", true, false) as StarRow).lit_count())
+	assert_eq(marks, [1, 1, 0] as Array[int], "won 5-3: win and win by 2, not by 3")
 	assert_eq(Progress.model.stars(_level(0).id), 0b011)
 	_cleanup(node)
 
