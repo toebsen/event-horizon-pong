@@ -52,6 +52,15 @@ func test_cannot_pause_after_match_over() -> void:
 	_cleanup()
 
 
+func test_enabling_again_brings_the_pause_button_back() -> void:
+	var button := _menu.find_child("PauseButton") as Button
+	_menu.enabled = false
+	assert_false(button.visible, "hidden while disabled")
+	_menu.enabled = true
+	assert_true(button.visible, "shown again, e.g. after an intro card")
+	_cleanup()
+
+
 func test_android_back_pauses_during_the_match_and_leaves_after_it() -> void:
 	var quits: Array[int] = [0]
 	_menu.quit_requested.connect(func() -> void: quits[0] += 1)

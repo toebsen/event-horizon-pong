@@ -1,6 +1,6 @@
 class_name MainMenu
 extends Control
-## Title screen with three pages: root (Play, Tutorial, Settings), Play (vs AI, local versus,
+## Title screen with three pages: root (Play, Campaign, Tutorial, Settings), Play (vs AI, local versus,
 ## match settings) and vs AI (difficulty). Only one page is visible at a time.
 
 enum Page { ROOT, PLAY, VS_AI }
@@ -33,6 +33,7 @@ static func open(tree: SceneTree, page: Page) -> void:
 func _ready() -> void:
 	_pages = {Page.ROOT: %RootPage, Page.PLAY: %PlayPage, Page.VS_AI: %VsAiPage}
 	(%PlayButton as Button).pressed.connect(_show.bind(Page.PLAY))
+	(%CampaignButton as Button).pressed.connect(CampaignScreen.open.bind(get_tree()))
 	(%TutorialButton as Button).pressed.connect(_start_tutorial)
 	(%SettingsButton as Button).pressed.connect(get_tree().change_scene_to_file.bind(SETTINGS_SCENE))
 	(%VsAiButton as Button).pressed.connect(_show.bind(Page.VS_AI))

@@ -57,3 +57,23 @@ func test_back_from_vs_ai_reaches_play_then_root() -> void:
 	_press("PlayBackButton")
 	assert_eq(_visible_pages(), ["RootPage"] as Array[String], "back to root")
 	_cleanup()
+
+
+func test_the_root_page_lists_play_campaign_tutorial_settings_in_order() -> void:
+	_open(MainMenu.Page.ROOT)
+	var names: Array[String] = []
+	for node in (_menu.find_child("RootPage") as Control).get_children():
+		names.append(node.name)
+	var expected: Array[String] = ["PlayButton", "CampaignButton", "TutorialButton", "SettingsButton"]
+	assert_eq(names, expected)
+	_cleanup()
+
+
+func test_the_campaign_button_leaves_the_menu_for_the_campaign_screen() -> void:
+	_open(MainMenu.Page.ROOT)
+	var tree := Engine.get_main_loop() as SceneTree
+	tree.current_scene = _menu
+	_press("CampaignButton")
+	assert_false(_menu.is_inside_tree(), "the menu is being replaced")
+	tree.current_scene = null
+	_cleanup()

@@ -55,6 +55,13 @@ func test_a_level_changes_apply_on_top_of_its_chapters() -> void:
 	assert_almost(cfg.spit_speed, _base().spit_speed, 0.0, "everything else is the default")
 
 
+func test_levels_are_numbered_by_chapter_and_position() -> void:
+	var campaign := _staged()
+	assert_eq(campaign.number_of(campaign.chapters[0].levels[1]), "1.2")
+	assert_eq(campaign.number_of(campaign.chapters[1].levels[0]), "2.1")
+	assert_eq(campaign.number_of(_level(&"elsewhere", {})), "")
+
+
 func test_a_level_sets_its_own_points_and_opponent() -> void:
 	var campaign := _staged()
 	var level := campaign.chapters[1].levels[0]

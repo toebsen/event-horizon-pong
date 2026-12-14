@@ -4,6 +4,10 @@ extends CanvasLayer
 
 signal restart_requested
 signal menu_requested
+signal next_requested
+
+const GOAL_MET_COLOR := Color("ffd24d")
+const GOAL_MISSED_COLOR := Color("8a8fa3")
 
 var _names := PackedStringArray(["YOU", "AI"])
 var _toast_tween: Tween
@@ -15,6 +19,8 @@ var _toast_tween: Tween
 @onready var _hint_label: Label = %HintLabel
 @onready var _game_over: Control = %GameOver
 @onready var _result_label: Label = %ResultLabel
+@onready var _goals_box: Control = %GoalsBox
+@onready var _next_button: Button = %NextButton
 @onready var _restart_button: Button = %RestartButton
 @onready var _menu_button: Button = %MenuButton
 
@@ -22,6 +28,7 @@ var _toast_tween: Tween
 func _ready() -> void:
 	_toast_label.modulate.a = 0.0
 	_game_over.visible = false
+	_next_button.pressed.connect(func() -> void: next_requested.emit())
 	_restart_button.pressed.connect(func() -> void: restart_requested.emit())
 	_menu_button.pressed.connect(func() -> void: menu_requested.emit())
 
@@ -69,3 +76,21 @@ func show_match_over(text: String, color: Color) -> void:
 	_result_label.text = text
 	_result_label.add_theme_color_override("font_color", color)
 	_game_over.visible = true
+
+
+## Adds a campaign level's goals to the match-over panel, each lit if its bit is set in `mask`,
+## and a Next button when the following level is open.
+func show_campaign_result(level: LevelDef, mask: int, has_next: bool) -> void:
+	for i in level.star_goals.size():
+		var met := mask & (1 << i) != 0
+		var goal := Label.new()
+		goal.text = "%s  %s" % ["★" if met else "☆", level.star_goals[i].label]
+		goal.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		goal.add_theme_font_size_override("font_size", 30)
+		goal.add_theme_color_override("font_color", GOAL_MET_COLOR if met else GOAL_MISSED_COLOR)
+		_goals_box.add_child(goal)
+	_goals_box.visible = true
+	_next_button.visible = has_next
+	_restart_button.text = "Retry"
+	if has_next:
+		_next_button.grab_focus()

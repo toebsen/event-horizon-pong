@@ -106,6 +106,20 @@ theme_override_font_sizes/font_size = 56
 text = "YOU WIN!"
 horizontal_alignment = 1
 
+[node name="GoalsBox" type="VBoxContainer" parent="Root/GameOver/Panel/Column"]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="NextButton" type="Button" parent="Root/GameOver/Panel/Column"]
+unique_name_in_owner = true
+visible = false
+custom_minimum_size = Vector2(280, 72)
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+text = "Next"
+
 [node name="RestartButton" type="Button" parent="Root/GameOver/Panel/Column"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(280, 72)

@@ -60,6 +60,13 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 30
 text = "Play"
 
+[node name="CampaignButton" type="Button" parent="Center/Column/RootPage" unique_id=2001015]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 64)
+layout_mode = 2
+theme_override_font_sizes/font_size = 26
+text = "Campaign"
+
 [node name="TutorialButton" type="Button" parent="Center/Column/RootPage" unique_id=2001003]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(320, 64)
