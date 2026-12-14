@@ -12,7 +12,6 @@ extends RefCounted
 ## once per physics tick.
 
 const SCORE_CONCEDE := 300.0
-const SCORE_SWALLOWED := 200.0
 const SCORE_GOAL := 150.0
 const W_VELOCITY := 3.0
 const W_PROGRESS := 1.5
@@ -257,7 +256,7 @@ func _evaluate(sim: GravitySim, candidate: Vector2) -> float:
 		var r2: float = d.length_squared() + soft
 		var acc: Vector2 = d * (g * src.z / (r2 * sqrt(r2)))
 		if (p - hp).length_squared() < capture2:
-			score -= SCORE_SWALLOWED - s
+			score += profile.capture_score + s
 			finished = true
 			break
 

@@ -4,11 +4,13 @@ extends TestCase
 ## `dump()` (prints the table below) and re-check `just duel`.
 
 const PROFILES: Array[String] = ["easy", "normal", "hard"]
-## [profile][scenario] → target chosen by plan() before the 2026-12-12 optimisation.
+## [profile][scenario] → target chosen by plan(). Easy and normal date from before the 2026-12-12
+## optimisation; hard was re-pinned on 2026-12-14 when its capture penalty dropped (it now takes
+## captures that beat a risky deflection).
 const EXPECTED := {
 	"easy": [Vector2(-2.2, -2.0), Vector2(-2.5, -6.825), Vector2(-2.5, -1.5)],
 	"normal": [Vector2(-2.2, -2.0), Vector2(-3.75, -6.825), Vector2(-2.5, -1.5)],
-	"hard": [Vector2(-2.2, -2.0), Vector2(-2.5, -8.6), Vector2(-2.5, -3.275)],
+	"hard": [Vector2(-2.9, -2.0), Vector2(-1.25, -3.275), Vector2(-2.5, -3.275)],
 }
 
 

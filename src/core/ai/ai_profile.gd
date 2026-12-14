@@ -22,5 +22,8 @@ extends Resource
 ## Seconds the AI waits before spitting a swallowed comet.
 @export var spit_delay_min: float = 0.5
 @export var spit_delay_max: float = 1.1
+## Score of a plan in which the comet ends up captured by this hole (negative = avoid it).
+## The tiers avoid captures; `capturer.tres` seeks them, to test whether always capturing wins.
+@export var capture_score: float = -200.0
 ## Multiplier on SimConfig.ai_speed.
 @export var speed_scale: float = 1.0

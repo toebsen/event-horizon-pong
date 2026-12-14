@@ -66,9 +66,9 @@ Nothing comes back out of an event horizon, so the comet never crosses one. It i
 - If the comet comes closer than `1.1 · r_s` to a hole's *current* position (local, no delay), it is **captured**: it circles in the disk, drawn at its outer rim (3.1 `r_s`).
 - Capture: no point; hole gains +10 mass (max 110), emits a strong gravitational wave. Real physics: a mass orbiting close to a hole pulls along with it, so from outside the pair acts as one heavier mass (stronger pull, bigger horizon).
 - While holding: the accretion disk spins up, an aim line shows the jet direction. Aim by moving sideways (`angle = clamp(v_x · 0.1, ±0.75 rad)`).
-- **Spit** (release touch / click / Space, or auto after 2.5 s): the comet is flung out along the jet at 13 units/s from `1.2 + 0.022·(M−M₀)` units out (always escapes); hole sheds 6 mass, keeping +4 per capture; 0.4 s immunity against being recaptured by the spitter. Real physics: jets are launched from the disk, never from inside the horizon, and a body caught that close is torn by tidal forces. In real tidal disruptions about half the debris stays bound to the hole, which is the +4 left in the disk.
+- **Spit** (release touch / click / Space, or auto after 2.5 s): the comet is flung out along the jet at 11 units/s from `1.2 + 0.022·(M−M₀)` units out (always escapes); hole sheds 6 mass, keeping +4 per capture; 0.4 s immunity against being recaptured by the spitter. Real physics: jets are launched from the disk, never from inside the horizon, and a body caught that close is torn by tidal forces. In real tidal disruptions about half the debris stays bound to the hole, which is the +4 left in the disk.
 - Heavier = slower is gamified (a real hole's speed doesn't depend on its mass); it makes mass a cost.
-- Design intent: capturing is a *risky resource*, not a failure. It gives control at the cost of mass (slower, bigger horizon).
+- Design intent: capturing is a *risky resource*, not a failure. It gives control at the cost of mass (slower, bigger horizon). The spit (11 units/s) is deliberately slower than a good slingshot (up to 15): a spit is the safe, easy-to-return shot and a sling the scoring one, so capturing every comet does not win. AI-vs-AI duels, 2026-12-14 (an always-capture AI vs Normal): its share of points fell from 21 % to 9 % going from spit 13 to 11; spit 9 took it to 1 % but made rallies twice as long.
 
 ### 5.5 Gravitational waves
 
@@ -85,8 +85,8 @@ Nothing comes back out of an event horizon, so the comet never crosses one. It i
 ### 5.7 Opponent AI
 
 - **Planner AI:** every 0.12 s it simulates the next 1.6 s for ~66 candidate target points (grid over its zone + ring around the comet), using the same retarded-gravity physics, assuming the opponent stays still. The candidates are scored a slice per physics tick, so the new target applies up to one think interval later.
-- Scoring: big penalty for conceding or being captured into its own disk; reward for comet velocity/position toward the opponent's goal; small cost for travel distance.
-- Difficulty knobs: planning interval, horizon length, candidate count, max speed, aim noise, reaction delay.
+- Scoring: big penalty for conceding; capturing the comet itself is scored per difficulty (`capture_score`: Easy avoids captures, Normal and Hard take them when that beats a risky deflection); reward for comet velocity/position toward the opponent's goal; small cost for travel distance.
+- Difficulty knobs: planning interval, horizon length, candidate count, max speed, aim noise, reaction delay, capture score.
 - Prototype benchmark: returns ~95 % of balls against a skilled opponent → needs difficulty tiers.
 
 ## 6. Game modes

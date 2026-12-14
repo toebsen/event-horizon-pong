@@ -6,3 +6,4 @@
 script = ExtResource("1_cfg")
 c_gravity = 16.0
 g_constant = 1.5
+spit_speed = 11.0
