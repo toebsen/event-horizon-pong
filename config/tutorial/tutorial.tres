@@ -8,7 +8,7 @@ script = ExtResource("2_step")
 kind = 0
 instruction = "Drag to move your black hole."
 card_title = "Gravity has a speed"
-card_body = "Move a black hole and the pull it exerts does not change everywhere at once. The change spreads outward at the speed of gravity. Real gravity travels at the speed of light; here it is slowed to 10 units a second so you can watch it."
+card_body = "Your pull spreads out at the speed of gravity, so the comet feels where your hole was."
 steer_distance = 3.0
 
 [sub_resource type="Resource" id="Step_sling"]
@@ -16,7 +16,7 @@ script = ExtResource("2_step")
 kind = 1
 instruction = "A comet is coming. Steer near its path to bend it."
 card_title = "The slingshot"
-card_body = "Gravity bends a passing comet without touching it. Space probes use the same trick: Voyager swung past Jupiter and Saturn to change direction and gain speed with no extra fuel. In this game the comet falls toward where your hole was a moment ago, so a late dodge sends it somewhere else."
+card_body = "Gravity bends the comet without touching it, like Voyager swinging past Jupiter."
 serve_toward_player = true
 sling_radius = 2.5
 sling_turn = 0.8
@@ -26,7 +26,7 @@ script = ExtResource("2_step")
 kind = 2
 instruction = "Steer onto the comet to swallow it, then lift your finger to spit."
 card_title = "Jets"
-card_body = "Nothing comes back from inside an event horizon. Real black holes still launch narrow jets of matter along their poles, flung out of the disk just outside the horizon. Your spit is that jet, and a hole gets lighter when it fires."
+card_body = "Matter can't climb out of a black hole, but jets fire from just outside it. Spitting makes you lighter."
 serve_toward_player = true
 
 [resource]
