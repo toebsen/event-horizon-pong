@@ -39,6 +39,9 @@ var _o_mass: float = 0.0
 var _o_speed_limit: float = 0.0
 var _o_comet_pos := Vector2.ZERO
 var _o_comet_vel := Vector2.ZERO
+## The level's fixed wells, unpacked for the hot path: (x, z, mass) and softening (radius²).
+var _o_wells := PackedVector3Array()
+var _o_well_soft := PackedFloat32Array()
 ## Plan in progress: candidates, how many are scored, how many per tick, best so far.
 var _planning := false
 var _plan_candidates := PackedVector2Array()
@@ -170,11 +173,18 @@ func _take_snapshot(sim: GravitySim) -> void:
 	_o_speed_limit = me.effective_speed(sim.cfg.base_mass)
 	_o_comet_pos = sim.comet.position
 	_o_comet_vel = sim.comet.velocity
+	var wells: Array[GravityWell] = sim.cfg.wells
+	_o_wells.resize(wells.size())
+	_o_well_soft.resize(wells.size())
+	for i in wells.size():
+		var w: GravityWell = wells[i]
+		_o_wells[i] = Vector3(w.position.x, w.position.y, w.mass)
+		_o_well_soft[i] = w.radius * w.radius
 
 
 ## Scores one candidate target by simulating the comet forward from the snapshot. Hot path:
 ## the math of BlackHole.steer, HoleHistory.sample, GravitySim.retarded_state and
-## GravitySim.pull is inlined on locals, so keep it in step with those.
+## GravitySim.pull (holes and wells) is inlined on locals, so keep it in step with those.
 func _evaluate(sim: GravitySim, candidate: Vector2) -> float:
 	var cfg: SimConfig = sim.cfg
 	var me: BlackHole = sim.holes[hole_index]
@@ -196,6 +206,9 @@ func _evaluate(sim: GravitySim, candidate: Vector2) -> float:
 	var capture: float = cfg.capture_radius(_o_mass) * SELF_CAPTURE_MARGIN
 	var capture2: float = capture * capture
 	var mass: float = _o_mass
+	var wells: PackedVector3Array = _o_wells
+	var well_soft: PackedFloat32Array = _o_well_soft
+	var well_count: int = wells.size()
 	# History ages are measured from now; the snapshot is `age_offset` seconds old.
 	var t0: float = _o_time
 	var age_offset: float = sim.time - t0
@@ -273,6 +286,13 @@ func _evaluate(sim: GravitySim, candidate: Vector2) -> float:
 		d = Vector2(os.x - p.x, os.y - p.y)
 		r2 = d.length_squared() + soft
 		acc += d * (g * os.z / (r2 * sqrt(r2)))
+
+		# Fixed wells: a static field, so there is no delay to solve.
+		for k in well_count:
+			var w: Vector3 = wells[k]
+			d = Vector2(w.x - p.x, w.y - p.y)
+			r2 = d.length_squared() + well_soft[k]
+			acc += d * (g * w.z / (r2 * sqrt(r2)))
 
 		v += acc * sdt
 		if v.length() > max_v:

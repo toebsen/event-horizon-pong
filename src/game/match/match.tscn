@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://src/game/views/arena_lines.gd" id="5_arena"]
 [ext_resource type="PackedScene" path="res://src/game/views/black_hole_view.tscn" id="6_hole"]
 [ext_resource type="PackedScene" path="res://src/game/views/comet_view.tscn" id="7_comet"]
+[ext_resource type="Script" path="res://src/game/views/well_view.gd" id="8_wells"]
 [ext_resource type="PackedScene" path="res://src/game/hud/hud.tscn" id="9_hud"]
 [ext_resource type="PackedScene" path="res://src/game/pause/pause_menu.tscn" id="10_pause"]
 [ext_resource type="PackedScene" path="res://src/game/debug/perf_overlay.tscn" id="11_perf"]
@@ -41,6 +42,9 @@ script = ExtResource("4_grid")
 
 [node name="ArenaLines" type="MeshInstance3D" parent="."]
 script = ExtResource("5_arena")
+
+[node name="Wells" type="Node3D" parent="."]
+script = ExtResource("8_wells")
 
 [node name="PlayerHole" parent="." instance=ExtResource("6_hole")]
 color = Color(1, 0.541, 0.239, 1)

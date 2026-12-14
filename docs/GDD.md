@@ -78,6 +78,12 @@ Nothing comes back out of an event horizon, so the comet never crosses one. It i
 - With instant gravity (Newtonian levels) there are no waves: Newtonian gravity carries no radiation, so nothing is emitted.
 - Planned: waves stretch/squeeze space (+/× polarization) and nudge the comet's velocity; quadrupole rule — only accelerating, asymmetric mass radiates.
 
+### 5.5b Gravity wells
+
+A **well** is a fixed mass on the field (a planet, a star, a dead black hole): it pulls the comet with the same softened Newtonian law as a hole (softening = its radius²) and dents the grid like a hole does. The holes steer around it and are not pulled. It has no horizon, so the comet is never captured by it. Campaign levels place up to four of them in the neutral band between the two hole zones, away from the serve point.
+
+Real physics: a mass that never moves has a static field, so the delayed position is its current one. Finite `c` only matters for moving masses: in a Speed-limit level the planet's dent never lags, the holes' dents do. The AI plans around wells with the same pull. Orbiting wells (which would lag) and wells that capture are later ideas.
+
 ### 5.6 Comet
 
 - Speed clamp `[3, 15]` units/s (slow comets get a gentle boost so rallies never stall).
@@ -115,7 +121,13 @@ Nothing comes back out of an event horizon, so the comet never crosses one. It i
 
 Each level: short intro card with the real physics fact + one modifier + 3 star goals (win, win by 3+, win without capturing).
 
-M3 ships chapters 1–3 with four levels each.
+M3 ships chapters 1–3 with four levels each. Wells appear in three of them:
+
+| Level | Wells |
+|---|---|
+| 1.3 A moon | one, mass 30, at (2.5, 0) |
+| 2.3 Still planet | one, mass 30, at (−2.8, 0.8): its dent never lags while the holes' do |
+| 3.3 Binary field | two, mass 25, at (±3, 0) |
 
 Flow: the main menu's Campaign button opens level select, one section per chapter with a button per level (`1.2  Narrow tube  ★★☆`, a filled star for each goal met). A level opens once the one before it, in campaign order across chapters, has at least one star; the first is always open. Starting a level shows a card (the chapter's intro first, on the chapter's first level only, then the level's physics fact with a Play button) and the game waits behind it; a retry skips the cards. When the match ends the result panel lists the three goals lit or dim for this match, with Next (when the following level is open), Retry and Menu; Menu returns to level select. Stars are kept per goal across attempts. Levels without horizons (chapter 1) hide the capture and spit advice from the on-screen hint. Goal rules: goal 1 is always a win, every goal needs a win (a loss earns no stars), and the best result per goal is kept across attempts. Goal kinds are a win, a winning margin (e.g. "Win 5–0"), and a cap on how many times the player captured the comet (only in chapter 3, where a capture is possible).
 

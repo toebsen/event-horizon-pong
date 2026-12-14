@@ -39,6 +39,7 @@ var _names: PackedStringArray
 
 @onready var _grid: SpacetimeGrid = $SpacetimeGrid
 @onready var _arena: ArenaLines = $ArenaLines
+@onready var _wells: WellView = $Wells
 @onready var _player_view: BlackHoleView = $PlayerHole
 @onready var _opponent_view: BlackHoleView = $OpponentHole
 @onready var _comet_view: CometView = $Comet
@@ -65,6 +66,7 @@ func _ready() -> void:
 			_ais.append(planner)
 
 	_grid.setup(sim)
+	_wells.setup(sim.cfg)
 	_player_view.setup(sim.cfg)
 	_opponent_view.setup(sim.cfg)
 	_arena.setup(sim.cfg, PLAYER_COLOR, OPPONENT_COLOR)
@@ -126,6 +128,7 @@ func _physics_process(delta: float) -> void:
 
 func _process(delta: float) -> void:
 	_grid.update_from(sim)
+	_wells.update_from(sim)
 	_player_view.update_from(sim, GravitySim.PLAYER, delta)
 	_opponent_view.update_from(sim, GravitySim.OPPONENT, delta)
 	_comet_view.update_from(sim)

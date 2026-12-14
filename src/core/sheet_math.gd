@@ -11,6 +11,11 @@ const WAVE_ENVELOPE := 1.4
 const WAVE_SPREAD := 0.4
 
 
+## Depth of the dent a mass makes at squared distance `d2`. The same for holes and wells.
+static func dent(d2: float, mass: float) -> float:
+	return DEPTH_SCALE * mass / sqrt(d2 + DEPTH_SOFTENING)
+
+
 ## Ripple height at `p` from wave `w` = Vector4(x, z, start_time, amplitude).
 static func wave_height(p: Vector2, w: Vector4, now: float, c: float, lifetime: float) -> float:
 	var age: float = now - w.z

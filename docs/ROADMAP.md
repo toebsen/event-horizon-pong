@@ -89,11 +89,12 @@ Tools exist: perf overlay (F3 / three-finger tap), editor Debugger → Monitors 
       come with the chapters.*
 - [x] Chapter 1 Newton (`c = ∞` option in sim), Chapter 2 Speed limit, Chapter 3 Horizons.
       *Playable from the menu: campaign screen, intro cards, result panel with goals and Next
-      (step 3b). Levels 1.3, 2.3, 3.3 still lack their wells (next item).*
+      (step 3b). Wells for levels 1.3, 2.3, 3.3 came with the next item.*
 - [x] Progress save (ConfigFile or JSON in `user://`). *`Progress` autoload, `user://progress.cfg`; the
       campaign screen reads it.*
-- [ ] Gravity wells: fixed masses on the field that pull the comet and dent the grid (static, no
-      horizon), used by levels 1.3, 2.3, 3.3. *Design: `docs/design/m3-sketch.md`, decision 6.*
+- [x] Gravity wells: fixed masses on the field that pull the comet and dent the grid (static, no
+      horizon), used by levels 1.3, 2.3, 3.3. *Design: `docs/design/m3-sketch.md`, decision 6.
+      `GravityWell`, `LevelDef.wells`, pull in sim and planner, dent in sheet and shader, `WellView`.*
 - [ ] Waves affect the comet (strain kick) — behind a config flag, with tests.
 
 ## M4 — Polish & release

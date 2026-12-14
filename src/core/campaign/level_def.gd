@@ -10,6 +10,8 @@ extends Resource
 @export_multiline var intro: String = ""
 ## SimConfig property name → value, applied on top of the chapter's overrides.
 @export var overrides: Dictionary = {}
+## Fixed masses on the field, copied into the match's config. Set them here, never in `overrides`.
+@export var wells: Array[GravityWell] = []
 @export var ai_profile: AIProfile
 @export var points_to_win: int = 5
 ## Exactly three, in display order. Each one needs a win.

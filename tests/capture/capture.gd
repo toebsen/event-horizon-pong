@@ -5,7 +5,8 @@ extends SceneTree
 ## Match scenes also take --set=name=value (repeatable) to override SimConfig fields, e.g.
 ## --set=instant_gravity=true --set=horizons=false. Run it with `just godot` to pass them.
 ## Campaign: --level=<id> plays that level (the intro card shows), --result=win|lose ends it at
-## once, and --stars=<id>=<mask> (repeatable) fakes progress for the campaign screen. Progress is
+## once, --skip-intro plays it without the cards, and --stars=<id>=<mask> (repeatable) fakes
+## progress for the campaign screen. Progress is
 ## never saved. Needs the autoloads, so run it with `just godot`.
 
 const SETUP_SCRIPT := "res://src/game/match/match_setup.gd"
@@ -16,6 +17,7 @@ var _out: String = "build/screenshot.png"
 var _overrides: Dictionary = {}
 var _level_id: String = ""
 var _result: String = ""
+var _skip_intro := false
 var _stars: Dictionary = {}
 var _instance: Node
 
@@ -35,6 +37,8 @@ func _initialize() -> void:
 		elif arg.begins_with("--level="):
 			_level_id = arg.trim_prefix("--level=")
 			scene_path = "res://src/game/match/match.tscn"
+		elif arg == "--skip-intro":
+			_skip_intro = true
 		elif arg.begins_with("--result="):
 			_result = arg.trim_prefix("--result=")
 		elif arg.begins_with("--stars="):
@@ -66,7 +70,7 @@ func _set_level(instance: Node) -> void:
 		if str(level.get("id")) == _level_id:
 			var base := load(BASE_CONFIG) as SimConfig
 			var setup: Variant = setup_script.call("for_level", base, campaign, level)
-			setup.set("intro_seen", _result != "")
+			setup.set("intro_seen", _skip_intro or _result != "")
 			instance.set("setup", setup)
 			return
 	printerr("Unknown level: ", _level_id)

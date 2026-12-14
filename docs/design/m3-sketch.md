@@ -376,6 +376,10 @@ without capturing" only makes sense from chapter 3 on, because in chapters 1–2
 
 ## Proposed deviations (not yet accepted)
 
+- Step 5 moves the 2.3 "Still planet" well from (0, -2.5) to (-2.8, 0.8): z = -2.5 is inside the
+  opponent's zone (-8.6..-1.5), which the placement rule forbids. It also adds `SheetMath.dent`,
+  the one dent formula that holes and wells share, and the data test rejects a `wells` override key.
+
 - Step 1 has no debug menu entry. It ships the real level 3.2 ("The disk") instead of a
   placeholder, and a test plays it as a match (`test_a_level_plays_as_a_match`). The menu entry
   arrives with the campaign screen in step 3.
