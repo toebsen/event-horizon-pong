@@ -8,7 +8,8 @@ extends RefCounted
 ## against a snapshot of the moment the plan started, so no single tick pays for the whole
 ## plan and the choice is the same as planning in one go (it just lands a few ticks later).
 ##
-## Assumes the opponent hole stays where it is. Pure logic: call `update()`
+## Assumes the opponent hole stays where it is, and ignores ripples: with `SimConfig.wave_kick` on,
+## the comet strays from its predictions and the planner is slightly weaker. Pure logic: call `update()`
 ## once per physics tick.
 
 const SCORE_CONCEDE := 300.0

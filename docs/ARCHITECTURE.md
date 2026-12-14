@@ -25,7 +25,7 @@ autoload: Events (signal bus) · Settings (difficulty, haptics, volume, handedne
 | `black_hole.gd` | Paddle state + steering (`steer()` is static and shared with the AI's look-ahead). |
 | `comet.gd` | Ball state machine: `FREE`, `HELD`, `RESPAWNING`. |
 | `gravity_sim.gd` | The match: retarded gravity, substepped comet integration, horizons, swallow/spit, goals, waves, signals. |
-| `sheet_math.gd` | Visual "rubber sheet" formulas shared with the shader: the dent of a mass (holes and wells) and the ripple height. The CPU copy (`SheetMath` + `GravitySim.sheet_height`) and `spacetime_grid.gdshader` change together, wells included. |
+| `sheet_math.gd` | Visual "rubber sheet" formulas shared with the shader: the dent of a mass (holes and wells), the ripple height and `wave_slope`, its gradient by central difference (read by the comet when `SimConfig.wave_kick` > 0, so it follows `wave_height` automatically). The CPU copy (`SheetMath` + `GravitySim.sheet_height`) and `spacetime_grid.gdshader` change together, wells included. |
 | `gravity_well.gd` | `GravityWell` Resource: a fixed mass (position, mass, radius). Set per level in `LevelDef.wells`; `MatchSetup.for_level` copies them into `SimConfig.wells`, read-only at runtime. Static field, so `GravitySim.acceleration_at` adds their pull with no retarded solve, and `PlannerAI` inlines the same pull on packed arrays. At most `SpacetimeGrid.MAX_WELLS` (4) per level, checked by `tests/unit/test_campaign.gd` together with the field, hole-zone and serve-point rules. |
 | `tutorial/tutorial_def.gd`, `tutorial_step.gd` | `TutorialDef` / `TutorialStep` Resources: the lessons (kind, instruction, fact card, thresholds). Instance: `config/tutorial/tutorial.tres`. |
 | `tutorial/tutorial_tracker.gd` | `TutorialTracker`: reads the sim and says when the current lesson is done (steer distance, sling turn near your hole without a swallow, your spit). Holds no reference to the sim. |
@@ -63,7 +63,7 @@ autoload: Events (signal bus) · Settings (difficulty, haptics, volume, handedne
 1. Each `PlayerControl.apply(sim)` and `PlannerAI.update(sim)` set targets / request spits. In the tutorial `TutorialDirector.update(sim)` also runs and may request a serve. The match runs one control per human hole and one planner per AI hole (none in local versus).
 2. `GravitySim.step(dt)`:
    1. advance `time`; move holes (steering, evaporation, jerk waves); record history.
-   2. comet: `FREE` → 4 substeps of retarded-gravity integration, walls, horizons, goals;
+   2. comet: `FREE` → 4 substeps of retarded-gravity integration (plus the ripple slope times `wave_kick`, only when that is above 0; default 0, no level sets it; `PlannerAI` ignores ripples), walls, horizons, goals;
       `HELD` → follow holder, auto-spit after `max_hold_time`; `RESPAWNING` → countdown, then serve (or wait for `request_serve` when `cfg.auto_serve` is off).
    3. prune expired waves.
 3. Signals fire synchronously during step (`swallowed`, `spat`, `goal_scored`, `wave_emitted`,

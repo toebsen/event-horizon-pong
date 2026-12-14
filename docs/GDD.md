@@ -76,7 +76,8 @@ Nothing comes back out of an event horizon, so the comet never crosses one. It i
 - Emitted on capture (amp 0.9), spit (0.55), goal (0.6) and sharp jerks (0.12, 0.3 s cooldown).
 - Travel at `c`, rendered as ripples on the grid. **Currently cosmetic.**
 - With instant gravity (Newtonian levels) there are no waves: Newtonian gravity carries no radiation, so nothing is emitted.
-- Planned: waves stretch/squeeze space (+/× polarization) and nudge the comet's velocity; quadrupole rule — only accelerating, asymmetric mass radiates.
+- With `wave_kick` above 0 (off by default, planned for the Waves chapter) a passing wave pushes the comet down the ripple's slope. Real physics: a gravitational wave stretches and squeezes space, and the comet rides that strain. This is exaggerated: real strain moves test masses relative to each other, not a single free mass.
+- Planned: +/× polarization; quadrupole rule — only accelerating, asymmetric mass radiates.
 
 ### 5.5b Gravity wells
 
