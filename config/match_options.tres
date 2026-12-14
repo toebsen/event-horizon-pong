@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="MatchOptions" format=3]
+
+[ext_resource type="Script" path="res://src/core/match_options.gd" id="1_opts"]
+
+[resource]
+script = ExtResource("1_opts")
+points_choices = PackedInt32Array(3, 5, 7, 11)
+c_min = 10.0
+c_max = 30.0
+c_step = 1.0

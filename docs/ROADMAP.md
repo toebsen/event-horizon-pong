@@ -75,7 +75,8 @@ Tools exist: perf overlay (F3 / three-finger tap), editor Debugger → Monitors 
 
 - [ ] Tutorial (3 short steps: steer → sling → spit) with physics fact cards.
 - [ ] Local versus (two touch regions; keyboard WASD vs arrows on desktop).
-- [ ] Match settings: points to win, `c` slider (fun "physics lab" toggle).
+- [x] Match settings: points to win, `c` slider (fun "physics lab" toggle). *`c` offers 10–30
+      (`config/match_options.tres`); a lower range needs more `retarded_iterations` and is a follow-up.*
 - [ ] Settings screen: haptics, sound volume, left-handed offset.
 
 ## M3 — Campaign ("Curriculum")

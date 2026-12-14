@@ -1,5 +1,6 @@
 extends Node
 ## Player settings (autoload "Settings"), persisted to user://settings.cfg.
+## Keys missing from an older file keep their defaults.
 
 const PATH := "user://settings.cfg"
 const AI_PROFILES := {
@@ -7,9 +8,19 @@ const AI_PROFILES := {
 	"normal": "res://config/ai/normal.tres",
 	"hard": "res://config/ai/hard.tres",
 }
+const OPTIONS := preload("res://config/match_options.tres")
+## The game's own values: the defaults for the match options, so a fresh player's match is the
+## designed one even after switching the physics lab on.
+const DEFAULT_SIM := preload("res://config/default_sim_config.tres")
 
 var difficulty: String = "normal"
 var haptics_enabled: bool = true
+## Score that ends a match.
+var points_to_win: int = DEFAULT_SIM.points_to_win
+## The "physics lab" toggle: only with it on does `c_gravity` apply.
+var physics_lab: bool = false
+## Speed of gravity picked with the lab slider (units/s).
+var c_gravity: float = DEFAULT_SIM.c_gravity
 
 
 func _ready() -> void:
@@ -22,16 +33,31 @@ func ai_profile() -> AIProfile:
 	return load(path) as AIProfile
 
 
-func load_settings() -> void:
+## The match rules these settings ask for. With the lab off, gravity keeps the config's speed
+## whatever the stored slider value is.
+func match_rules() -> MatchRules:
+	var rules := MatchRules.new()
+	rules.points_to_win = points_to_win
+	rules.c_gravity = c_gravity if physics_lab else 0.0
+	return rules
+
+
+func load_settings(path: String = PATH) -> void:
 	var file := ConfigFile.new()
-	if file.load(PATH) != OK:
+	if file.load(path) != OK:
 		return
 	difficulty = file.get_value("game", "difficulty", difficulty)
 	haptics_enabled = file.get_value("game", "haptics", haptics_enabled)
+	points_to_win = maxi(1, int(file.get_value("match", "points_to_win", points_to_win)))
+	physics_lab = file.get_value("match", "physics_lab", physics_lab)
+	c_gravity = clampf(float(file.get_value("match", "c_gravity", c_gravity)), OPTIONS.c_min, OPTIONS.c_max)
 
 
-func save_settings() -> void:
+func save_settings(path: String = PATH) -> void:
 	var file := ConfigFile.new()
 	file.set_value("game", "difficulty", difficulty)
 	file.set_value("game", "haptics", haptics_enabled)
-	file.save(PATH)
+	file.set_value("match", "points_to_win", points_to_win)
+	file.set_value("match", "physics_lab", physics_lab)
+	file.set_value("match", "c_gravity", c_gravity)
+	file.save(path)

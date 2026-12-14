@@ -1,3 +1,4 @@
+class_name Match
 extends Node3D
 ## Match scene controller: owns the simulation, wires controllers and views.
 ##
@@ -7,6 +8,8 @@ extends Node3D
 ## Gameplay rules live in src/core; this script only orchestrates.
 
 const MENU_SCENE := "res://src/game/menu/main_menu.tscn"
+## Loaded by path when needed: a `preload` of this scene from its own script would be cyclic.
+const MATCH_SCENE := "res://src/game/match/match.tscn"
 # Hole colours are set on the view instances in match.tscn (views build their
 # materials in their own _ready, which runs before this one).
 # Editor Debugger > Monitors graphs these (max ms over the PerfStats window).
@@ -17,10 +20,8 @@ const OPPONENT_COLOR := Color("3dd9ff")
 const PLAYER_TOAST := Color("ff9a55")
 const OPPONENT_TOAST := Color("55e0ff")
 
-@export var sim_config: SimConfig = preload("res://config/default_sim_config.tres")
-## Leave empty to use the difficulty chosen in Settings.
-@export var ai_profile_override: AIProfile
-
+## What to play. Set before the scene enters the tree; empty means the saved settings.
+var setup: MatchSetup
 var sim: GravitySim
 var ai: PlannerAI
 var perf := PerfStats.new()
@@ -40,9 +41,10 @@ var perf := PerfStats.new()
 
 
 func _ready() -> void:
-	sim = GravitySim.new(sim_config, 1.0 / float(Engine.physics_ticks_per_second))
-	var profile: AIProfile = ai_profile_override if ai_profile_override else Settings.ai_profile()
-	ai = PlannerAI.new(profile, GravitySim.OPPONENT)
+	if setup == null:
+		setup = MatchSetup.from_settings()
+	sim = GravitySim.new(setup.config, 1.0 / float(Engine.physics_ticks_per_second))
+	ai = PlannerAI.new(setup.ai_profile, GravitySim.OPPONENT)
 	ai.attach(sim)
 
 	_grid.setup(sim)
@@ -64,6 +66,14 @@ func _ready() -> void:
 	Performance.add_custom_monitor(MONITOR_AI, perf.max_value.bind(&"ai"))
 	Performance.add_custom_monitor(MONITOR_SIM, perf.max_value.bind(&"sim"))
 	Events.match_started.emit()
+
+
+## Replaces the running scene with a new match.
+static func launch(tree: SceneTree, match_setup: MatchSetup) -> void:
+	var scene := load(MATCH_SCENE) as PackedScene
+	var node := scene.instantiate() as Match
+	node.setup = match_setup
+	tree.change_scene_to_node(node)
 
 
 func _exit_tree() -> void:
@@ -125,7 +135,7 @@ func _on_wave_emitted(origin: Vector2, amplitude: float) -> void:
 
 
 func _restart() -> void:
-	get_tree().reload_current_scene()
+	launch(get_tree(), setup)
 
 
 func _quit_to_menu() -> void:
