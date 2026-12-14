@@ -25,6 +25,11 @@ const SELF_CAPTURE_MARGIN := 1.4
 var profile: AIProfile
 var hole_index: int
 var rng := RandomNumberGenerator.new()
+## Test hook. While true, `_evaluate` records where its model put the comet at each step and the
+## acceleration it applied there, for the last candidate scored. Off in play: it costs a branch.
+var probe := false
+var probe_positions := PackedVector2Array()
+var probe_accelerations := PackedVector2Array()
 
 var _next_think: float = 0.0
 var _hold_started_at: float = -1.0
@@ -239,6 +244,9 @@ func _evaluate(sim: GravitySim, candidate: Vector2) -> float:
 	var finished := false
 	_trail[0] = Vector3(hp.x, hp.y, mass)
 	var n := 1
+	if probe:
+		probe_positions.clear()
+		probe_accelerations.clear()
 
 	for s in profile.horizon_steps:
 		var desired: Vector2 = (tgt - hp) * steer_gain
@@ -295,6 +303,9 @@ func _evaluate(sim: GravitySim, candidate: Vector2) -> float:
 			r2 = d.length_squared() + well_soft[k]
 			acc += d * (g * w.z / (r2 * sqrt(r2)))
 
+		if probe:
+			probe_positions.append(p)
+			probe_accelerations.append(acc)
 		v += acc * sdt
 		if v.length() > max_v:
 			v = v.normalized() * max_v

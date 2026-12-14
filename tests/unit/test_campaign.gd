@@ -118,7 +118,7 @@ func test_every_level_file_is_well_formed() -> void:
 			for goal in level.star_goals:
 				assert_true(goal != null and goal.label != "", "%s: every goal has a label" % where)
 			_append_errors(base.override_errors(level.overrides), where)
-			_check_wells(MatchSetup.for_level(base, campaign, level).config, where)
+			_append_errors(_well_errors(MatchSetup.for_level(base, campaign, level).config), where)
 
 
 func test_override_errors_catch_a_typo_and_a_wrong_type() -> void:
@@ -169,26 +169,20 @@ func test_the_well_check_flags_an_illegal_well() -> void:
 		var well := GravityWell.new()
 		well.position = spot
 		cfg.wells = [well]
-		failures.clear()
-		_check_wells(cfg, "staged")
-		assert_eq(failures.size(), 1, "%s is illegal" % spot)
+		assert_eq(_well_errors(cfg).size(), 1, "%s is illegal" % spot)
 	var crowded := _base().duplicate() as SimConfig
 	var crowd: Array[GravityWell] = []
 	for i in SpacetimeGrid.MAX_WELLS + 1:
 		var w := GravityWell.new()
-		w.position = Vector2(-3.0 + float(i) * 1.5, 0.0)
+		w.position = Vector2(-3.0 + float(i) * 1.5, 2.0)
 		crowd.append(w)
 	crowded.wells = crowd  # assign: `duplicate()` shares the base's array
-	failures.clear()
-	_check_wells(crowded, "staged")
-	assert_true(failures.size() >= 1, "more wells than the grid shader draws")
-	failures.clear()
+	assert_eq(_well_errors(crowded).size(), 1, "more wells than the grid shader draws")
 	var legal := _base().duplicate() as SimConfig
 	var ok := GravityWell.new()
 	ok.position = Vector2(2.5, 0.0)
 	legal.wells = [ok]
-	_check_wells(legal, "staged")
-	assert_eq(failures.size(), 0, "a well in the neutral band is legal")
+	assert_eq(_well_errors(legal).size(), 0, "a well in the neutral band is legal")
 
 
 func test_the_campaign_has_three_chapters_and_twelve_levels() -> void:
@@ -298,6 +292,7 @@ func test_a_level_plays_as_a_match() -> void:
 	var level := campaign.levels()[0]
 	var node := MATCH_SCENE.instantiate() as Match
 	node.setup = MatchSetup.for_level(_base(), campaign, level)
+	node.setup.intro_seen = true  # an intro card would pause the tree and leave it paused
 	(Engine.get_main_loop() as SceneTree).root.add_child(node)
 	assert_eq(node.sim.cfg.points_to_win, level.points_to_win)
 	node.free()
@@ -305,17 +300,19 @@ func test_a_level_plays_as_a_match() -> void:
 
 ## A well sits inside the field, between the hole zones, clear of the serve point, and a level
 ## has no more than the grid shader draws.
-func _check_wells(cfg: SimConfig, where: String) -> void:
+func _well_errors(cfg: SimConfig) -> PackedStringArray:
+	var errors := PackedStringArray()
 	if cfg.wells.size() > SpacetimeGrid.MAX_WELLS:
-		failures.append("%s: %d wells, at most %d" % [where, cfg.wells.size(), SpacetimeGrid.MAX_WELLS])
+		errors.append("%d wells, at most %d" % [cfg.wells.size(), SpacetimeGrid.MAX_WELLS])
 	for w in cfg.wells:
 		var p := w.position
 		if absf(p.x) >= cfg.half_width or absf(p.y) >= cfg.goal_z:
-			failures.append("%s: well %s is outside the field" % [where, p])
+			errors.append("well %s is outside the field" % p)
 		if p.y >= cfg.player_zone.x or p.y <= cfg.ai_zone.y:
-			failures.append("%s: well %s is inside a hole's zone" % [where, p])
+			errors.append("well %s is inside a hole's zone" % p)
 		if p.length() < MIN_WELL_SERVE_DISTANCE:
-			failures.append("%s: well %s is too close to the serve point" % [where, p])
+			errors.append("well %s is too close to the serve point" % p)
+	return errors
 
 
 func _append_errors(errors: PackedStringArray, where: String) -> void:

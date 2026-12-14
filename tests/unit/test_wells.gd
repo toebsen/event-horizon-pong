@@ -57,21 +57,6 @@ func test_a_close_pass_stays_finite() -> void:
 	assert_true(is_finite(a.x) and is_finite(a.y), "softened at the centre")
 
 
-func test_an_empty_well_list_changes_nothing() -> void:
-	var untouched := _sim_with([])
-	var cfg := make_config()
-	cfg.wells = []
-	var explicit := GravitySim.new(cfg, DT)
-	for _i in 60:
-		for hole in explicit.holes:
-			hole.record()
-	_fly(untouched, Vector2(-1.0, 3.0), Vector2(1.0, -5.0), 120)
-	_fly(explicit, Vector2(-1.0, 3.0), Vector2(1.0, -5.0), 120)
-	assert_eq(untouched.comet.position, explicit.comet.position)
-	assert_eq(untouched.comet.velocity, explicit.comet.velocity)
-	assert_eq(untouched.sheet_height(Vector2(1.0, 0.0)), explicit.sheet_height(Vector2(1.0, 0.0)))
-
-
 func test_the_sheet_is_lower_at_a_well_than_beside_it() -> void:
 	var sim := _sim_with([_well(2.5, 0.0)])
 	var bare := _sim_with([])

@@ -44,4 +44,6 @@ The obvious encoding is `c_gravity = INF`. It breaks in three places:
 - − A new rule that reads `c_gravity` as a delay, or `horizon_radius * capture_factor` as a capture
   distance, must go through the helpers or it will ignore the flags.
 - − The planner keeps an inlined copy of the retarded solve (a hot path), so it must be changed
-  with `retarded_state`. `tests/unit/test_newton.gd` covers both flags in the sim and the planner.
+  with `retarded_state`. `tests/unit/test_newton.gd` covers both flags in the sim and the planner,
+  and `tests/unit/test_planner_parity.gd` checks that the planner's acceleration (holes, delay,
+  softening, wells) equals `GravitySim.acceleration_at` for every flag combination.
