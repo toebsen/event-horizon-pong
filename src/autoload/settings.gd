@@ -26,6 +26,8 @@ var points_to_win: int = DEFAULT_SIM.points_to_win
 var physics_lab: bool = false
 ## Speed of gravity picked with the lab slider (units/s).
 var c_gravity: float = DEFAULT_SIM.c_gravity
+## Whether the tutorial has been started once. The first launch starts it by itself.
+var tutorial_seen: bool = false
 
 
 func _ready() -> void:
@@ -48,6 +50,19 @@ func match_rules() -> MatchRules:
 	return rules
 
 
+## True exactly once: the first time it is asked, it sets `tutorial_seen`, saves, and returns true.
+func take_first_run(path: String = PATH) -> bool:
+	if tutorial_seen:
+		return false
+	mark_tutorial_seen(path)
+	return true
+
+
+func mark_tutorial_seen(path: String = PATH) -> void:
+	tutorial_seen = true
+	save_settings(path)
+
+
 ## Sets the Master bus loudness from `master_volume`.
 func apply_audio() -> void:
 	var bus := AudioServer.get_bus_index(&"Master")
@@ -66,12 +81,14 @@ func load_settings(path: String = PATH) -> void:
 	points_to_win = maxi(1, int(file.get_value("match", "points_to_win", points_to_win)))
 	physics_lab = file.get_value("match", "physics_lab", physics_lab)
 	c_gravity = clampf(float(file.get_value("match", "c_gravity", c_gravity)), OPTIONS.c_min, OPTIONS.c_max)
+	tutorial_seen = file.get_value("game", "tutorial_seen", tutorial_seen)
 
 
 func save_settings(path: String = PATH) -> void:
 	var file := ConfigFile.new()
 	file.set_value("game", "difficulty", difficulty)
 	file.set_value("game", "haptics", haptics_enabled)
+	file.set_value("game", "tutorial_seen", tutorial_seen)
 	file.set_value("audio", "master_volume", master_volume)
 	file.set_value("controls", "left_handed", left_handed)
 	file.set_value("match", "points_to_win", points_to_win)

@@ -4,7 +4,6 @@ extends Control
 ## saved straight away and apply to the next match.
 
 const SELECTED_COLOR := Color("ff9a55")
-const MENU_SCENE := "res://src/game/menu/main_menu.tscn"
 
 var _point_buttons: Dictionary[int, Button] = {}
 
@@ -73,4 +72,4 @@ func _on_c_changed(value: float) -> void:
 
 
 func _leave() -> void:
-	get_tree().change_scene_to_file(MENU_SCENE)
+	MainMenu.open(get_tree(), MainMenu.Page.PLAY)

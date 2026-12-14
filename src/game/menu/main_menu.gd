@@ -1,27 +1,78 @@
+class_name MainMenu
 extends Control
-## Title screen: pick a difficulty and start a quick match.
+## Title screen with three pages: root (Play, Tutorial, Settings), Play (vs AI, local versus,
+## match settings) and vs AI (difficulty). Only one page is visible at a time.
+
+enum Page { ROOT, PLAY, VS_AI }
 
 const SETTINGS_SCENE := "res://src/game/settings/settings_screen.tscn"
 const MATCH_SETTINGS_SCENE := "res://src/game/menu/match_settings.tscn"
+## Loaded by path when needed: a `preload` of this scene from its own script would be cyclic.
+const MENU_SCENE := "res://src/game/menu/main_menu.tscn"
+const PARENT := {Page.PLAY: Page.ROOT, Page.VS_AI: Page.PLAY}
 
-@onready var _easy: Button = %EasyButton
-@onready var _normal: Button = %NormalButton
-@onready var _hard: Button = %HardButton
-@onready var _tutorial: Button = %TutorialButton
-@onready var _versus: Button = %VersusButton
-@onready var _match_settings: Button = %MatchSettingsButton
-@onready var _settings: Button = %SettingsButton
+## The page shown first. Set before the menu enters the tree (see `open`).
+var start_page: Page = Page.ROOT
+
+var _pages: Dictionary[Page, Control] = {}
+var _page: Page = Page.ROOT
+
+@onready var _first_buttons: Dictionary[Page, Button] = {
+	Page.ROOT: %PlayButton, Page.PLAY: %VsAiButton, Page.VS_AI: %NormalButton
+}
+
+
+## Replaces the running scene with the menu, opened on `page`.
+static func open(tree: SceneTree, page: Page) -> void:
+	var scene := load(MENU_SCENE) as PackedScene
+	var node := scene.instantiate() as MainMenu
+	node.start_page = page
+	tree.change_scene_to_node(node)
 
 
 func _ready() -> void:
-	_easy.pressed.connect(_start.bind("easy"))
-	_normal.pressed.connect(_start.bind("normal"))
-	_hard.pressed.connect(_start.bind("hard"))
-	_versus.pressed.connect(_start_versus)
-	_tutorial.pressed.connect(_start_tutorial)
-	_match_settings.pressed.connect(get_tree().change_scene_to_file.bind(MATCH_SETTINGS_SCENE))
-	_settings.pressed.connect(get_tree().change_scene_to_file.bind(SETTINGS_SCENE))
-	_normal.grab_focus()
+	_pages = {Page.ROOT: %RootPage, Page.PLAY: %PlayPage, Page.VS_AI: %VsAiPage}
+	(%PlayButton as Button).pressed.connect(_show.bind(Page.PLAY))
+	(%TutorialButton as Button).pressed.connect(_start_tutorial)
+	(%SettingsButton as Button).pressed.connect(get_tree().change_scene_to_file.bind(SETTINGS_SCENE))
+	(%VsAiButton as Button).pressed.connect(_show.bind(Page.VS_AI))
+	(%VersusButton as Button).pressed.connect(_start_versus)
+	(%MatchSettingsButton as Button).pressed.connect(
+		get_tree().change_scene_to_file.bind(MATCH_SETTINGS_SCENE)
+	)
+	(%PlayBackButton as Button).pressed.connect(_go_back)
+	(%EasyButton as Button).pressed.connect(_start.bind("easy"))
+	(%NormalButton as Button).pressed.connect(_start.bind("normal"))
+	(%HardButton as Button).pressed.connect(_start.bind("hard"))
+	(%VsAiBackButton as Button).pressed.connect(_go_back)
+	_show(start_page)
+	# Only a real start: the smoke boot, screenshots and tests add the menu by hand (it is not the
+	# current scene), and must neither launch the tutorial nor mark it seen.
+	if start_page == Page.ROOT and get_tree().current_scene == self and Settings.take_first_run():
+		_launch_tutorial.call_deferred()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") and _page != Page.ROOT:
+		_go_back()
+		get_viewport().set_input_as_handled()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and _page != Page.ROOT:
+		_go_back()
+
+
+func _show(page: Page) -> void:
+	_page = page
+	for key: Page in _pages:
+		_pages[key].visible = key == page
+	_first_buttons[page].grab_focus()
+
+
+func _go_back() -> void:
+	var parent: Page = PARENT[_page]
+	_show(parent)
 
 
 func _start(difficulty: String) -> void:
@@ -35,4 +86,9 @@ func _start_versus() -> void:
 
 
 func _start_tutorial() -> void:
+	Settings.mark_tutorial_seen()
+	_launch_tutorial()
+
+
+func _launch_tutorial() -> void:
 	Match.launch(get_tree(), MatchSetup.for_tutorial(MatchSetup.DEFAULT_CONFIG, MatchSetup.TUTORIAL_DEF))
