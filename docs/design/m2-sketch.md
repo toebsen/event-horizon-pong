@@ -178,5 +178,27 @@ cards), ARCHITECTURE (layer diagram, `MatchSetup`, autoload line), roadmap boxes
 
 ## Accepted deviations
 
-None yet.
+All of these are **proposed, not yet accepted** by the owner.
+
+- `MatchSetup.tutorial(base, def)` is named `MatchSetup.for_tutorial(base, def)`: a static
+  function cannot share a name with the `tutorial` member variable.
+- `MatchSetup.Mode` gained `VERSUS` and `TUTORIAL` in the commits that use them, not up front.
+- `MatchRules` has no `history_seconds` adjustment. A test checks instead that the slowest `c`
+  in `config/match_options.tres` keeps the field diagonal / `c` below `history_seconds`.
+  `MatchRules.mirrored(base)` is a static function next to `apply_to`, as sketched.
+- `Match` is `class_name Match`; its `sim_config` / `ai_profile_override` exports are gone.
+- Versus and handedness: both players use the saved left-handed setting; the top player's touch
+  offset is the bottom player's turned by 180 degrees, so "away from the thumb" holds for both.
+- `PlayerControl` ignores drags from fingers it did not claim (the sketch only said so for
+  lifts). A finger that went down outside its region, or on a button, never steers.
+- Tutorial: the fact-card dismiss is a Continue button (Done on the last card), not tap-anywhere.
+  The last card's button returns to the menu.
+- Tutorial: the comet does not fly during step 1 (`auto_serve` is off and step 1 asks for no
+  serve), so the steer lesson cannot end in a goal. The sketch had it already flying.
+- Tutorial: `SimConfig.first_serve_delay` and `auto_serve` as proposed. `request_serve` is also
+  refused while the serve delay has not elapsed, and `Comet.respawn_timer` now stops at 0.
+- Tutorial: goals show no toast and the score is hidden. The auto-spit after 2.5 s counts as
+  the player's spit (`spat(PLAYER)`), as sketched.
+- The haptics node got `setup(felt_by)` as sketched; its default is the player's hole alone so
+  `game_haptics.tscn` works unconfigured.
 /

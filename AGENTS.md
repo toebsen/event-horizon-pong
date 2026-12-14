@@ -68,8 +68,10 @@ CI (`.github/workflows/`) only calls recipes: `ci.yml` → `just ci`, `deploy-we
   what makes the game testable headless and ready for replays / rollback netcode.
 - **Fixed timestep.** The simulation only advances in `GravitySim.step(fixed_dt)` from
   `_physics_process`. Never step it from `_process`, never use frame delta inside `src/core`.
-- **One-way data flow.** Controllers (`PlayerControl`, `PlannerAI`) write `BlackHole.target` and
-  call `GravitySim.request_spit()`. Views (`src/game/views/`) only *read* sim state in `_process`.
+- **One-way data flow.** Controllers (`PlayerControl`, `PlannerAI`, `TutorialDirector`) write
+  `BlackHole.target` and call `GravitySim.request_spit()`; with `SimConfig.auto_serve` off they
+  may also call `GravitySim.request_serve(toward)`, valid only while the comet waits to be
+  served (ADR 0006). Views (`src/game/views/`) only *read* sim state in `_process`.
   Views never mutate the simulation.
 - **Signals up, calls down.** The sim emits signals; `match.gd` connects them and forwards
   cross-cutting events to the `Events` autoload (UI, audio, haptics listen there).

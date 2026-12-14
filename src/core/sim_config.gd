@@ -68,6 +68,11 @@ extends Resource
 @export var max_speed: float = 15.0
 ## Seconds between a goal and the next serve.
 @export var respawn_delay: float = 1.0
+## Seconds from the start of the match to the first serve.
+@export var first_serve_delay: float = 0.8
+## Serve by itself once the delay is up. Off, the comet waits until a controller calls
+## `GravitySim.request_serve()` (the tutorial does this to time its lessons).
+@export var auto_serve: bool = true
 ## Comet physics steps per tick. Higher is more accurate on close passes.
 @export var substeps: int = 4
 

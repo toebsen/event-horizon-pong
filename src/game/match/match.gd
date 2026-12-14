@@ -10,6 +10,7 @@ extends Node3D
 const MENU_SCENE := "res://src/game/menu/main_menu.tscn"
 ## Loaded by path when needed: a `preload` of this scene from its own script would be cyclic.
 const MATCH_SCENE := "res://src/game/match/match.tscn"
+const DIRECTOR_SCENE := preload("res://src/game/tutorial/tutorial_director.tscn")
 # Hole colours are set on the view instances in match.tscn (views build their
 # materials in their own _ready, which runs before this one).
 # Editor Debugger > Monitors graphs these (max ms over the PerfStats window).
@@ -27,6 +28,7 @@ var perf := PerfStats.new()
 
 var _controls: Array[PlayerControl] = []
 var _ais: Array[PlannerAI] = []
+var _director: TutorialDirector
 ## Display names of hole 0 and hole 1.
 var _names: PackedStringArray
 
@@ -52,7 +54,7 @@ func _ready() -> void:
 	for hole_index in sim.holes.size():
 		if hole_index in humans:
 			_add_control(hole_index)
-		else:
+		elif setup.ai_profile != null:
 			var planner := PlannerAI.new(setup.ai_profile, hole_index)
 			planner.attach(sim)
 			_ais.append(planner)
@@ -62,6 +64,8 @@ func _ready() -> void:
 	_haptics.setup(humans)
 	_hud.setup(_names)
 	_hud.set_hint(_hint_text(humans.size() > 1))
+	if setup.mode == MatchSetup.Mode.TUTORIAL:
+		_start_tutorial()
 
 	sim.swallowed.connect(_on_swallowed)
 	sim.spat.connect(_on_spat)
@@ -100,6 +104,8 @@ func _physics_process(delta: float) -> void:
 	var t1 := Time.get_ticks_usec()
 	for planner in _ais:
 		planner.update(sim)
+	if _director != null:
+		_director.update(sim)
 	var t2 := Time.get_ticks_usec()
 	sim.step(delta)
 	var t3 := Time.get_ticks_usec()
@@ -140,7 +146,9 @@ func _on_spat(hole_index: int) -> void:
 
 func _on_goal_scored(scorer_index: int) -> void:
 	_hud.set_score(sim.score)
-	if _is_versus():
+	if setup.mode == MatchSetup.Mode.TUTORIAL:
+		pass  # goals don't matter in the tutorial: the next comet comes when a lesson asks
+	elif _is_versus():
 		_hud.toast("%s scores!" % _names[scorer_index], _toast_color(scorer_index))
 	elif scorer_index == GravitySim.PLAYER:
 		_hud.toast("GOAL!", PLAYER_TOAST)
@@ -196,3 +204,24 @@ static func _hint_text(versus: bool) -> String:
 	if versus:
 		return "Drag in your half to steer · lift your finger to SPIT\nP1: arrows + Enter   P2: WASD + Space"
 	return "Drag to steer · swallowed it? move sideways to aim, lift finger / Space to SPIT"
+
+
+func _start_tutorial() -> void:
+	_director = DIRECTOR_SCENE.instantiate() as TutorialDirector
+	add_child(_director)
+	_director.setup(setup.tutorial, sim, _hud)
+	_director.card_opened.connect(_on_card_opened)
+	_director.card_closed.connect(_on_card_closed)
+	_director.finished.connect(_quit_to_menu)
+	_hud.set_score_visible(false)
+
+
+## The pause menu must be off before the tree pauses: disabling it resumes the game.
+func _on_card_opened() -> void:
+	_pause_menu.enabled = false
+	get_tree().paused = true
+
+
+func _on_card_closed() -> void:
+	get_tree().paused = false
+	_pause_menu.enabled = true
