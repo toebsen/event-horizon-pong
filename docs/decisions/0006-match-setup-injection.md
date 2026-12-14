@@ -37,5 +37,5 @@ The alternative was a "next match" field in an autoload that the menu writes and
   `change_scene_to_file`.
 - − The scene is loaded by path inside `launch`: a `preload` of the match scene from its own
   script would be cyclic.
-- − The controller contract has one more request. `AGENTS.md` and `ARCHITECTURE.md` describe it
-  in the commit that adds it.
+- − The controller contract has one more request, documented in `AGENTS.md` and
+  `ARCHITECTURE.md`.

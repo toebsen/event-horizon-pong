@@ -11,6 +11,7 @@ var _toast_tween: Tween
 @onready var _score_label: Label = %ScoreLabel
 @onready var _mass_label: Label = %MassLabel
 @onready var _toast_label: Label = %ToastLabel
+@onready var _instruction_label: Label = %InstructionLabel
 @onready var _hint_label: Label = %HintLabel
 @onready var _game_over: Control = %GameOver
 @onready var _result_label: Label = %ResultLabel
@@ -37,6 +38,16 @@ func set_score(score: PackedInt32Array) -> void:
 func set_masses(player_mass: float, opponent_mass: float) -> void:
 	# Plain text: the default font has no ☉ glyph on every platform (e.g. web).
 	_mass_label.text = "mass %d        mass %d" % [roundi(player_mass), roundi(opponent_mass)]
+
+
+## The current tutorial instruction; empty hides it.
+func set_instruction(text: String) -> void:
+	_instruction_label.text = text
+	_instruction_label.visible = text != ""
+
+
+func set_score_visible(shown: bool) -> void:
+	_score_label.visible = shown
 
 
 func set_hint(text: String) -> void:

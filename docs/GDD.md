@@ -76,7 +76,7 @@ Control: the hole follows a target point (finger / mouse / keys) with accelerati
 ### 5.6 Comet
 
 - Speed clamp `[3, 15]` units/s (slow comets get a gentle boost so rallies never stall).
-- Serves from the centre at 6 units/s toward the player who conceded.
+- Serves from the centre at 6 units/s toward the player who conceded, 0.8 s into the match and 1 s after each goal. With `auto_serve` off (the tutorial) the comet waits until a controller asks for a serve toward a given hole.
 - Trail shows recent path; comet rides the spacetime sheet visually.
 
 ### 5.7 Opponent AI
@@ -90,6 +90,7 @@ Control: the hole follows a target point (finger / mouse / keys) with accelerati
 
 | Mode | Description | Milestone |
 |---|---|---|
+| Tutorial | 3 short lessons (steer, slingshot, spit), each ending in a physics fact card. The comet comes only when a lesson asks for it; the opponent hole stays parked and goals don't count. | M2 |
 | Quick match | vs AI, first to 7 (3, 5, 7 or 11 in the match settings) | M1 |
 | Physics lab | match setting: pick the speed of gravity `c` (10–30) | M2 |
 | Campaign ("Curriculum") | ~30 levels introducing one concept at a time | M3 |
@@ -124,7 +125,7 @@ Each level: short intro card with the real physics fact + one modifier + 3 star 
 - **Comet:** warm white core + fading trail.
 - **Camera:** fixed, tilted ~60°, auto-fits the field to any aspect ratio.
 - **Audio:** cinematic and slow, not chiptune. Sounds are designed in code and rendered offline (`just sounds`, ADR 0005). A quiet organ chord in A breathes under the match at a constant pitch. Each hole adds a soft hum whose pitch ∝ 1/M like a black-hole ringdown: at base mass the player's hum is the chord's root and the opponent's its fifth, and as a hole grows it sinks below the chord (softened exponent keeps it audible on phone speakers). Swallow plays a gravitational-wave chirp from the real inspiral law (f ∝ (t_c − t)^(−3/8), amplitude ∝ f^(2/3)) ending in a damped ringdown; a pre-swallow chirp as the comet spirals in is a later idea. Spit is a soft falling "ptoo". Goal is a sub-bass impact with a closing brass swell. Waves play a dark noise whoosh whose loudness ∝ wave amplitude (gravitational-wave strain).
-- **UI:** minimal HUD (score, masses); physics fact cards in menus. A Settings screen holds volume (Master bus), haptics and the left-handed offset.
+- **UI:** minimal HUD (score, masses); physics fact cards in menus and after each tutorial lesson (the real idea behind it: finite speed of gravity, gravitational slingshots, jets from black holes). A Settings screen holds volume (Master bus), haptics and the left-handed offset.
 
 ## 9. Monetisation (proposal, undecided)
 

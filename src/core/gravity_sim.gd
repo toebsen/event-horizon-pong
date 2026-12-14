@@ -48,7 +48,7 @@ func _init(config: SimConfig, dt: float = 1.0 / 60.0) -> void:
 	holes.append(
 		BlackHole.new(OPPONENT, ai_start, cfg.base_mass, cfg.ai_zone, cfg.ai_speed, dt, cfg.history_seconds)
 	)
-	comet.respawn_timer = 0.8
+	comet.respawn_timer = cfg.first_serve_delay
 	comet.serve_dir = -1
 
 
@@ -80,8 +80,8 @@ func step(dt: float) -> void:
 			if comet.hold_time >= cfg.max_hold_time:
 				spit(comet.held_by, velocity_aim(comet.held_by))
 		Comet.State.RESPAWNING:
-			comet.respawn_timer -= dt
-			if comet.respawn_timer <= 0.0:
+			comet.respawn_timer = maxf(0.0, comet.respawn_timer - dt)
+			if cfg.auto_serve and comet.respawn_timer <= 0.0:
 				serve()
 
 	_prune_waves()
@@ -124,6 +124,17 @@ func serve() -> void:
 	comet.state = Comet.State.FREE
 	comet.held_by = -1
 	served.emit()
+
+
+## Called by controllers when `cfg.auto_serve` is off: launches the waiting comet toward hole
+## `toward`. Returns true if it was served; false while the comet is in play, held, or still
+## inside its serve delay.
+func request_serve(toward: int) -> bool:
+	if comet.state != Comet.State.RESPAWNING or comet.respawn_timer > 0.0:
+		return false
+	comet.serve_dir = -attack_dir(toward)
+	serve()
+	return true
 
 
 func _step_comet(dt: float) -> void:

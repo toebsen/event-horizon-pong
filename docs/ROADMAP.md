@@ -73,7 +73,8 @@ Tools exist: perf overlay (F3 / three-finger tap), editor Debugger → Monitors 
 
 ## M2 — Modes & onboarding
 
-- [ ] Tutorial (3 short steps: steer → sling → spit) with physics fact cards.
+- [x] Tutorial (3 short steps: steer → sling → spit) with physics fact cards. *Thresholds and card
+      text in `config/tutorial/tutorial.tres`; the sling and spit thresholds still need a playtest.*
 - [x] Local versus (two touch regions; keyboard WASD vs arrows on desktop). *P1 bottom: arrows +
       Enter, P2 top: WASD + Space; touch halves split at mid-screen.*
 - [x] Match settings: points to win, `c` slider (fun "physics lab" toggle). *`c` offers 10–30

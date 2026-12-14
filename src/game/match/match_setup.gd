@@ -3,9 +3,10 @@ extends RefCounted
 ## What match to play. Built by the menu, owned by the match scene for its lifetime. A restart
 ## relaunches the match with the same object.
 
-enum Mode { VS_AI, VERSUS }
+enum Mode { VS_AI, VERSUS, TUTORIAL }
 
 const DEFAULT_CONFIG := preload("res://config/default_sim_config.tres")
+const TUTORIAL_DEF := preload("res://config/tutorial/tutorial.tres")
 const SOLO_ACTIONS := preload("res://config/controls/solo.tres")
 const BOTTOM_ACTIONS := preload("res://config/controls/bottom.tres")
 const TOP_ACTIONS := preload("res://config/controls/top.tres")
@@ -16,8 +17,11 @@ const TOP_HALF := Rect2(0.0, 0.0, 1.0, 0.5)
 var mode: Mode
 ## Already duplicated and overridden: safe to keep and to hand to a `GravitySim`.
 var config: SimConfig
-## The opponent's difficulty. Null when no AI plays.
+## The opponent's difficulty. Null when no AI plays: in local versus the other hole is a
+## person, in the tutorial it stays parked.
 var ai_profile: AIProfile
+## The lessons. Null unless `mode` is TUTORIAL.
+var tutorial: TutorialDef
 
 
 ## Hole indices driven by a person.
@@ -54,6 +58,18 @@ static func versus(base: SimConfig, rules: MatchRules) -> MatchSetup:
 	var setup := MatchSetup.new()
 	setup.mode = Mode.VERSUS
 	setup.config = MatchRules.mirrored(rules.apply_to(base))
+	return setup
+
+
+## The tutorial: one human, a parked opponent, and a comet that only comes when a lesson asks.
+static func for_tutorial(base: SimConfig, def: TutorialDef) -> MatchSetup:
+	var rules := MatchRules.new()
+	rules.points_to_win = def.points_to_win
+	var setup := MatchSetup.new()
+	setup.mode = Mode.TUTORIAL
+	setup.config = rules.apply_to(base)
+	setup.config.auto_serve = false
+	setup.tutorial = def
 	return setup
 
 

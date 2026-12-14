@@ -26,6 +26,8 @@ autoload: Events (signal bus) · Settings (difficulty, haptics, volume, handedne
 | `comet.gd` | Ball state machine: `FREE`, `HELD`, `RESPAWNING`. |
 | `gravity_sim.gd` | The match: retarded gravity, substepped comet integration, horizons, swallow/spit, goals, waves, signals. |
 | `sheet_math.gd` | Visual "rubber sheet" formulas shared with the shader. |
+| `tutorial/tutorial_def.gd`, `tutorial_step.gd` | `TutorialDef` / `TutorialStep` Resources: the lessons (kind, instruction, fact card, thresholds). Instance: `config/tutorial/tutorial.tres`. |
+| `tutorial/tutorial_tracker.gd` | `TutorialTracker`: reads the sim and says when the current lesson is done (steer distance, sling turn near your hole without a swallow, your spit). Holds no reference to the sim. |
 | `match_rules.gd` | `MatchRules`: the player's per-match overrides (points to win, `c`). `apply_to(base)` returns a modified copy, never the shared config. `mirrored(base)` gives the opponent the player's speed, zone and start for local versus. |
 | `match_options.gd` | `MatchOptions` Resource: choices the match settings screen offers (`config/match_options.tres`). |
 | `ai/ai_profile.gd` | `AIProfile` Resource: difficulty knobs. Instances in `config/ai/`. |
@@ -44,6 +46,7 @@ autoload: Events (signal bus) · Settings (difficulty, haptics, volume, handedne
 | `hud/hud.*` | Score, masses, toasts, game-over panel. Takes the hole names (`YOU`/`AI` or `P1`/`P2`) from the match. |
 | `debug/perf_*` | Perf overlay (`PerfOverlay`, `PerfGraph`) and `PerfStats` rolling ms windows. Match times input/AI/sim each physics tick; overlay only reads. F3 or three-finger tap toggles it (debug builds only). |
 | `pause/pause_menu.*` | Pause overlay (`pause` action, on-screen button, Android back, focus loss). Pauses the tree; runs with `process_mode = ALWAYS` and unpauses before restart/quit. |
+| `tutorial/tutorial_director.*` | In a tutorial match: shows the instruction, calls `request_serve` when a lesson needs the comet, opens a fact card per finished lesson. The match pauses the tree while a card is open. |
 | `menu/main_menu.*` | Difficulty selection; starts a match with `Match.launch`. |
 | `settings/settings_screen.*` | Volume (applies to the Master bus through `Settings.apply_audio()`), haptics toggle, left-handed offset; saved in `Settings`. |
 | `menu/match_settings.*` | Points to win and the "physics lab" `c` slider; saved in `Settings`. |
@@ -51,11 +54,11 @@ autoload: Events (signal bus) · Settings (difficulty, haptics, volume, handedne
 
 ## Simulation tick (60 Hz)
 
-1. Each `PlayerControl.apply(sim)` and `PlannerAI.update(sim)` set targets / request spits. The match runs one control per human hole and one planner per AI hole (none in local versus).
+1. Each `PlayerControl.apply(sim)` and `PlannerAI.update(sim)` set targets / request spits. In the tutorial `TutorialDirector.update(sim)` also runs and may request a serve. The match runs one control per human hole and one planner per AI hole (none in local versus).
 2. `GravitySim.step(dt)`:
    1. advance `time`; move holes (steering, evaporation, jerk waves); record history.
    2. comet: `FREE` → 4 substeps of retarded-gravity integration, walls, horizons, goals;
-      `HELD` → follow holder, auto-spit after `max_hold_time`; `RESPAWNING` → countdown, serve.
+      `HELD` → follow holder, auto-spit after `max_hold_time`; `RESPAWNING` → countdown, then serve (or wait for `request_serve` when `cfg.auto_serve` is off).
    3. prune expired waves.
 3. Signals fire synchronously during step (`swallowed`, `spat`, `goal_scored`, `wave_emitted`,
    `served`, `match_over`).
