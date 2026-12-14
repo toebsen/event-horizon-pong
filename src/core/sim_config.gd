@@ -7,70 +7,114 @@ extends Resource
 ## Vector2(x, z) — Vector2.y means world Z.
 
 @export_group("Field")
+## Side walls sit at x = ±half_width.
 @export var half_width: float = 5.6
+## Goal lines sit at z = ±goal_z.
 @export var goal_z: float = 9.6
+## Fraction of sideways speed the comet keeps after a wall bounce.
 @export var wall_restitution: float = 0.92
 
 @export_group("Gravity")
 ## Speed at which changes in gravity propagate (units/s). The signature mechanic.
+## Delay = distance / c_gravity, so higher means less lag. Also sets how fast ripples travel.
+## Keep it above the hole speeds, or the delayed-position solve loses accuracy.
 @export var c_gravity: float = 10.0
+## Strength of the pull on the comet. Does not change how deep the grid dips.
 @export var g_constant: float = 1.25
 ## Plummer softening (units²) so close passes don't explode numerically.
 @export var softening: float = 0.03
 ## Seconds of hole history kept for retarded-position lookups.
+## Longer delays than this are cut off: keep it above longest distance / c_gravity.
 @export var history_seconds: float = 3.5
+## Refinement steps when solving for the delayed position (CPU and GPU).
 @export var retarded_iterations: int = 3
 
 @export_group("Black holes")
+## Starting mass, and the floor that evaporation and spitting return to.
 @export var base_mass: float = 40.0
+## Upper limit on mass from swallowing.
 @export var max_mass: float = 110.0
 ## Schwarzschild radius per unit mass.
 @export var horizon_per_mass: float = 0.009
+## The comet is swallowed within horizon radius × this.
 @export var capture_factor: float = 1.1
+## Player hole's top speed (units/s) at base_mass. Heavier holes are slower.
 @export var player_speed: float = 8.0
+## Opponent hole's top speed at base_mass, before the AIProfile's speed_scale.
 @export var ai_speed: float = 7.0
+## Speed a hole aims for, per unit of distance to its target (up to top speed).
 @export var steer_gain: float = 8.0
+## How quickly a hole reaches that speed. Higher feels snappier, lower floatier.
 @export var steer_response: float = 9.0
 ## Fraction of excess mass lost per second ("Hawking" evaporation, gamified).
 @export var evaporation_rate: float = 0.03
-## Allowed z-range per side: Vector2(min_z, max_z).
+## Allowed z-range of the player's hole: Vector2(min_z, max_z).
 @export var player_zone: Vector2 = Vector2(3.0, 8.6)
+## Allowed z-range of the opponent's hole: Vector2(min_z, max_z).
 @export var ai_zone: Vector2 = Vector2(-8.6, -1.5)
+## Player hole's z at the start of a match.
 @export var player_start_z: float = 6.5
+## Opponent hole's z at the start of a match.
 @export var ai_start_z: float = -6.5
 
 @export_group("Comet")
+## Comet speed at the serve (units/s).
 @export var serve_speed: float = 6.0
+## Width of the random serve angle (radians), centred on straight ahead.
 @export var serve_spread: float = 0.9
+## A comet slower than this is gently sped up.
 @export var min_speed: float = 3.0
+## Hard cap on comet speed.
 @export var max_speed: float = 15.0
+## Seconds between a goal and the next serve.
 @export var respawn_delay: float = 1.0
+## Comet physics steps per tick. Higher is more accurate on close passes.
 @export var substeps: int = 4
 
 @export_group("Swallow & spit")
+## Mass a hole gains when it swallows the comet.
 @export var swallow_mass_gain: float = 10.0
+## Mass a hole loses when it spits (never below base_mass).
 @export var spit_mass_loss: float = 6.0
+## Comet speed when spat (units/s).
 @export var spit_speed: float = 13.0
+## Distance from the hole at which the spat comet appears, at base_mass.
 @export var spit_base_distance: float = 1.2
+## Extra launch distance per unit of mass above base_mass.
 @export var spit_distance_per_mass: float = 0.022
+## Widest spit angle to either side of straight ahead (radians).
 @export var spit_max_angle: float = 0.75
+## Spit angle (radians) per unit/s of the hole's sideways speed.
 @export var spit_aim_per_velocity: float = 0.1
+## Seconds after spitting during which that hole cannot swallow the comet.
 @export var spit_immunity: float = 0.4
+## The comet is spat automatically after this many seconds.
 @export var max_hold_time: float = 2.5
+## Seconds the comet must be held before a spit is accepted.
 @export var min_hold_time: float = 0.15
 
 @export_group("Waves")
+## Ripple height on a swallow. Ripples are visual and do not pull the comet.
 @export var wave_amp_swallow: float = 0.9
+## Ripple height on a spit.
 @export var wave_amp_spit: float = 0.55
+## Ripple height on a goal.
 @export var wave_amp_goal: float = 0.6
+## Ripple height when a hole changes velocity sharply.
 @export var wave_amp_jerk: float = 0.12
+## Acceleration (units/s²) above which a hole emits a jerk ripple.
 @export var jerk_threshold: float = 60.0
+## Minimum seconds between jerk ripples from one hole.
 @export var jerk_cooldown: float = 0.3
+## Seconds until a ripple has faded out.
 @export var wave_lifetime: float = 2.6
+## Ripples kept at once. The grid shader draws at most 8 (MAX_WAVES).
 @export var max_waves: int = 8
 
 @export_group("Match")
+## Score that ends the match.
 @export var points_to_win: int = 7
+## Seed for serves. 0 picks a random one.
 @export var rng_seed: int = 0
 
 
