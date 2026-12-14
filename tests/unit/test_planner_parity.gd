@@ -1,7 +1,8 @@
 extends TestCase
 ## The planner inlines the sim's gravity (retarded solve, softening, wells) on locals for speed.
 ## This pins the copy to the original: at every point the planner's model visits, the
-## acceleration it applied equals `GravitySim.acceleration_at`.
+## acceleration it applied equals `GravitySim.acceleration_at`, and the speed cap it applied equals
+## the sim's (`SimConfig.speed_cap` of `GravitySim.depth_at`, an energy cap without horizons).
 ##
 ## The planner's own hole is held still (speed 0), so its model and the sim agree on where it is.
 ## The other hole moved through the history, so a finite `c` makes its delayed position differ from
@@ -43,7 +44,8 @@ func _sim(instant: bool, horizons: bool) -> GravitySim:
 	return sim
 
 
-## Largest difference between the planner's acceleration and the sim's over the planned path.
+## Largest difference between the planner's acceleration or speed cap and the sim's over the
+## planned path.
 func _worst_gap(sim: GravitySim) -> float:
 	var ai := PlannerAI.new(HARD, GravitySim.OPPONENT, 1)
 	ai.probe = true
@@ -51,8 +53,10 @@ func _worst_gap(sim: GravitySim) -> float:
 	assert_gt(ai.probe_positions.size(), 10.0, "the planned path has steps to compare")
 	var worst := 0.0
 	for i in ai.probe_positions.size():
-		var gap := (ai.probe_accelerations[i] - sim.acceleration_at(ai.probe_positions[i])).length()
-		worst = maxf(worst, gap)
+		var p := ai.probe_positions[i]
+		var gap := (ai.probe_accelerations[i] - sim.acceleration_at(p)).length()
+		var cap_gap := absf(ai.probe_caps[i] - sim.cfg.speed_cap(sim.depth_at(p)))
+		worst = maxf(worst, maxf(gap, cap_gap))
 	return worst
 
 

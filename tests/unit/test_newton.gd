@@ -201,10 +201,10 @@ func test_a_newton_level_can_return_a_full_speed_comet() -> void:
 		sim.comet.state = Comet.State.FREE
 		sim.comet.position = hole.position + Vector2(0.05 + 0.05 * i, -4.0)
 		sim.comet.velocity = Vector2(0.0, cfg.max_speed)
-		# The last velocity before a goal resets the comet for the next serve.
-		var last := sim.comet.velocity
 		while sim.comet.is_free() and sim.comet.position.distance_to(hole.position) < 4.5 and sim.time < 3.0:
-			last = sim.comet.velocity
 			sim.step(DT)
-		best = maxf(best, rad_to_deg(absf(Vector2(0.0, 1.0).angle_to(last))))
-	assert_gt(best, 90.0, "sharpest turn of a full-speed comet past a still hole")
+		# Only a comet that flew clear and heads back up the field counts as returned.
+		var v := sim.comet.velocity
+		if sim.comet.is_free() and sim.comet.position.distance_to(hole.position) >= 4.5 and v.y < 0.0:
+			best = maxf(best, rad_to_deg(absf(Vector2(0.0, 1.0).angle_to(v))))
+	assert_gt(best, 90.0, "sharpest turn of a full-speed comet that left a still hole (got %.0f°)" % best)

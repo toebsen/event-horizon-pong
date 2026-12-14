@@ -393,7 +393,9 @@ The owner decides which of these become accepted. Listed by the step they belong
   trapped the comet in the owner's playtest (the speed cap drains its energy on every deep pass);
   a wide body (0.5) freed it but made fast comets impossible to bend back (second playtest). The
   owner chose honest flybys, tuned easier: chapters 1–2 set `g_constant` 3 and `max_speed` 10,
-  and their wells weigh 15 instead of 30. The sketch
+  and their wells weigh 15 instead of 30. The energy cap is tied to `horizons` rather than a
+  separate switch, so the trapping combination can't be configured, and holes without a horizon
+  are drawn at their usual size again (the 0.25 body would be a speck). The sketch
   said "Newtonian point mass". With no horizon the capture radius is 0, so the near-miss haptic
   tick never fires in Newton and Speed-limit levels.
 - Step 3 is split in two, with progress in between, so the campaign screen gets real stars and
