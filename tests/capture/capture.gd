@@ -2,9 +2,12 @@ extends SceneTree
 ## Renders a scene for N frames and saves a PNG — lets agents/CI look at the game.
 ##   just screenshot [scene] [out] [frames]
 ## Arguments (after `--`): --scene=res://... --out=path.png --frames=180
+## Match scenes also take --set=name=value (repeatable) to override SimConfig fields, e.g.
+## --set=instant_gravity=true --set=horizons=false. Run it with `just godot` to pass them.
 
 var _frames_left: int = 180
 var _out: String = "build/screenshot.png"
+var _overrides: Dictionary = {}
 
 
 func _initialize() -> void:
@@ -16,12 +19,24 @@ func _initialize() -> void:
 			_out = arg.trim_prefix("--out=")
 		elif arg.begins_with("--frames="):
 			_frames_left = int(arg.trim_prefix("--frames="))
+		elif arg.begins_with("--set="):
+			var pair := arg.trim_prefix("--set=").split("=", true, 1)
+			_overrides[pair[0]] = str_to_var(pair[1])
 	var packed := load(scene_path) as PackedScene
 	if packed == null:
 		printerr("Cannot load scene: ", scene_path)
 		quit(1)
 		return
-	root.add_child(packed.instantiate())
+	var instance := packed.instantiate()
+	if not _overrides.is_empty():
+		# Loaded at run time: MatchSetup needs the autoloads, which a `-s` script cannot compile against.
+		var setup_script: GDScript = load("res://src/game/match/match_setup.gd")
+		var base := load("res://config/default_sim_config.tres") as SimConfig
+		var setup: Variant = setup_script.call(
+			"vs_ai", base.with_overrides(_overrides), MatchRules.new(), AIProfile.new()
+		)
+		instance.set("setup", setup)
+	root.add_child(instance)
 
 
 func _process(_delta: float) -> bool:

@@ -18,7 +18,8 @@ uniform int history_head = 0;
 uniform int history_count = 1;
 uniform int history_capacity = 1;
 uniform float fixed_dt = 0.0166667;
-uniform float c_gravity = 10.0;
+uniform float c_gravity = 10.0; // ripple speed only
+uniform float inv_c = 0.1; // delay per unit distance: 1 / c, or 0 for instant gravity
 uniform int retarded_iterations = 3;
 uniform float now = 0.0;
 uniform float wave_lifetime = 2.6;
@@ -47,7 +48,7 @@ vec3 history_at(int row, float age) {
 vec3 retarded_state(int row, vec2 p) {
 	vec3 s = history_at(row, 0.0);
 	for (int k = 0; k < retarded_iterations; k++) {
-		s = history_at(row, distance(p, s.xy) / c_gravity);
+		s = history_at(row, distance(p, s.xy) * inv_c);
 	}
 	return s;
 }

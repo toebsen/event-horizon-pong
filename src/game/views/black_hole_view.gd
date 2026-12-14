@@ -11,6 +11,7 @@ const AIM_LENGTH := 2.6
 @export var color: Color = Color("ff8a3d")
 @export var show_aim: bool = false
 
+var _instant_gravity: bool = false
 var _aim_mesh := ImmediateMesh.new()
 var _aim_material: StandardMaterial3D
 
@@ -41,6 +42,17 @@ func _ready() -> void:
 	_aim.top_level = true
 
 
+## Reads the rules once. Without horizons the hole is a glowing Newtonian mass: no photon ring,
+## no disk, and a core in the hole's own colour so it stays visible on the dark field. With
+## instant gravity there is no delayed position, so no ghost ring.
+func setup(cfg: SimConfig) -> void:
+	_instant_gravity = cfg.instant_gravity
+	if not cfg.horizons:
+		_photon.visible = false
+		_disk.visible = false
+		_core.material_override = ViewMaterials.unshaded(color)
+
+
 func update_from(sim: GravitySim, hole_index: int, delta: float) -> void:
 	var hole: BlackHole = sim.holes[hole_index]
 	var comet: Comet = sim.comet
@@ -51,7 +63,7 @@ func update_from(sim: GravitySim, hole_index: int, delta: float) -> void:
 	_disk.rotate_object_local(Vector3.UP, (DISK_SPIN_HOLDING if holding else DISK_SPIN) * delta)
 
 	_ghost.visible = false
-	if comet.is_free():
+	if comet.is_free() and not _instant_gravity:
 		var s: Vector3 = sim.retarded_state(hole, comet.position)
 		if Vector2(s.x, s.y).distance_to(hole.position) > 0.15:
 			_ghost.visible = true

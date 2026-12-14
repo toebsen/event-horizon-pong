@@ -15,6 +15,9 @@ extends Resource
 @export var wall_restitution: float = 0.92
 
 @export_group("Gravity")
+## Newton: gravity acts instantly (c → ∞), so there is no delay and no gravitational waves.
+## Off, gravity travels at `c_gravity`. Read the delay through `inverse_c()`, not `c_gravity`.
+@export var instant_gravity: bool = false
 ## Speed at which changes in gravity propagate (units/s). The signature mechanic.
 ## Delay = distance / c_gravity, so higher means less lag. Also sets how fast ripples travel.
 ## Keep it above the hole speeds, or the delayed-position solve loses accuracy.
@@ -30,6 +33,9 @@ extends Resource
 @export var retarded_iterations: int = 3
 
 @export_group("Black holes")
+## Off, there is no event horizon: the comet is never captured and each hole is a Newtonian point
+## mass. Read the capture distance through `capture_radius()`.
+@export var horizons: bool = true
 ## Starting mass, and the floor that evaporation and spitting return to.
 @export var base_mass: float = 40.0
 ## Upper limit on mass from swallowing.
@@ -126,6 +132,16 @@ extends Resource
 
 func horizon_radius(mass: float) -> float:
 	return horizon_per_mass * mass
+
+
+## Seconds of delay per unit of distance: 1 / c, or 0 when gravity is instant.
+func inverse_c() -> float:
+	return 0.0 if instant_gravity else 1.0 / c_gravity
+
+
+## The comet is captured inside this distance from a hole of `mass`. 0 when horizons are off.
+func capture_radius(mass: float) -> float:
+	return horizon_radius(mass) * capture_factor if horizons else 0.0
 
 
 ## A copy with `overrides` (property name → value) applied. Never modifies this resource, which

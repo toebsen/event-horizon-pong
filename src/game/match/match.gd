@@ -60,6 +60,8 @@ func _ready() -> void:
 			_ais.append(planner)
 
 	_grid.setup(sim)
+	_player_view.setup(sim.cfg)
+	_opponent_view.setup(sim.cfg)
 	_arena.setup(sim.cfg, PLAYER_COLOR, OPPONENT_COLOR)
 	_haptics.setup(humans)
 	_hud.setup(_names)

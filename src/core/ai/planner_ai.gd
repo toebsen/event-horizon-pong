@@ -185,7 +185,7 @@ func _evaluate(sim: GravitySim, candidate: Vector2) -> float:
 	var speed_limit: float = _o_speed_limit
 	var steer_gain: float = cfg.steer_gain
 	var steer_k: float = minf(1.0, sdt * cfg.steer_response)
-	var c: float = cfg.c_gravity
+	var inv_c: float = cfg.inverse_c()
 	var g: float = cfg.g_constant
 	var soft: float = cfg.softening
 	var iterations: int = cfg.retarded_iterations
@@ -193,7 +193,7 @@ func _evaluate(sim: GravitySim, candidate: Vector2) -> float:
 	var half_width: float = cfg.half_width
 	var restitution: float = cfg.wall_restitution
 	var goal_z: float = cfg.goal_z
-	var capture: float = cfg.horizon_radius(_o_mass) * SELF_CAPTURE_MARGIN
+	var capture: float = cfg.capture_radius(_o_mass) * SELF_CAPTURE_MARGIN
 	var capture2: float = capture * capture
 	var mass: float = _o_mass
 	# History ages are measured from now; the snapshot is `age_offset` seconds old.
@@ -239,7 +239,7 @@ func _evaluate(sim: GravitySim, candidate: Vector2) -> float:
 		# Own pull: past from real history, future from the simulated trail.
 		var src: Vector3 = _trail[n - 1]
 		for _k in iterations:
-			var tr: float = t - p.distance_to(Vector2(src.x, src.y)) / c
+			var tr: float = t - p.distance_to(Vector2(src.x, src.y)) * inv_c
 			if tr <= t0:
 				var hf: float = clampf((t0 - tr + age_offset) / my_dt, 0.0, my_last)
 				var h0: int = int(hf)
@@ -263,7 +263,7 @@ func _evaluate(sim: GravitySim, candidate: Vector2) -> float:
 		# Opponent: assumed to stay put; we only know its past (as of the snapshot).
 		var os: Vector3 = op_now
 		for _k in iterations:
-			var age: float = p.distance_to(Vector2(os.x, os.y)) / c
+			var age: float = p.distance_to(Vector2(os.x, os.y)) * inv_c
 			var of: float = clampf((age + age_offset) / op_dt, 0.0, op_last)
 			var o0: int = int(of)
 			var o1: int = mini(o0 + 1, op_last_i)
