@@ -20,39 +20,41 @@ autoload: Events (signal bus) · Settings (difficulty, haptics, volume, handedne
 
 | File | Responsibility |
 |---|---|
-| `sim_config.gd` | `SimConfig` Resource: every tunable number. Default: `config/default_sim_config.tres`. |
+| `sim_config.gd` | `SimConfig` Resource: every tunable number. Default: `config/default_sim_config.tres`. Helpers own the rules that flags change: `inverse_c()`, `capture_radius(mass)`, `hole_softening()` (`body_radius²` without horizons), `well_data()`. `with_overrides` applies sparse overrides to a copy; `override_errors` says what is wrong with a set of them (unknown key, wrong type, `wells`). |
 | `hole_history.gd` | Fixed-step ring buffer of (x, z, mass). O(1) lookup of "state `age` seconds ago". |
 | `black_hole.gd` | Paddle state + steering (`steer()` is static and shared with the AI's look-ahead). |
 | `comet.gd` | Ball state machine: `FREE`, `HELD`, `RESPAWNING`. |
 | `gravity_sim.gd` | The match: retarded gravity, substepped comet integration, horizons, swallow/spit, goals, waves, signals. |
-| `sheet_math.gd` | Visual "rubber sheet" formulas shared with the shader: the dent of a mass (holes and wells), the ripple height and `wave_slope`, its gradient by central difference (read by the comet when `SimConfig.wave_kick` > 0, so it follows `wave_height` automatically). The CPU copy (`SheetMath` + `GravitySim.sheet_height`) and `spacetime_grid.gdshader` change together, wells included. |
-| `gravity_well.gd` | `GravityWell` Resource: a fixed mass (position, mass, radius). Set per level in `LevelDef.wells`; `MatchSetup.for_level` copies them into `SimConfig.wells`, read-only at runtime. Static field, so `GravitySim.acceleration_at` adds their pull with no retarded solve, and `PlannerAI` inlines the same pull on packed arrays. At most `SpacetimeGrid.MAX_WELLS` (4) per level, checked by `tests/unit/test_campaign.gd` together with the field, hole-zone and serve-point rules. |
+| `sheet_math.gd` | "Rubber sheet" formulas shared with the shader: the dent of a mass (holes and wells), the ripple height and `wave_slope`, its gradient by central difference. Mostly visual, but the comet reads `wave_slope` when `SimConfig.wave_kick` > 0 (default 0), so it follows `wave_height` automatically. The CPU copy (`SheetMath` + `GravitySim.sheet_height`) and `spacetime_grid.gdshader` change together, wells included. |
+| `gravity_well.gd` | `GravityWell` Resource: a fixed mass (position, mass, radius). Set per level in `LevelDef.wells`; `MatchSetup.for_level` copies them into `SimConfig.wells`, read-only at runtime. Static field, so `GravitySim.acceleration_at` adds their pull with no retarded solve, and `PlannerAI` inlines the same pull on `SimConfig.well_data()` (x, z, mass, radius²), which the grid upload shares. At most `SpacetimeGrid.MAX_WELLS` (4) per level, checked by `tests/unit/test_campaign.gd` together with the field, hole-zone and serve-point rules. |
 | `tutorial/tutorial_def.gd`, `tutorial_step.gd` | `TutorialDef` / `TutorialStep` Resources: the lessons (kind, instruction, fact card, thresholds). Instance: `config/tutorial/tutorial.tres`. |
 | `tutorial/tutorial_tracker.gd` | `TutorialTracker`: reads the sim and says when the current lesson is done (steer distance, sling turn near your hole without a swallow, your spit). Holds no reference to the sim. |
 | `match_rules.gd` | `MatchRules`: the player's per-match overrides (points to win, `c`). `apply_to(base)` returns a modified copy, never the shared config. `mirrored(base)` gives the opponent the player's speed, zone and start for local versus. |
 | `campaign/campaign_def.gd`, `chapter_def.gd`, `level_def.gd`, `star_goal.gd` | The campaign as Resources (`config/campaign/campaign.tres`, one `.tres` per chapter holding its levels). A chapter's `overrides` (its physics concept) and then a level's (its one modifier) are sparse `SimConfig` changes applied by `SimConfig.with_overrides`, so levels follow the tuned defaults. `LevelDef.id` is the stable save key. `GravitySim.captures` counts swallows per hole; `StarGoal.is_met` and `LevelDef.stars_earned(sim)` (bit i = goal i met) read the finished sim. `tests/unit/test_campaign.gd` checks every override key and type, the goals and the physics limits of all 12 levels. Design: `docs/design/m3-sketch.md`. |
 | `match_options.gd` | `MatchOptions` Resource: choices the match settings screen offers (`config/match_options.tres`). |
 | `ai/ai_profile.gd` | `AIProfile` Resource: difficulty knobs. Instances in `config/ai/`. |
-| `ai/planner_ai.gd` | Model-predictive opponent (simulates candidate moves with the same physics). |
+| `ai/planner_ai.gd` | Model-predictive opponent (simulates candidate moves with the same physics, inlined for speed). Its `probe` flag records the acceleration its model applies along a plan; `tests/unit/test_planner_parity.gd` checks that against `GravitySim.acceleration_at` for every instant/horizons combination, with wells. |
 
 ### `src/game/` — presentation & input
 
 | Path | Responsibility |
 |---|---|
-| `match/match.gd/.tscn` | Composition root for a match; fixed-step loop; signal wiring. `Match.launch(tree, setup)` starts one; restart relaunches with the same setup. |
-| `campaign/campaign_progress.gd` · `autoload/progress.gd` | `CampaignProgress`: best stars per `LevelDef.id` (OR of every attempt's `stars_earned` mask); `is_unlocked` derives from it (first level open, then the previous level needs any star), so no unlock state is stored. `Progress` autoload (ADR 0007) holds one model and persists it to `user://progress.cfg` (section `stars`, id → mask); a hand-edited bad value is dropped, unknown ids are kept. Separate from `Settings`. `tests/unit/test_progress.gd`. |
-| `match/match_setup.gd` | `MatchSetup`: which match to play (`VS_AI`, `VERSUS`, `TUTORIAL` or `CAMPAIGN`; `for_level` ignores the player's match settings: config copy, AI profile, which holes are human, their keys and touch halves). Built by the menu, owned by the match (ADR 0006). `from_settings()` is the fallback for `match.tscn` opened directly. |
+| `match/match.gd/.tscn` | Composition root for a match; fixed-step loop; signal wiring. `Match.launch(tree, setup)` starts one; restart relaunches with the same setup. For the tutorial and campaign modes it adds the matching `MatchDirector` (one place picks it by mode) and wires the same signals for both. |
+| `campaign/campaign_progress.gd` · `autoload/progress.gd` | `CampaignProgress`: best stars per `LevelDef.id` (OR of every attempt's `stars_earned` mask); `is_unlocked` derives from it (first level open, then the previous level needs any star), so no unlock state is stored. `Progress` autoload (ADR 0007) holds one model and persists it to `user://progress.cfg` (section `stars`, id → mask); a hand-edited bad value is dropped, unknown ids are kept. A file that exists but cannot be read is never overwritten (`save_progress` returns false). `Progress.path` is the one way to redirect it (tests, `tests/capture/capture.gd`). Separate from `Settings`. `tests/unit/test_progress.gd`. |
+| `match/match_setup.gd` | `MatchSetup`: which match to play (`VS_AI`, `VERSUS`, `TUTORIAL` or `CAMPAIGN`): config copy, AI profile, which holes are human, their keys and touch halves, and `exit_scene()`, where Menu goes (level select for a campaign level, else the main menu). `campaign_level(level)` builds a level's setup from the default config and the real campaign; `for_level` ignores the player's match settings. Built by the menu, owned by the match (ADR 0006). `from_settings()` is the fallback for `match.tscn` opened directly. |
 | `match/player_control.gd`, `match/control_actions.gd` | Input → target point / spit request for one hole. Mouse is emulated as touch. One instance per human, configured (`hole_index`, `ControlActions` from `config/controls/`, `touch_region`), not subclassed. A finger steers and spits only for the control whose region its touch-down hit. The target is offset from the finger (ahead of it, and to the side away from the thumb; mirrored when left-handed; the top player is the bottom one turned around). |
-| `views/spacetime_grid.*` | Line mesh displaced in a vertex shader using both holes' history textures. The wells are uploaded once in `setup` (`wells[4]`, `well_count`). |
+| `views/spacetime_grid.*` | Line mesh displaced in a vertex shader using both holes' history textures. The wells are uploaded once in `setup` from `SimConfig.well_data()` (`wells[4]`, `well_count`; the shader ignores the radius). |
 | `views/black_hole_view.*`, `views/comet_view.*`, `views/well_view.gd` | Visuals; read-only access to sim. `WellView` draws a pale glowing body per well, built once from `cfg.wells`, resting on the sheet. |
 | `views/field_camera.gd` | Aspect-aware framing + screen→field projection. |
-| `hud/hud.*` | Score, masses, toasts, game-over panel. Takes the hole names (`YOU`/`AI` or `P1`/`P2`) from the match. |
+| `hud/hud.*` | Score, masses, toasts, game-over panel. Takes the hole names (`YOU`/`AI` or `P1`/`P2`) from the match. `show_campaign_result(level, mask, has_next, restart_text)` lists the goals, one `StarRow` star each. |
 | `debug/perf_*` | Perf overlay (`PerfOverlay`, `PerfGraph`) and `PerfStats` rolling ms windows. Match times input/AI/sim each physics tick; overlay only reads. F3 or three-finger tap toggles it (debug builds only). |
 | `pause/pause_menu.*` | Pause overlay (`pause` action, on-screen button, Android back, focus loss). Pauses the tree; runs with `process_mode = ALWAYS` and unpauses before restart/quit. |
-| `tutorial/tutorial_director.*` | In a tutorial match: shows the instruction, calls `request_serve` when a lesson needs the comet, opens a fact card per finished lesson. The match pauses the tree while a card is open. |
-| `ui/fact_card.*` | `FactCard`: full-screen card with title, body, optional `FactDiagram` and a button; `open(title, body, diagram, button_text)` (`NO_DIAGRAM` hides the diagram), `closed` signal. Runs while the tree is paused. Used by the tutorial director and by the match for campaign intros. |
-| `menu/campaign_screen.*` | `CampaignScreen`: level select built at runtime from `MatchSetup.CAMPAIGN` and `Progress.model` (chapter titles, one button per level with its stars, locked ones disabled, scrolls, safe area). A level starts `Match.launch(for_level(...))`; Back / ui_cancel / Android back go to the main menu root. |
-| Campaign flow in `match/match.gd` | With `Mode.CAMPAIGN`: opens chapter and level intro cards (`FactCard`, same pause path as the tutorial; skipped once `setup.intro_seen`), and on `match_over` records `level.stars_earned(sim)` in `Progress`, saves, and has the HUD show the goals and Next (if the following level is unlocked). Menu and the pause menu's Quit go to the campaign screen. |
+| `match/match_director.gd` | `MatchDirector`: base of what runs a special mode inside the match. Owns the `FactCard` child and the `card_opened` / `card_closed` / `finished` signals; `setup`, `update(sim)` per tick and `match_over(sim)` are overridden. The match pauses the tree while a card is open. |
+| `tutorial/tutorial_director.*` | `TutorialDirector`: in a tutorial match shows the instruction, calls `request_serve` when a lesson needs the comet, opens a fact card per finished lesson and hides the score. |
+| `ui/fact_card.*` | `FactCard`: full-screen card with title, body, optional `FactDiagram` and a button; `open(title, body, button_text)` or `open_with_diagram(title, body, kind, button_text)`, `closed` signal. Runs while the tree is paused. Used by both directors. |
+| `ui/star_row.gd` | `StarRow`: a Control that draws filled and outlined five-point stars (the default font has no ★/☆ on every platform). The one place that turns a goal bitmask into stars; used by level select and the result panel. |
+| `menu/campaign_screen.*` | `CampaignScreen`: level select built at runtime from `MatchSetup.CAMPAIGN` and `Progress.model` (chapter titles, one button per level with a `StarRow`, locked ones disabled, scrolls, safe area). A level starts `Match.launch(MatchSetup.campaign_level(level))`; Back / ui_cancel / Android back go to the main menu root. Screens that handle Android back turn `quit_on_go_back` off while open (the main menu only on its sub pages). |
+| `campaign/campaign_director.*` | `CampaignDirector`: with `Mode.CAMPAIGN` plays the chapter intro (before its first level) and the level intro as `FactCard`s (`await card.closed`; skipped once `setup.intro_seen`), and on `match_over` records `level.stars_earned(sim)` in `Progress`, saves, has the HUD show the goals (Restart reads "Retry") and Next (if the following level is unlocked), and starts the next level. Menu and the pause menu's Quit go where `MatchSetup.exit_scene()` says. |
 | `menu/main_menu.*` | `MainMenu`: three pages (root, Play, vs AI; `Page` enum, `PARENT` table for Back), one visible at a time. Starts matches with `Match.launch`; `MainMenu.open(tree, page)` reopens it on a page (match settings returns to Play). On the first launch (`Settings.take_first_run()`) it starts the tutorial. |
 | `settings/settings_screen.*` | Volume (applies to the Master bus through `Settings.apply_audio()`), haptics toggle, left-handed offset; saved in `Settings`. |
 | `menu/match_settings.*` | Points to win and the "physics lab" `c` slider; saved in `Settings`. |
@@ -60,7 +62,7 @@ autoload: Events (signal bus) · Settings (difficulty, haptics, volume, handedne
 
 ## Simulation tick (60 Hz)
 
-1. Each `PlayerControl.apply(sim)` and `PlannerAI.update(sim)` set targets / request spits. In the tutorial `TutorialDirector.update(sim)` also runs and may request a serve. The match runs one control per human hole and one planner per AI hole (none in local versus).
+1. Each `PlayerControl.apply(sim)` and `PlannerAI.update(sim)` set targets / request spits. In the tutorial `TutorialDirector.update(sim)` (a `MatchDirector`) also runs and may request a serve. The match runs one control per human hole and one planner per AI hole (none in local versus).
 2. `GravitySim.step(dt)`:
    1. advance `time`; move holes (steering, evaporation, jerk waves); record history.
    2. comet: `FREE` → 4 substeps of retarded-gravity integration (plus the ripple slope times `wave_kick`, only when that is above 0; default 0, no level sets it; `PlannerAI` ignores ripples), walls, horizons, goals;
@@ -77,9 +79,13 @@ computation plus a lerp. The GPU does the same per grid vertex: `SpacetimeGrid` 
 ring buffers into a 2-row `RGBAF` texture each frame (`head`, `count`, `capacity` as uniforms).
 
 Newtonian levels set `SimConfig.instant_gravity` and `SimConfig.horizons` (ADR 0008). Rules read
-the flags only through `SimConfig.inverse_c()` (the delay per unit distance, 0 when instant; the
-shader's `inv_c` uniform) and `SimConfig.capture_radius(mass)` (0 without horizons). The sim, the
-planner's inlined copy, the grid shader, `NearPassDetector` and `BlackHoleView` all use them.
+the flags only through helpers: `SimConfig.inverse_c()` (the delay per unit distance, 0 when
+instant; the shader's `inv_c` uniform), `SimConfig.capture_radius(mass)` (0 without horizons) and
+`SimConfig.hole_softening()` (`body_radius²` without horizons, else `softening`). The sim, the
+planner's inlined copy, the grid shader and `NearPassDetector` use them. Presentation and wave
+emission read the flags directly: `GravitySim._emit_wave` emits nothing when gravity is instant,
+`BlackHoleView` draws a plain body of `body_radius` without horizons and no ghost ring when gravity
+is instant, and `match.gd` picks the hint text by `horizons`.
 
 ## Determinism
 
