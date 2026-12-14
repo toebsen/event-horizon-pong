@@ -73,3 +73,35 @@ func test_out_of_range_volume_is_clamped() -> void:
 	assert_almost(settings.get("master_volume"), 1.0)
 	settings.free()
 	DirAccess.remove_absolute(TEST_CFG)
+
+
+func test_first_run_is_true_once_and_survives_a_reload() -> void:
+	var settings := SETTINGS_SCRIPT.new() as Node
+	settings.set("tutorial_seen", false)
+	assert_false(settings.get("tutorial_seen"), "a fresh player has not seen it")
+	settings.call("save_settings", TEST_CFG)
+	var first: bool = settings.call("take_first_run", TEST_CFG)
+	assert_true(first, "first ask is the first run")
+	assert_false(settings.call("take_first_run", TEST_CFG), "never again")
+	settings.free()
+	DirAccess.remove_absolute(TEST_CFG)
+
+
+func test_tutorial_seen_round_trips_and_old_files_default_to_unseen() -> void:
+	var settings := SETTINGS_SCRIPT.new() as Node
+	settings.set("tutorial_seen", true)
+	settings.call("save_settings", TEST_CFG)
+	var loaded := SETTINGS_SCRIPT.new() as Node
+	loaded.call("load_settings", TEST_CFG)
+	assert_true(loaded.get("tutorial_seen"), "seen flag persisted")
+	assert_false(loaded.call("take_first_run", TEST_CFG), "a reloaded player is not a first-timer")
+	var old := ConfigFile.new()
+	old.set_value("game", "difficulty", "easy")
+	old.save(TEST_CFG)
+	var legacy := SETTINGS_SCRIPT.new() as Node
+	legacy.call("load_settings", TEST_CFG)
+	assert_false(legacy.get("tutorial_seen"), "old file has no flag")
+	settings.free()
+	loaded.free()
+	legacy.free()
+	DirAccess.remove_absolute(TEST_CFG)

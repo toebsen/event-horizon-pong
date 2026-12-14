@@ -47,7 +47,7 @@ autoload: Events (signal bus) · Settings (difficulty, haptics, volume, handedne
 | `debug/perf_*` | Perf overlay (`PerfOverlay`, `PerfGraph`) and `PerfStats` rolling ms windows. Match times input/AI/sim each physics tick; overlay only reads. F3 or three-finger tap toggles it (debug builds only). |
 | `pause/pause_menu.*` | Pause overlay (`pause` action, on-screen button, Android back, focus loss). Pauses the tree; runs with `process_mode = ALWAYS` and unpauses before restart/quit. |
 | `tutorial/tutorial_director.*` | In a tutorial match: shows the instruction, calls `request_serve` when a lesson needs the comet, opens a fact card per finished lesson. The match pauses the tree while a card is open. |
-| `menu/main_menu.*` | Difficulty selection; starts a match with `Match.launch`. |
+| `menu/main_menu.*` | `MainMenu`: three pages (root, Play, vs AI; `Page` enum, `PARENT` table for Back), one visible at a time. Starts matches with `Match.launch`; `MainMenu.open(tree, page)` reopens it on a page (match settings returns to Play). On the first launch (`Settings.take_first_run()`) it starts the tutorial. |
 | `settings/settings_screen.*` | Volume (applies to the Master bus through `Settings.apply_audio()`), haptics toggle, left-handed offset; saved in `Settings`. |
 | `menu/match_settings.*` | Points to win and the "physics lab" `c` slider; saved in `Settings`. |
 | `input_actions.gd` | Registers default key bindings at startup. |
