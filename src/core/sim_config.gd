@@ -36,7 +36,7 @@ extends Resource
 @export var max_mass: float = 110.0
 ## Schwarzschild radius per unit mass.
 @export var horizon_per_mass: float = 0.009
-## The comet is swallowed within horizon radius × this.
+## The comet is captured into the disk within horizon radius × this.
 @export var capture_factor: float = 1.1
 ## Player hole's top speed (units/s) at base_mass. Heavier holes are slower.
 @export var player_speed: float = 8.0
@@ -46,7 +46,8 @@ extends Resource
 @export var steer_gain: float = 8.0
 ## How quickly a hole reaches that speed. Higher feels snappier, lower floatier.
 @export var steer_response: float = 9.0
-## Fraction of excess mass lost per second ("Hawking" evaporation, gamified).
+## Fraction of excess mass lost per second: leftover gas from captured comets blowing out of the
+## disk (disk winds and radiation).
 @export var evaporation_rate: float = 0.03
 ## Allowed z-range of the player's hole: Vector2(min_z, max_z).
 @export var player_zone: Vector2 = Vector2(3.0, 8.6)

@@ -78,7 +78,7 @@ unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.6, 0.64, 0.75, 1)
 theme_override_font_sizes/font_size = 20
-text = "Drag to steer · swallowed it? move sideways to aim, lift finger / Space to SPIT"
+text = "Drag to steer · captured it? move sideways to aim, lift finger / Space to SPIT"
 horizontal_alignment = 1
 autowrap_mode = 3
 

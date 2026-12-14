@@ -126,11 +126,11 @@ func _process(delta: float) -> void:
 
 func _on_swallowed(hole_index: int) -> void:
 	if _is_versus():
-		_hud.toast("%s swallowed it! aim & SPIT" % _names[hole_index], _toast_color(hole_index))
+		_hud.toast("%s captured it! aim & SPIT" % _names[hole_index], _toast_color(hole_index))
 	elif hole_index == GravitySim.PLAYER:
-		_hud.toast("SWALLOWED! aim & SPIT", PLAYER_TOAST)
+		_hud.toast("CAPTURED! aim & SPIT", PLAYER_TOAST)
 	else:
-		_hud.toast("AI swallowed it…", OPPONENT_TOAST)
+		_hud.toast("AI captured it…", OPPONENT_TOAST)
 	Events.comet_swallowed.emit(hole_index)
 
 
@@ -203,7 +203,7 @@ static func _toast_color(hole_index: int) -> Color:
 static func _hint_text(versus: bool) -> String:
 	if versus:
 		return "Drag in your half to steer · lift your finger to SPIT\nP1: arrows + Enter   P2: WASD + Space"
-	return "Drag to steer · swallowed it? move sideways to aim, lift finger / Space to SPIT"
+	return "Drag to steer · captured it? move sideways to aim, lift finger / Space to SPIT"
 
 
 func _start_tutorial() -> void:

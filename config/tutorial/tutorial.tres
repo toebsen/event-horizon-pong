@@ -24,16 +24,16 @@ sling_turn = 0.8
 [sub_resource type="Resource" id="Step_spit"]
 script = ExtResource("2_step")
 kind = 2
-instruction = "Steer onto the comet to swallow it, then lift your finger to spit."
+instruction = "Steer onto the comet to capture it, then lift your finger to spit."
 card_title = "Jets"
-card_body = "Matter can't climb out of a black hole, but jets fire from just outside it. Spitting makes you lighter."
+card_body = "The comet never crossed your horizon: it was caught circling in your disk. Real black holes fire jets from that disk, and yours flings the comet out."
 serve_toward_player = true
 
 [sub_resource type="Resource" id="Step_mass"]
 script = ExtResource("2_step")
 kind = 3
 card_title = "Heavier holes"
-card_body = "Swallowing makes you heavier: a stronger pull and a bigger horizon, but slower. Extra mass slowly evaporates, like Hawking radiation."
+card_body = "A captured comet pulls along with you, so you get heavier: stronger pull, bigger horizon, but slower. Torn-off gas stays in your disk and slowly blows away."
 
 [resource]
 script = ExtResource("1_def")

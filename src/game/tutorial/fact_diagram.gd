@@ -6,9 +6,10 @@ extends Control
 ## - STEER: the hole moves, its pull spreads in rings at c, and the comet feels the hole where
 ##   it was (the ghost ring), not where it is.
 ## - SLING: a comet's path bends around the hole; the dotted line is the path without gravity.
-## - SPIT: the hole swallows the comet, grows, then fires it out as a jet and shrinks.
-## - MASS: a hole at base mass next to one that just swallowed: the heavy one has a bigger
-##   horizon and a wider pull but swings more slowly, and evaporates back to base mass.
+## - SPIT: the hole captures the comet, which circles in its disk while the hole is heavier,
+##   then flings it out along a jet and gets lighter.
+## - MASS: a hole at base mass next to one that just captured: the heavy one has a bigger
+##   horizon and a wider pull but swings more slowly, and its leftover disk gas blows away.
 
 const HOLE_COLOR := Color(1.0, 0.54, 0.24)
 const COMET_COLOR := Color(0.72, 1.0, 0.86)
@@ -27,7 +28,7 @@ const SLING_START := Vector2(20.0, 70.0)
 const SLING_VELOCITY := Vector2(230.0, 0.0)
 const SLING_GM := 1.6e6
 const SLING_SECONDS := 2.2
-## MASS: mass ratio after swallowing, seconds it stays heavy, seconds it takes to evaporate.
+## MASS: mass ratio after a capture, seconds it stays heavy, seconds it takes to evaporate.
 const MASS_HEAVY := 2.0
 const MASS_HOLD := 1.5
 const MASS_EVAPORATE := 3.0
@@ -136,7 +137,7 @@ func _draw_sling() -> void:
 		_label(_sling_path[n - 1] + shift + Vector2(-150.0, -14.0), "bent by your pull")
 
 
-# --- SPIT: swallow, hold, jet -------------------------------------------------------------
+# --- SPIT: capture, circle, jet -------------------------------------------------------------
 
 
 func _draw_spit() -> void:
@@ -150,11 +151,14 @@ func _draw_spit() -> void:
 		var k: float = ease(t / SPIT_PHASES.x, 2.2)
 		_hole(hole, HOLE_RADIUS)
 		_comet(from.lerp(hole, k))
-		_label(Vector2(12.0, size.y - 12.0), "1  swallow")
+		_label(Vector2(12.0, size.y - 12.0), "1  capture")
 	elif t < SPIT_PHASES.x + SPIT_PHASES.y:
 		var k: float = (t - SPIT_PHASES.x) / SPIT_PHASES.y
-		_hole(hole, lerpf(HOLE_RADIUS, big, minf(1.0, k * 3.0)))
-		_label(Vector2(12.0, size.y - 12.0), "2  hold: heavier")
+		var radius: float = lerpf(HOLE_RADIUS, big, minf(1.0, k * 3.0))
+		_hole(hole, radius)
+		var a: float = _time * 7.0
+		_comet(hole + Vector2(cos(a), sin(a) * 0.45) * radius * 2.0)
+		_label(Vector2(12.0, size.y - 12.0), "2  circling: heavier")
 	else:
 		var k: float = clampf((t - SPIT_PHASES.x - SPIT_PHASES.y) / SPIT_PHASES.z, 0.0, 1.0)
 		var p := hole.lerp(to, ease(k, 0.6))
@@ -164,7 +168,7 @@ func _draw_spit() -> void:
 		_label(Vector2(12.0, size.y - 12.0), "3  spit: lighter")
 
 
-# --- MASS: heavier is stronger but slower, and evaporates ---------------------------------
+# --- MASS: heavier is stronger but slower, and its disk gas blows away ---------------------------------
 
 
 func _draw_mass() -> void:
@@ -174,7 +178,7 @@ func _draw_mass() -> void:
 	_draw_swinging_hole(Vector2(size.x * 0.27, size.y * 0.5), 1.0)
 	_draw_swinging_hole(Vector2(size.x * 0.73, size.y * 0.5), heavy)
 	_label(Vector2(size.x * 0.27 - 42.0, size.y - 12.0), "base mass")
-	var right := "after swallowing" if t < MASS_HOLD else "evaporating"
+	var right := "after a capture" if t < MASS_HOLD else "gas blowing off"
 	_label(Vector2(size.x * 0.73 - 66.0, size.y - 12.0), right)
 
 
