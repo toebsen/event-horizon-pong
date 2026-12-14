@@ -163,8 +163,49 @@ func hole_softening() -> float:
 
 ## A copy with `overrides` (property name → value) applied. Never modifies this resource, which
 ## is usually a cached, shared `.tres`. Campaign chapters and levels use it for their changes.
+## A key that `override_errors` rejects is reported with `push_error` and skipped.
 func with_overrides(overrides: Dictionary) -> SimConfig:
 	var cfg := duplicate() as SimConfig
+	var types := _property_types()
 	for key: Variant in overrides:
+		var error := _override_error(types, key, overrides[key])
+		if error != "":
+			push_error("SimConfig.with_overrides: " + error)
+			continue
 		cfg.set(StringName(str(key)), overrides[key])
 	return cfg
+
+
+## What is wrong with `overrides`, one message per bad entry: a key that is not a SimConfig
+## property (`set` would drop a typo silently), a value of the wrong type (an int may stand for a
+## float), or `wells`, which a level sets on `LevelDef.wells`. Empty when it is fine.
+func override_errors(overrides: Dictionary) -> PackedStringArray:
+	var types := _property_types()
+	var errors := PackedStringArray()
+	for key: Variant in overrides:
+		var error := _override_error(types, key, overrides[key])
+		if error != "":
+			errors.append(error)
+	return errors
+
+
+## Property name → Variant type of every script variable of SimConfig.
+func _property_types() -> Dictionary:
+	var types := {}
+	for prop in get_property_list():
+		if prop["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			types[prop["name"]] = prop["type"]
+	return types
+
+
+func _override_error(types: Dictionary, key: Variant, value: Variant) -> String:
+	var name := str(key)
+	if name == "wells":
+		return "'wells' is not an override: set it on the level's `wells`"
+	if not types.has(name):
+		return "'%s' is not a SimConfig property" % name
+	var want: int = types[name]
+	var got := typeof(value)
+	if got != want and not (want == TYPE_FLOAT and got == TYPE_INT):
+		return "'%s' should be %s, is %s" % [name, type_string(want), type_string(got)]
+	return ""

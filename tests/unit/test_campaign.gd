@@ -105,7 +105,7 @@ func test_every_level_file_is_well_formed() -> void:
 	assert_gt(campaign.levels().size(), 0, "the campaign has levels")
 	for chapter in campaign.chapters:
 		assert_true(chapter.title != "", "chapter has a title")
-		_check_overrides(base, chapter.overrides, "chapter " + chapter.title)
+		_append_errors(base.override_errors(chapter.overrides), "chapter " + chapter.title)
 		for level in chapter.levels:
 			var where := "level %s" % level.id
 			assert_true(level.id != &"", "level has an id")
@@ -117,20 +117,30 @@ func test_every_level_file_is_well_formed() -> void:
 			assert_eq(level.star_goals.size(), 3, "%s: three star goals" % where)
 			for goal in level.star_goals:
 				assert_true(goal != null and goal.label != "", "%s: every goal has a label" % where)
-			_check_overrides(base, level.overrides, where)
+			_append_errors(base.override_errors(level.overrides), where)
 			_check_wells(MatchSetup.for_level(base, campaign, level).config, where)
 
 
-func test_the_file_check_catches_a_typo_and_a_wrong_type() -> void:
-	_check_overrides(_base(), {"c_gravty": 12.0, "auto_serve": 1, "half_width": 5}, "staged")
-	assert_eq(failures.size(), 2, "the typo and the int for a bool; an int for a float is fine")
-	failures.clear()
+func test_override_errors_catch_a_typo_and_a_wrong_type() -> void:
+	var errors := _base().override_errors({"c_gravty": 12.0, "auto_serve": 1, "half_width": 5})
+	assert_eq(errors.size(), 2, "the typo and the int for a bool; an int for a float is fine")
+	assert_true(errors[0].contains("c_gravty"), "names the typo")
+	assert_true(errors[1].contains("auto_serve"), "names the wrong type")
+	assert_eq(_base().override_errors({"c_gravity": 12.0, "points_to_win": 3}).size(), 0, "good ones pass")
 
 
-func test_the_file_check_rejects_wells_in_overrides() -> void:
-	_check_overrides(_base(), {"wells": []}, "staged")
-	assert_eq(failures.size(), 1, "wells belong on LevelDef.wells")
-	failures.clear()
+func test_override_errors_reject_wells() -> void:
+	var errors := _base().override_errors({"wells": []})
+	assert_eq(errors.size(), 1, "wells belong on LevelDef.wells")
+
+
+func test_a_bad_override_is_skipped_and_the_good_ones_still_apply() -> void:
+	var base := _base()
+	var well: Array[GravityWell] = [GravityWell.new()]
+	var cfg := base.with_overrides({"points_to_win": 2.5, "wells": well, "g_constant": 2.0})
+	assert_almost(cfg.g_constant, 2.0, 0.0, "the good key applies")
+	assert_eq(cfg.points_to_win, base.points_to_win, "a float for an int is not assigned")
+	assert_eq(cfg.wells.size(), 0, "wells cannot come in through overrides")
 
 
 func test_for_level_copies_the_levels_wells_into_the_config() -> void:
@@ -308,24 +318,6 @@ func _check_wells(cfg: SimConfig, where: String) -> void:
 			failures.append("%s: well %s is too close to the serve point" % [where, p])
 
 
-## Every key is a real SimConfig property, and every value has its type (an int may stand for a
-## float). A typo would otherwise be dropped silently by `set`.
-func _check_overrides(base: SimConfig, overrides: Dictionary, where: String) -> void:
-	var types := {}
-	for prop in base.get_property_list():
-		if prop["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
-			types[prop["name"]] = prop["type"]
-	for key: Variant in overrides:
-		var name := str(key)
-		if name == "wells":
-			failures.append("%s: set wells on the level's `wells`, not in overrides" % where)
-			continue
-		if not types.has(name):
-			failures.append("%s: '%s' is not a SimConfig property" % [where, name])
-			continue
-		var want: int = types[name]
-		var got := typeof(overrides[key])
-		if got != want and not (want == TYPE_FLOAT and got == TYPE_INT):
-			failures.append(
-				"%s: '%s' should be %s, is %s" % [where, name, type_string(want), type_string(got)]
-			)
+func _append_errors(errors: PackedStringArray, where: String) -> void:
+	for error in errors:
+		failures.append("%s: %s" % [where, error])

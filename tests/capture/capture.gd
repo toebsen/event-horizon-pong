@@ -44,6 +44,10 @@ func _initialize() -> void:
 		elif arg.begins_with("--stars="):
 			var pair := arg.trim_prefix("--stars=").split("=", true, 1)
 			_stars[pair[0]] = int(pair[1])
+	if not _overrides.is_empty() and _level_id != "":
+		printerr("--set cannot be combined with --level: a level sets its own rules")
+		quit(1)
+		return
 	var packed := load(scene_path) as PackedScene
 	if packed == null:
 		printerr("Cannot load scene: ", scene_path)
@@ -54,6 +58,11 @@ func _initialize() -> void:
 		# Loaded at run time: MatchSetup needs the autoloads, which a `-s` script cannot compile against.
 		var setup_script: GDScript = load(SETUP_SCRIPT)
 		var base := load(BASE_CONFIG) as SimConfig
+		var errors := base.override_errors(_overrides)
+		if not errors.is_empty():
+			printerr("Bad --set: ", ", ".join(errors))
+			quit(1)
+			return
 		var setup: Variant = setup_script.call(
 			"vs_ai", base.with_overrides(_overrides), MatchRules.new(), AIProfile.new()
 		)
