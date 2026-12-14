@@ -16,6 +16,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -143,6 +144,116 @@ def run_godot(args: list[str], quiet: bool = False, capture: bool = False) -> su
         return subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, errors="replace", check=False)
     stream = subprocess.DEVNULL if quiet else None
     return subprocess.run(cmd, cwd=ROOT, stdout=stream, stderr=stream, check=False)
+
+
+# --- adb (Android device) -------------------------------------------------------------
+
+
+ADB_PORT = 5555
+
+
+def adb_binary() -> Path:
+    """`$ADB`, then `adb` on PATH, then platform-tools of the SDK Godot or Android Studio uses."""
+    if os.environ.get("ADB"):
+        return Path(os.environ["ADB"])
+    on_path = shutil.which("adb")
+    if on_path:
+        return Path(on_path)
+    exe = "adb.exe" if system() == "windows" else "adb"
+    sdks = [os.environ.get("ANDROID_HOME", ""), os.environ.get("ANDROID_SDK_ROOT", "")]
+    sdks += _godot_android_sdks()
+    home = Path.home()
+    sdks += [
+        str(Path(os.environ.get("LOCALAPPDATA", home)) / "Android" / "Sdk"),
+        str(Path(os.environ.get("APPDATA", home)) / "Godot" / "android-sdk"),
+        str(home / "Library" / "Android" / "sdk"),
+        str(home / "Android" / "Sdk"),
+    ]
+    for sdk in sdks:
+        candidate = Path(sdk) / "platform-tools" / exe
+        if sdk and candidate.exists():
+            return candidate
+    fail("adb not found: set ADB or ANDROID_HOME in .env, or put adb on PATH")
+    raise AssertionError  # unreachable: fail() exits
+
+
+def _godot_android_sdks() -> list[str]:
+    """`export/android/android_sdk_path` from Godot's editor settings, if any."""
+    config = {
+        "windows": Path(os.environ.get("APPDATA", "")) / "Godot",
+        "macos": Path.home() / "Library" / "Application Support" / "Godot",
+    }.get(system(), Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "godot")
+    found = []
+    for settings in sorted(config.glob("editor_settings-4*.tres")):
+        m = re.search(r'android_sdk_path\s*=\s*"([^"]+)"', settings.read_text(encoding="utf-8", errors="replace"))
+        if m:
+            found.append(m.group(1))
+    return found
+
+
+def adb(args: list[str], serial: str = "", check: bool = True) -> str:
+    cmd = [str(adb_binary()), *(["-s", serial] if serial else []), *args]
+    res = subprocess.run(cmd, capture_output=True, text=True, errors="replace", check=False)
+    out = (res.stdout + res.stderr).strip()
+    if check and res.returncode != 0:
+        fail(f"{' '.join(args)} failed:\n{out}")
+    return out
+
+
+def adb_devices() -> list[tuple[str, str]]:
+    """Connected devices as (serial, model). A Wi-Fi serial is `ip:port`."""
+    found = []
+    for line in adb(["devices", "-l"]).splitlines()[1:]:
+        parts = line.split()
+        if len(parts) >= 2 and parts[1] == "device":
+            model = next((p.split(":", 1)[1] for p in parts if p.startswith("model:")), "")
+            found.append((parts[0], model))
+    return found
+
+
+def cmd_adb_wifi(a: argparse.Namespace) -> int:
+    address = a.address
+    if not address:
+        usb = [serial for serial, _ in adb_devices() if ":" not in serial]
+        if len(usb) != 1:
+            fail("Plug the phone in by USB once (USB debugging on), or pass its address: just adb-wifi 192.168.x.y")
+        route = adb(["shell", "ip", "-f", "inet", "addr", "show", "wlan0"], usb[0])
+        m = re.search(r"inet (\d+\.\d+\.\d+\.\d+)", route)
+        if not m:
+            fail("The phone has no Wi-Fi address: connect it to the same network as this computer")
+        adb(["tcpip", str(ADB_PORT)], usb[0])
+        address = m.group(1)
+    if ":" not in address:
+        address = f"{address}:{ADB_PORT}"
+    for _ in range(10):  # the phone's adbd restarts after `tcpip`
+        out = adb(["connect", address], check=False)
+        if out.startswith(("connected", "already connected")):
+            print(f"{out}\nUnplug the cable if you like. Next time: just adb-wifi {address.split(':')[0]}")
+            print("(after a phone reboot, plug it in once and run `just adb-wifi` again)")
+            return 0
+        time.sleep(1)
+    fail(f"Could not connect to {address}: {out}")
+    return 1
+
+
+def cmd_install_android(a: argparse.Namespace) -> int:
+    apk = Path(a.apk)
+    if not apk.exists():
+        fail(f"{apk} not found: run `just build-android` first")
+    devices = adb_devices()
+    if a.device:
+        serial = a.device if ":" in a.device or a.device in dict(devices) else f"{a.device}:{ADB_PORT}"
+    elif not devices:
+        fail("No phone connected: plug it in by USB or run `just adb-wifi`")
+    elif len({model for _, model in devices}) > 1:
+        listed = "\n  ".join(f"{s} ({m})" for s, m in devices)
+        fail(f"Several devices connected, pick one: just install-android device=<serial>\n  {listed}")
+    else:
+        # One phone, possibly over both USB and Wi-Fi: either transport installs the same app.
+        serial = devices[0][0]
+    print(f"Installing {apk.name} on {serial}...")
+    print(adb(["install", "-r", str(apk)], serial).splitlines()[-1])
+    return 0
 
 
 # --- commands -------------------------------------------------------------------------
@@ -570,6 +681,13 @@ def main() -> int:
     s.add_argument("os", choices=["linux", "macos", "windows"])
     s.set_defaults(fn=cmd_require_os)
     sub.add_parser("keystore").set_defaults(fn=cmd_keystore)
+    s = sub.add_parser("adb-wifi")
+    s.add_argument("address", nargs="?", default="")
+    s.set_defaults(fn=cmd_adb_wifi)
+    s = sub.add_parser("install-android")
+    s.add_argument("apk")
+    s.add_argument("--device", default="")
+    s.set_defaults(fn=cmd_install_android)
 
     if len(sys.argv) > 1 and sys.argv[1] == "godot":
         return run_godot(sys.argv[2:]).returncode
