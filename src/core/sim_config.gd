@@ -126,3 +126,12 @@ extends Resource
 
 func horizon_radius(mass: float) -> float:
 	return horizon_per_mass * mass
+
+
+## A copy with `overrides` (property name → value) applied. Never modifies this resource, which
+## is usually a cached, shared `.tres`. Campaign chapters and levels use it for their changes.
+func with_overrides(overrides: Dictionary) -> SimConfig:
+	var cfg := duplicate() as SimConfig
+	for key: Variant in overrides:
+		cfg.set(StringName(str(key)), overrides[key])
+	return cfg

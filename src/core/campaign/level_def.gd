@@ -1,0 +1,16 @@
+class_name LevelDef
+extends Resource
+## One campaign level: its rules, opponent, star goals and intro card. Its chapter's overrides
+## apply first, then this level's (see `MatchSetup.for_level`).
+
+## Stable save key, e.g. &"newton_1". Never reuse or rename one that has shipped.
+@export var id: StringName
+@export var title: String = ""
+## Intro card: one real physics fact, one sentence (GDD pillar 4).
+@export_multiline var intro: String = ""
+## SimConfig property name → value, applied on top of the chapter's overrides.
+@export var overrides: Dictionary = {}
+@export var ai_profile: AIProfile
+@export var points_to_win: int = 5
+## Exactly three, in display order. Each one needs a win.
+@export var star_goals: Array[StarGoal] = []
