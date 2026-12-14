@@ -66,13 +66,15 @@ func _fly_past_the_hole(sim: GravitySim) -> void:
 	sim.comet.velocity = Vector2(0.0, 6.0)
 
 
-func test_the_tutorial_teaches_steer_then_sling_then_spit() -> void:
+func test_the_tutorial_teaches_steer_sling_spit_then_explains_mass() -> void:
 	var kinds: Array[TutorialStep.Kind] = []
 	for step in _def().steps:
 		kinds.append(step.kind)
-		assert_true(step.instruction != "" and step.card_title != "" and step.card_body != "", "has text")
+		assert_true(step.card_title != "" and step.card_body != "", "has a card")
+		var has_task := step.kind != TutorialStep.Kind.MASS
+		assert_eq(step.instruction != "", has_task, "an instruction exactly when there is something to do")
 	var expected: Array[TutorialStep.Kind] = [
-		TutorialStep.Kind.STEER, TutorialStep.Kind.SLING, TutorialStep.Kind.SPIT
+		TutorialStep.Kind.STEER, TutorialStep.Kind.SLING, TutorialStep.Kind.SPIT, TutorialStep.Kind.MASS
 	]
 	assert_eq(kinds, expected)
 
@@ -141,6 +143,13 @@ func test_the_players_spit_completes_the_last_lesson_and_the_ais_does_not() -> v
 	assert_false(tracker.update(sim), "the AI's spit doesn't count")
 	sim.spat.emit(GravitySim.PLAYER)
 	assert_true(tracker.update(sim))
+	assert_eq(tracker.current().kind, TutorialStep.Kind.MASS, "on to the mass card")
+
+
+func test_the_mass_card_follows_at_once_and_ends_the_tutorial() -> void:
+	var sim := _sim()
+	var tracker := _tracker_at(sim, TutorialStep.Kind.MASS)
+	assert_true(tracker.update(sim), "nothing to do: its card opens on the next tick")
 	assert_true(tracker.is_done())
 	assert_false(tracker.update(sim), "nothing more to report")
 

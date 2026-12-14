@@ -2,7 +2,8 @@ class_name TutorialStep
 extends Resource
 ## One lesson of the tutorial: what to do, what counts as done, and the fact card shown after.
 
-enum Kind { STEER, SLING, SPIT }
+## MASS has nothing to do: its card follows the previous lesson's right away.
+enum Kind { STEER, SLING, SPIT, MASS }
 
 @export var kind: Kind = Kind.STEER
 ## Shown on the HUD while the step is running.

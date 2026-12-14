@@ -1,6 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://src/game/tutorial/tutorial_director.gd" id="1_director"]
+[ext_resource type="Script" path="res://src/game/tutorial/fact_diagram.gd" id="2_diagram"]
 
 [node name="TutorialDirector" type="CanvasLayer"]
 process_mode = 3
@@ -47,12 +48,21 @@ theme_override_font_sizes/font_size = 40
 text = "Title"
 horizontal_alignment = 1
 
+[node name="Diagram" type="Control" parent="Card/Center/Panel/Margin/Column"]
+unique_name_in_owner = true
+clip_contents = true
+custom_minimum_size = Vector2(500, 240)
+layout_mode = 2
+mouse_filter = 2
+script = ExtResource("2_diagram")
+
 [node name="CardBody" type="Label" parent="Card/Center/Panel/Margin/Column"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(500, 0)
 layout_mode = 2
 theme_override_font_sizes/font_size = 24
 text = "Body"
+horizontal_alignment = 1
 autowrap_mode = 3
 
 [node name="ContinueButton" type="Button" parent="Card/Center/Panel/Margin/Column"]

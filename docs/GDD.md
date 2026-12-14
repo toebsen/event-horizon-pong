@@ -90,7 +90,7 @@ Control: the hole follows a target point (finger / mouse / keys) with accelerati
 
 | Mode | Description | Milestone |
 |---|---|---|
-| Tutorial | 3 short lessons (steer, slingshot, spit), each ending in a physics fact card. The comet comes only when a lesson asks for it; the opponent hole stays parked and goals don't count. Starts by itself the first time the game opens (marked seen on launch, so quitting it does not bring it back); the Tutorial button on the main menu replays it. | M2 |
+| Tutorial | 3 short lessons (steer, slingshot, spit), each ending in a physics fact card, then a "Heavier holes" card with no task: swallowing adds mass, which means a stronger pull and a bigger horizon but a slower hole, and the extra mass evaporates (Hawking radiation). The comet comes only when a lesson asks for it; the opponent hole stays parked and goals don't count. Starts by itself the first time the game opens (marked seen on launch, so quitting it does not bring it back); the Tutorial button on the main menu replays it. | M2 |
 | Quick match | vs AI, first to 7 (3, 5, 7 or 11 in the match settings) | M1 |
 | Physics lab | match setting: pick the speed of gravity `c` (10–30) | M2 |
 | Campaign ("Curriculum") | ~30 levels introducing one concept at a time | M3 |
@@ -126,7 +126,7 @@ Each level: short intro card with the real physics fact + one modifier + 3 star 
 - **Camera:** fixed, tilted ~60°, auto-fits the field to any aspect ratio.
 - **Audio:** cinematic and slow, not chiptune. Sounds are designed in code and rendered offline (`just sounds`, ADR 0005). A quiet organ chord in A breathes under the match at a constant pitch. Each hole adds a soft hum whose pitch ∝ 1/M like a black-hole ringdown: at base mass the player's hum is the chord's root and the opponent's its fifth, and as a hole grows it sinks below the chord (softened exponent keeps it audible on phone speakers). Swallow plays a gravitational-wave chirp from the real inspiral law (f ∝ (t_c − t)^(−3/8), amplitude ∝ f^(2/3)) ending in a damped ringdown; a pre-swallow chirp as the comet spirals in is a later idea. Spit is a soft falling "ptoo". Goal is a sub-bass impact with a closing brass swell. Waves play a dark noise whoosh whose loudness ∝ wave amplitude (gravitational-wave strain).
 - **Menu:** three pages, one visible at a time. Root: Play, Tutorial, Settings. Play: vs AI, Local versus, Match settings, Back. vs AI: Easy, Normal, Hard, Back. Back and the Android back button climb one page; on the root page they quit.
-- **UI:** minimal HUD (score, masses); physics fact cards in menus and after each tutorial lesson (the real idea behind it: finite speed of gravity, gravitational slingshots, jets from black holes). A Settings screen holds volume (Master bus), haptics and the left-handed offset.
+- **UI:** minimal HUD (score, masses); physics fact cards in menus and after each tutorial lesson. A tutorial card is a looping diagram plus one sentence, not a paragraph: the hole moving while its pull spreads in rings and the comet feels its old position (finite speed of gravity), a path bending past the hole next to the straight path it would take (gravitational slingshot), and swallow, hold, spit (jets from black holes). A Settings screen holds volume (Master bus), haptics and the left-handed offset.
 
 ## 9. Monetisation (proposal, undecided)
 

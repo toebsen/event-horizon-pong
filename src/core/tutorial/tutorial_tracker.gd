@@ -7,6 +7,7 @@ extends RefCounted
 ## - SLING: the free comet came within `sling_radius` of the player's hole and its heading
 ##   turned by `sling_turn`. A comet that gets swallowed doesn't count.
 ## - SPIT: the player's hole spat the comet.
+## - MASS: done at once; it only shows its card (what the mass from swallowing does).
 
 var def: TutorialDef
 var step_index: int = 0
@@ -50,6 +51,8 @@ func update(sim: GravitySim) -> bool:
 			done = _slung(sim, step)
 		TutorialStep.Kind.SPIT:
 			done = _spat
+		TutorialStep.Kind.MASS:
+			done = true
 	if done:
 		_advance()
 	return done

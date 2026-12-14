@@ -16,6 +16,7 @@ var _card_open: bool = false
 @onready var _card: Control = %Card
 @onready var _title: Label = %CardTitle
 @onready var _body: Label = %CardBody
+@onready var _diagram: FactDiagram = %Diagram
 @onready var _continue: Button = %ContinueButton
 
 
@@ -50,6 +51,7 @@ func _open_card(step: TutorialStep) -> void:
 	_card_open = true
 	_title.text = step.card_title
 	_body.text = step.card_body
+	_diagram.kind = step.kind
 	_continue.text = "Done" if _tracker.is_done() else "Continue"
 	_card.visible = true
 	_continue.grab_focus()
