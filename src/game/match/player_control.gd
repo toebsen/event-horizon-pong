@@ -4,12 +4,14 @@ extends Node
 ## and spit requests. Mouse is handled as touch (project setting
 ## input_devices/pointing/emulate_touch_from_mouse), so there is one code path.
 
-## Keeps the hole above the finger so the thumb doesn't cover it.
-@export var touch_offset_z: float = -1.3
+## Where the hole sits relative to the finger (x, z), so the thumb doesn't cover it: above it,
+## and slightly to its left for a right-handed player. Left-handed play mirrors x.
+@export var touch_offset: Vector2 = Vector2(-0.5, -1.3)
 @export var keyboard_reach: float = 2.0
 
 var camera: FieldCamera
 var hole_index: int = GravitySim.PLAYER
+var left_handed: bool = false
 
 var _has_pointer_target: bool = false
 var _pointer_target: Vector2 = Vector2.ZERO
@@ -58,5 +60,8 @@ func _set_pointer(screen_pos: Vector2) -> void:
 	if camera == null:
 		return
 	var p: Vector2 = camera.screen_to_field(screen_pos, _pointer_target)
-	_pointer_target = Vector2(p.x, p.y + touch_offset_z)
+	var offset := touch_offset
+	if left_handed:
+		offset.x = -offset.x
+	_pointer_target = p + offset
 	_has_pointer_target = true

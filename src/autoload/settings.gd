@@ -15,6 +15,11 @@ const DEFAULT_SIM := preload("res://config/default_sim_config.tres")
 
 var difficulty: String = "normal"
 var haptics_enabled: bool = true
+## Loudness of everything, 0 (silent) to 1, on the Master bus.
+var master_volume: float = 1.0
+## Right-handed players get the hole slightly left of the finger, left-handed ones to the right,
+## so the thumb never covers it.
+var left_handed: bool = false
 ## Score that ends a match.
 var points_to_win: int = DEFAULT_SIM.points_to_win
 ## The "physics lab" toggle: only with it on does `c_gravity` apply.
@@ -26,6 +31,7 @@ var c_gravity: float = DEFAULT_SIM.c_gravity
 func _ready() -> void:
 	InputActions.ensure_registered()
 	load_settings()
+	apply_audio()
 
 
 func ai_profile() -> AIProfile:
@@ -42,12 +48,21 @@ func match_rules() -> MatchRules:
 	return rules
 
 
+## Sets the Master bus loudness from `master_volume`.
+func apply_audio() -> void:
+	var bus := AudioServer.get_bus_index(&"Master")
+	AudioServer.set_bus_mute(bus, master_volume <= 0.0)
+	AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(master_volume, 0.001)))
+
+
 func load_settings(path: String = PATH) -> void:
 	var file := ConfigFile.new()
 	if file.load(path) != OK:
 		return
 	difficulty = file.get_value("game", "difficulty", difficulty)
 	haptics_enabled = file.get_value("game", "haptics", haptics_enabled)
+	master_volume = clampf(float(file.get_value("audio", "master_volume", master_volume)), 0.0, 1.0)
+	left_handed = file.get_value("controls", "left_handed", left_handed)
 	points_to_win = maxi(1, int(file.get_value("match", "points_to_win", points_to_win)))
 	physics_lab = file.get_value("match", "physics_lab", physics_lab)
 	c_gravity = clampf(float(file.get_value("match", "c_gravity", c_gravity)), OPTIONS.c_min, OPTIONS.c_max)
@@ -57,6 +72,8 @@ func save_settings(path: String = PATH) -> void:
 	var file := ConfigFile.new()
 	file.set_value("game", "difficulty", difficulty)
 	file.set_value("game", "haptics", haptics_enabled)
+	file.set_value("audio", "master_volume", master_volume)
+	file.set_value("controls", "left_handed", left_handed)
 	file.set_value("match", "points_to_win", points_to_win)
 	file.set_value("match", "physics_lab", physics_lab)
 	file.set_value("match", "c_gravity", c_gravity)
