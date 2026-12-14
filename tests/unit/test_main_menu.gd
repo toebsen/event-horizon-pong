@@ -77,3 +77,16 @@ func test_the_campaign_button_leaves_the_menu_for_the_campaign_screen() -> void:
 	assert_false(_menu.is_inside_tree(), "the menu is being replaced")
 	tree.current_scene = null
 	_cleanup()
+
+
+func test_android_back_quits_only_from_the_root_page() -> void:
+	var tree := Engine.get_main_loop() as SceneTree
+	_open(MainMenu.Page.ROOT)
+	assert_true(tree.quit_on_go_back, "back on the root page closes the app")
+	_press("PlayButton")
+	assert_false(tree.quit_on_go_back, "back on the play page climbs to the root instead")
+	_menu.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	assert_eq(_visible_pages(), ["RootPage"] as Array[String])
+	assert_true(tree.quit_on_go_back)
+	_cleanup()
+	assert_true(tree.quit_on_go_back, "leaving the menu restores the default")

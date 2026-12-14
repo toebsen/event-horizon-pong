@@ -78,3 +78,17 @@ func test_a_level_shows_its_number_title_and_stars() -> void:
 	assert_eq(_stars(level).lit_count(), 2, "the first and third goal")
 	assert_true(StarRow.is_lit(0b101, 2) and not StarRow.is_lit(0b101, 1))
 	_cleanup()
+
+
+func test_android_back_returns_to_the_menu_and_does_not_quit_the_app() -> void:
+	_open()
+	var tree := Engine.get_main_loop() as SceneTree
+	assert_false(tree.quit_on_go_back, "the screen handles back itself")
+	# The menu that replaces the screen starts the tutorial on a first run: it has been seen.
+	Settings.tutorial_seen = true
+	tree.current_scene = _screen
+	_screen.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	assert_false(_screen.is_inside_tree(), "the screen is being replaced by the menu")
+	tree.current_scene = null
+	assert_true(tree.quit_on_go_back, "back is the engine's again once the screen is gone")
+	_cleanup()

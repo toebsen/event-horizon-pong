@@ -34,6 +34,8 @@ func _ready() -> void:
 			if focus == null and not button.disabled and Progress.model.stars(level.id) == 0:
 				focus = button
 	_back.pressed.connect(_leave)
+	# Android back is handled here (see `_notification`), so the engine must not quit on it.
+	get_tree().set_quit_on_go_back(false)
 	(focus if focus != null else _back).grab_focus()
 
 
@@ -41,6 +43,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		_leave()
 		get_viewport().set_input_as_handled()
+
+
+func _exit_tree() -> void:
+	get_tree().set_quit_on_go_back(true)
 
 
 func _notification(what: int) -> void:

@@ -40,8 +40,14 @@ func _ready() -> void:
 	_lab_toggle.toggled.connect(_on_lab_toggled)
 	_c_slider.value_changed.connect(_on_c_changed)
 	_back.pressed.connect(_leave)
+	# Android back is handled here (see `_notification`), so the engine must not quit on it.
+	get_tree().set_quit_on_go_back(false)
 	_show_lab()
 	_back.grab_focus()
+
+
+func _exit_tree() -> void:
+	get_tree().set_quit_on_go_back(true)
 
 
 func _notification(what: int) -> void:

@@ -21,7 +21,13 @@ func _ready() -> void:
 	_haptics.toggled.connect(_on_haptics_toggled)
 	_left_handed.toggled.connect(_on_left_handed_toggled)
 	_back.pressed.connect(_leave)
+	# Android back is handled here (see `_notification`), so the engine must not quit on it.
+	get_tree().set_quit_on_go_back(false)
 	_back.grab_focus()
+
+
+func _exit_tree() -> void:
+	get_tree().set_quit_on_go_back(true)
 
 
 func _notification(what: int) -> void:
