@@ -68,6 +68,13 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 30
 text = "Play · Hard"
 
+[node name="VersusButton" type="Button" parent="Center/Column" unique_id=1938475623]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 80)
+layout_mode = 2
+theme_override_font_sizes/font_size = 30
+text = "Local versus"
+
 [node name="MatchSettingsButton" type="Button" parent="Center/Column" unique_id=1938475621]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(320, 64)

@@ -26,7 +26,7 @@ autoload: Events (signal bus) · Settings (difficulty, haptics, volume, handedne
 | `comet.gd` | Ball state machine: `FREE`, `HELD`, `RESPAWNING`. |
 | `gravity_sim.gd` | The match: retarded gravity, substepped comet integration, horizons, swallow/spit, goals, waves, signals. |
 | `sheet_math.gd` | Visual "rubber sheet" formulas shared with the shader. |
-| `match_rules.gd` | `MatchRules`: the player's per-match overrides (points to win, `c`). `apply_to(base)` returns a modified copy, never the shared config. |
+| `match_rules.gd` | `MatchRules`: the player's per-match overrides (points to win, `c`). `apply_to(base)` returns a modified copy, never the shared config. `mirrored(base)` gives the opponent the player's speed, zone and start for local versus. |
 | `match_options.gd` | `MatchOptions` Resource: choices the match settings screen offers (`config/match_options.tres`). |
 | `ai/ai_profile.gd` | `AIProfile` Resource: difficulty knobs. Instances in `config/ai/`. |
 | `ai/planner_ai.gd` | Model-predictive opponent (simulates candidate moves with the same physics). |
@@ -36,12 +36,12 @@ autoload: Events (signal bus) · Settings (difficulty, haptics, volume, handedne
 | Path | Responsibility |
 |---|---|
 | `match/match.gd/.tscn` | Composition root for a match; fixed-step loop; signal wiring. `Match.launch(tree, setup)` starts one; restart relaunches with the same setup. |
-| `match/match_setup.gd` | `MatchSetup`: which match to play (config copy, AI profile). Built by the menu, owned by the match (ADR 0006). `from_settings()` is the fallback for `match.tscn` opened directly. |
-| `match/player_control.gd` | Input → target point / spit request. Mouse is emulated as touch. The target is offset from the finger (up, and to the side away from the thumb; mirrored when left-handed). |
+| `match/match_setup.gd` | `MatchSetup`: which match to play (`VS_AI` or `VERSUS`: config copy, AI profile, which holes are human, their keys and touch halves). Built by the menu, owned by the match (ADR 0006). `from_settings()` is the fallback for `match.tscn` opened directly. |
+| `match/player_control.gd`, `match/control_actions.gd` | Input → target point / spit request for one hole. Mouse is emulated as touch. One instance per human, configured (`hole_index`, `ControlActions` from `config/controls/`, `touch_region`), not subclassed. A finger steers and spits only for the control whose region its touch-down hit. The target is offset from the finger (ahead of it, and to the side away from the thumb; mirrored when left-handed; the top player is the bottom one turned around). |
 | `views/spacetime_grid.*` | Line mesh displaced in a vertex shader using both holes' history textures. |
 | `views/black_hole_view.*`, `views/comet_view.*` | Visuals; read-only access to sim. |
 | `views/field_camera.gd` | Aspect-aware framing + screen→field projection. |
-| `hud/hud.*` | Score, masses, toasts, game-over panel. |
+| `hud/hud.*` | Score, masses, toasts, game-over panel. Takes the hole names (`YOU`/`AI` or `P1`/`P2`) from the match. |
 | `debug/perf_*` | Perf overlay (`PerfOverlay`, `PerfGraph`) and `PerfStats` rolling ms windows. Match times input/AI/sim each physics tick; overlay only reads. F3 or three-finger tap toggles it (debug builds only). |
 | `pause/pause_menu.*` | Pause overlay (`pause` action, on-screen button, Android back, focus loss). Pauses the tree; runs with `process_mode = ALWAYS` and unpauses before restart/quit. |
 | `menu/main_menu.*` | Difficulty selection; starts a match with `Match.launch`. |
@@ -51,7 +51,7 @@ autoload: Events (signal bus) · Settings (difficulty, haptics, volume, handedne
 
 ## Simulation tick (60 Hz)
 
-1. `PlayerControl.apply(sim)` and `PlannerAI.update(sim)` set targets / request spits.
+1. Each `PlayerControl.apply(sim)` and `PlannerAI.update(sim)` set targets / request spits. The match runs one control per human hole and one planner per AI hole (none in local versus).
 2. `GravitySim.step(dt)`:
    1. advance `time`; move holes (steering, evaporation, jerk waves); record history.
    2. comet: `FREE` → 4 substeps of retarded-gravity integration, walls, horizons, goals;
@@ -101,4 +101,4 @@ opponent's retarded pull per step, lower grid resolution on low-end devices.
 - **New mechanic:** add config fields → logic in `src/core` + tests → view/UI → GDD entry.
 - **New level/modifier:** create a `SimConfig` variant `.tres`; later a `LevelDef` Resource that
   references config + goals (see roadmap M3).
-- **Audio/haptics:** `GameAudio` (`src/game/audio/`, instanced in `match.tscn`) listens to `Events` and never touches the sim. It plays OGG files from `assets/audio/` named in `config/audio/default_audio.tres`: a looped organ bed, a looped hum per hole retuned through `pitch_scale` from the masses `match.gd` pushes each frame, and a voice pool for one-shots. The OGGs are rendered offline by `tools/sounds.py` (`just sounds`, ADR 0005), because web exports skip bus effects and runtime synthesis can't afford reverb. `GameHaptics` (`src/game/haptics/`, also in `match.tscn`) does the same for vibration: it maps `Events` to `HapticPulse`s from `config/haptics/default_haptics.tres`, gets a read-only `update_from(sim)` each frame for the near-pass tick (`NearPassDetector`), and checks `Settings.haptics_enabled` before every pulse.
+- **Audio/haptics:** `GameAudio` (`src/game/audio/`, instanced in `match.tscn`) listens to `Events` and never touches the sim. It plays OGG files from `assets/audio/` named in `config/audio/default_audio.tres`: a looped organ bed, a looped hum per hole retuned through `pitch_scale` from the masses `match.gd` pushes each frame, and a voice pool for one-shots. The OGGs are rendered offline by `tools/sounds.py` (`just sounds`, ADR 0005), because web exports skip bus effects and runtime synthesis can't afford reverb. `GameHaptics` (`src/game/haptics/`, also in `match.tscn`) does the same for vibration: it maps `Events` to `HapticPulse`s from `config/haptics/default_haptics.tres`, gets a read-only `update_from(sim)` each frame for the near-pass tick (`NearPassDetector`), and checks `Settings.haptics_enabled` before every pulse. `GameHaptics.setup(felt_by)` names the holes the holder drives: one solo, both in local versus.

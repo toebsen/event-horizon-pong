@@ -3,9 +3,15 @@ extends RefCounted
 ## What match to play. Built by the menu, owned by the match scene for its lifetime. A restart
 ## relaunches the match with the same object.
 
-enum Mode { VS_AI }
+enum Mode { VS_AI, VERSUS }
 
 const DEFAULT_CONFIG := preload("res://config/default_sim_config.tres")
+const SOLO_ACTIONS := preload("res://config/controls/solo.tres")
+const BOTTOM_ACTIONS := preload("res://config/controls/bottom.tres")
+const TOP_ACTIONS := preload("res://config/controls/top.tres")
+## Versus: each player owns their half of the screen.
+const BOTTOM_HALF := Rect2(0.0, 0.5, 1.0, 0.5)
+const TOP_HALF := Rect2(0.0, 0.0, 1.0, 0.5)
 
 var mode: Mode
 ## Already duplicated and overridden: safe to keep and to hand to a `GravitySim`.
@@ -16,7 +22,23 @@ var ai_profile: AIProfile
 
 ## Hole indices driven by a person.
 func human_holes() -> PackedInt32Array:
+	if mode == Mode.VERSUS:
+		return PackedInt32Array([GravitySim.PLAYER, GravitySim.OPPONENT])
 	return PackedInt32Array([GravitySim.PLAYER])
+
+
+## Keys that drive `hole_index`.
+func control_actions(hole_index: int) -> ControlActions:
+	if mode != Mode.VERSUS:
+		return SOLO_ACTIONS
+	return BOTTOM_ACTIONS if hole_index == GravitySim.PLAYER else TOP_ACTIONS
+
+
+## Share of the screen (0..1 of the viewport) whose touches drive `hole_index`.
+func touch_region(hole_index: int) -> Rect2:
+	if mode != Mode.VERSUS:
+		return Rect2(0.0, 0.0, 1.0, 1.0)
+	return BOTTOM_HALF if hole_index == GravitySim.PLAYER else TOP_HALF
 
 
 static func vs_ai(base: SimConfig, rules: MatchRules, profile: AIProfile) -> MatchSetup:
@@ -24,6 +46,14 @@ static func vs_ai(base: SimConfig, rules: MatchRules, profile: AIProfile) -> Mat
 	setup.mode = Mode.VS_AI
 	setup.config = rules.apply_to(base)
 	setup.ai_profile = profile
+	return setup
+
+
+## Two people on one phone: the opponent's hole mirrors the player's, and no AI plays.
+static func versus(base: SimConfig, rules: MatchRules) -> MatchSetup:
+	var setup := MatchSetup.new()
+	setup.mode = Mode.VERSUS
+	setup.config = MatchRules.mirrored(rules.apply_to(base))
 	return setup
 
 

@@ -5,9 +5,7 @@ extends CanvasLayer
 signal restart_requested
 signal menu_requested
 
-const PLAYER_COLOR := Color("ff9a55")
-const OPPONENT_COLOR := Color("55e0ff")
-
+var _names := PackedStringArray(["YOU", "AI"])
 var _toast_tween: Tween
 
 @onready var _score_label: Label = %ScoreLabel
@@ -27,8 +25,13 @@ func _ready() -> void:
 	_menu_button.pressed.connect(func() -> void: menu_requested.emit())
 
 
+## Names shown beside the score for hole 0 and hole 1.
+func setup(names: PackedStringArray) -> void:
+	_names = names
+
+
 func set_score(score: PackedInt32Array) -> void:
-	_score_label.text = "YOU %d : %d AI" % [score[0], score[1]]
+	_score_label.text = "%s %d : %d %s" % [_names[0], score[0], score[1], _names[1]]
 
 
 func set_masses(player_mass: float, opponent_mass: float) -> void:
@@ -51,7 +54,7 @@ func toast(text: String, color: Color) -> void:
 	_toast_tween.tween_property(_toast_label, "modulate:a", 0.0, 1.0)
 
 
-func show_match_over(player_won: bool) -> void:
-	_result_label.text = "YOU WIN!" if player_won else "AI WINS"
-	_result_label.add_theme_color_override("font_color", PLAYER_COLOR if player_won else OPPONENT_COLOR)
+func show_match_over(text: String, color: Color) -> void:
+	_result_label.text = text
+	_result_label.add_theme_color_override("font_color", color)
 	_game_over.visible = true

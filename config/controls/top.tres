@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="ControlActions" format=3]
+
+[ext_resource type="Script" path="res://src/game/match/control_actions.gd" id="1_actions"]
+
+[resource]
+script = ExtResource("1_actions")
+left = &"p2_left"
+right = &"p2_right"
+up = &"p2_up"
+down = &"p2_down"
+spit = &"p2_spit"
