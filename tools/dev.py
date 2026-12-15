@@ -271,7 +271,8 @@ def cmd_pull_recordings(a: argparse.Namespace) -> int:
     listing = adb(["shell", "run-as", ANDROID_PACKAGE, "ls", folder], serial, check=False)
     names = [n for n in listing.split() if n.endswith(".csv")]
     if not names:
-        fail(f"No recordings yet ({listing or 'empty'}). Play a match with the debug build first.")
+        reason = "no recordings yet: play a match with the debug build" if "No such file" in listing else listing
+        fail(f"Nothing to pull ({reason or 'empty listing'})")
     out = ROOT / "recordings"
     out.mkdir(parents=True, exist_ok=True)
     # Inside the project folder: keeps Godot from importing the CSVs as translations.

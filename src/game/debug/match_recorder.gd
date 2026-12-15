@@ -9,7 +9,7 @@ extends RefCounted
 ## controller asked for (the player's finger, or the AI's plan), mass.
 
 const DIR := "user://recordings"
-const KEEP := 20
+const KEEP := 100
 const COLUMNS := (
 	"t,comet_x,comet_z,comet_vx,comet_vz,comet_state,"
 	+ "h0_x,h0_z,h0_tx,h0_tz,h0_mass,h1_x,h1_z,h1_tx,h1_tz,h1_mass,score0,score1,event"

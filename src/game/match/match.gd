@@ -90,7 +90,7 @@ func _ready() -> void:
 		_director.card_closed.connect(_on_card_closed)
 		_director.finished.connect(_quit_to_menu)
 		_director.setup(setup, sim, _hud)
-	if OS.is_debug_build():
+	if _should_record():
 		_recorder = MatchRecorder.new()
 		_recorder.start(
 			sim, _recording_label(), setup.ai_profile.display_name if setup.ai_profile else "none"
@@ -188,6 +188,16 @@ func _notification(what: int) -> void:
 	# Android may kill a backgrounded app without freeing the tree.
 	if what == NOTIFICATION_APPLICATION_PAUSED and _recorder != null:
 		_recorder.save()
+
+
+## Debug builds record real matches. Headless runs (tests, smoke boot) and the tutorial would only
+## rotate the playtest recordings out.
+func _should_record() -> bool:
+	return (
+		OS.is_debug_build()
+		and DisplayServer.get_name() != "headless"
+		and setup.mode != MatchSetup.Mode.TUTORIAL
+	)
 
 
 func _recording_label() -> String:
