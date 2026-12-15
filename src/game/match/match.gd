@@ -32,6 +32,8 @@ var _ais: Array[PlannerAI] = []
 var _director: MatchDirector
 ## Display names of hole 0 and hole 1.
 var _names: PackedStringArray
+## Debug builds only; null in release.
+var _recorder: MatchRecorder
 
 @onready var _grid: SpacetimeGrid = $SpacetimeGrid
 @onready var _arena: ArenaLines = $ArenaLines
@@ -88,6 +90,11 @@ func _ready() -> void:
 		_director.card_closed.connect(_on_card_closed)
 		_director.finished.connect(_quit_to_menu)
 		_director.setup(setup, sim, _hud)
+	if OS.is_debug_build():
+		_recorder = MatchRecorder.new()
+		_recorder.start(
+			sim, _recording_label(), setup.ai_profile.display_name if setup.ai_profile else "none"
+		)
 	_perf_overlay.stats = perf
 	Performance.add_custom_monitor(MONITOR_AI, perf.max_value.bind(&"ai"))
 	Performance.add_custom_monitor(MONITOR_SIM, perf.max_value.bind(&"sim"))
@@ -103,6 +110,8 @@ static func launch(tree: SceneTree, match_setup: MatchSetup) -> void:
 
 
 func _exit_tree() -> void:
+	if _recorder != null:
+		_recorder.save()
 	Performance.remove_custom_monitor(MONITOR_AI)
 	Performance.remove_custom_monitor(MONITOR_SIM)
 
@@ -118,6 +127,8 @@ func _physics_process(delta: float) -> void:
 		_director.update(sim)
 	var t2 := Time.get_ticks_usec()
 	sim.step(delta)
+	if _recorder != null:
+		_recorder.record(sim)
 	var t3 := Time.get_ticks_usec()
 	perf.record(&"input", (t1 - t0) / 1000.0)
 	perf.record(&"ai", (t2 - t1) / 1000.0)
@@ -171,6 +182,18 @@ func _on_goal_scored(scorer_index: int) -> void:
 
 func _on_wave_emitted(origin: Vector2, amplitude: float) -> void:
 	Events.wave_emitted.emit(origin, amplitude)
+
+
+func _notification(what: int) -> void:
+	# Android may kill a backgrounded app without freeing the tree.
+	if what == NOTIFICATION_APPLICATION_PAUSED and _recorder != null:
+		_recorder.save()
+
+
+func _recording_label() -> String:
+	if setup.level != null:
+		return String(setup.level.id)
+	return MatchSetup.Mode.keys()[setup.mode].to_lower()
 
 
 func _restart() -> void:
