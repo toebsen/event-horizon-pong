@@ -59,7 +59,7 @@ script = ExtResource("2_level")
 id = &"speed_limit_2"
 title = "Ghost rings"
 intro = "The comet feels each hole where it was a moment ago, and the ghost ring marks that old spot."
-ai_profile = ExtResource("5_normal")
+ai_profile = ExtResource("4_easy")
 points_to_win = 5
 star_goals = Array[ExtResource("3_goal")]([SubResource("Goal_speed_limit_2_1"), SubResource("Goal_speed_limit_2_2"), SubResource("Goal_speed_limit_2_3")])
 
@@ -94,7 +94,7 @@ overrides = {
 "c_gravity": 12.0
 }
 wells = Array[ExtResource("7_well")]([SubResource("Well_speed_limit_3_1")])
-ai_profile = ExtResource("5_normal")
+ai_profile = ExtResource("4_easy")
 points_to_win = 5
 star_goals = Array[ExtResource("3_goal")]([SubResource("Goal_speed_limit_3_1"), SubResource("Goal_speed_limit_3_2"), SubResource("Goal_speed_limit_3_3")])
 
@@ -123,7 +123,7 @@ intro = "The slower gravity travels, the staler its news: here the holes' pulls 
 overrides = {
 "c_gravity": 10.0
 }
-ai_profile = ExtResource("6_hard")
+ai_profile = ExtResource("4_easy")
 points_to_win = 5
 star_goals = Array[ExtResource("3_goal")]([SubResource("Goal_speed_limit_4_1"), SubResource("Goal_speed_limit_4_2"), SubResource("Goal_speed_limit_4_3")])
 
@@ -132,8 +132,10 @@ script = ExtResource("1_chapter")
 title = "Speed limit"
 intro = "Gravity travels at a finite speed, so the comet feels each hole where it was a moment ago. Nothing in the universe is quite on time."
 overrides = {
-"g_constant": 3.0,
+"body_radius": 0.35,
+"g_constant": 1.75,
 "horizons": false,
-"max_speed": 10.0
+"max_speed": 8.0,
+"player_zone": Vector2(1.5, 8.6)
 }
 levels = Array[ExtResource("2_level")]([SubResource("Level_speed_limit_1"), SubResource("Level_speed_limit_2"), SubResource("Level_speed_limit_3"), SubResource("Level_speed_limit_4")])

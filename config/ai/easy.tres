@@ -5,10 +5,10 @@
 [resource]
 script = ExtResource("1_ai")
 display_name = "Easy"
-think_interval = 0.3
-horizon_steps = 48
-target_noise = 0.6
+think_interval = 0.45
+horizon_steps = 56
+target_noise = 0.3
 aim_noise = 0.3
-speed_scale = 0.75
+speed_scale = 0.7
 spit_delay_min = 0.9
 spit_delay_max = 1.6

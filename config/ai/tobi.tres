@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AIProfile" format=3]
+
+[ext_resource type="Script" path="res://src/core/ai/ai_profile.gd" id="1_ai"]
+
+[resource]
+script = ExtResource("1_ai")
+display_name = "Tobi"
+think_interval = 0.7
+horizon_steps = 48
+target_noise = 0.3
+aim_noise = 0.5
+speed_scale = 1.1
+spit_delay_min = 0.6
+spit_delay_max = 1.2

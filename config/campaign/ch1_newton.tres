@@ -7,6 +7,7 @@
 [ext_resource type="Resource" path="res://config/ai/normal.tres" id="5_normal"]
 [ext_resource type="Resource" path="res://config/ai/hard.tres" id="6_hard"]
 [ext_resource type="Script" path="res://src/core/gravity_well.gd" id="7_well"]
+[ext_resource type="Resource" path="res://config/ai/campaign.tres" id="8_campaign"]
 
 [sub_resource type="Resource" id="Goal_newton_1_1"]
 script = ExtResource("3_goal")
@@ -91,7 +92,7 @@ id = &"newton_3"
 title = "A moon"
 intro = "Newton's gravity is the sum of every pull at once, and the comet follows the total whether you like it or not."
 wells = Array[ExtResource("7_well")]([SubResource("Well_newton_3_1")])
-ai_profile = ExtResource("5_normal")
+ai_profile = ExtResource("4_easy")
 points_to_win = 5
 star_goals = Array[ExtResource("3_goal")]([SubResource("Goal_newton_3_1"), SubResource("Goal_newton_3_2"), SubResource("Goal_newton_3_3")])
 
@@ -117,7 +118,7 @@ script = ExtResource("2_level")
 id = &"newton_4"
 title = "Newton's duel"
 intro = "With instant gravity the comet always feels where the holes are right now, so the only surprise left is your opponent."
-ai_profile = ExtResource("5_normal")
+ai_profile = ExtResource("8_campaign")
 points_to_win = 5
 star_goals = Array[ExtResource("3_goal")]([SubResource("Goal_newton_4_1"), SubResource("Goal_newton_4_2"), SubResource("Goal_newton_4_3")])
 
@@ -126,9 +127,11 @@ script = ExtResource("1_chapter")
 title = "Newton"
 intro = "Newton's gravity is instant: every mass pulls on every other one right now, however far away. Convenient, and also wrong."
 overrides = {
-"g_constant": 3.0,
+"body_radius": 0.35,
+"g_constant": 1.75,
 "horizons": false,
 "instant_gravity": true,
-"max_speed": 10.0
+"max_speed": 8.0,
+"player_zone": Vector2(1.5, 8.6)
 }
 levels = Array[ExtResource("2_level")]([SubResource("Level_newton_1"), SubResource("Level_newton_2"), SubResource("Level_newton_3"), SubResource("Level_newton_4")])
