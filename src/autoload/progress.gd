@@ -9,8 +9,9 @@ var model := CampaignProgress.new()
 ## The file `load_progress` and `save_progress` use. Tests and the screenshot tool point it elsewhere.
 var path: String = PATH
 
-## True when `path` exists but could not be read. Saving would overwrite stars that are still on
-## disk, so `save_progress` refuses until the game restarts.
+## True when `path` exists but could not be read for a reason other than a parse error (a parse
+## error is never fixed by waiting: the file is moved aside instead). Saving would overwrite stars
+## that may still be on disk, so `save_progress` refuses until the game restarts.
 var _unreadable := false
 
 
@@ -21,6 +22,8 @@ func _ready() -> void:
 func load_progress() -> void:
 	var file := ConfigFile.new()
 	var err := file.load(path)
+	if err == ERR_PARSE_ERROR and _move_aside():
+		err = ERR_FILE_NOT_FOUND
 	_unreadable = err != OK and err != ERR_FILE_NOT_FOUND
 	if _unreadable:
 		push_warning("Progress: cannot read %s (%s); it will not be overwritten" % [path, error_string(err)])
@@ -29,6 +32,16 @@ func load_progress() -> void:
 		for key in file.get_section_keys(SECTION):
 			data[key] = file.get_value(SECTION, key)
 	model = CampaignProgress.from_dict(data)
+
+
+## A file that cannot be parsed is kept as `<path>.bak` and progress starts empty, so the player
+## is not locked out of saving for good. Returns false if it could not be moved.
+func _move_aside() -> bool:
+	var backup := path + ".bak"
+	var err := DirAccess.rename_absolute(path, backup)
+	if err == OK:
+		push_warning("Progress: %s could not be parsed; kept as %s and started over" % [path, backup])
+	return err == OK
 
 
 ## Writes the stars to `path`. Returns false, and warns, if it did not: the file was unreadable at
