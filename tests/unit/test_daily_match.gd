@@ -93,3 +93,20 @@ func test_a_worse_retry_keeps_the_best_stars_of_the_day() -> void:
 	assert_eq(Progress.daily.stars(DAY), 0b111, "a 5-3 win does not take stars away")
 	retry.free()
 	_progress.end()
+
+
+## Where the comet and the opponent are after `steps` physics steps of an unplayed daily match.
+func _play_unattended(steps: int) -> Array[Vector2]:
+	var node := _daily_match(false)
+	for _i in steps:
+		node._physics_process(DT)
+	var out: Array[Vector2] = [node.sim.comet.position, node.sim.holes[GravitySim.OPPONENT].position]
+	_cleanup(node)
+	return out
+
+
+func test_two_daily_matches_of_one_day_play_alike_without_input() -> void:
+	var first := _play_unattended(900)
+	var second := _play_unattended(900)
+	assert_eq(first[0], second[0], "same serves")
+	assert_eq(first[1], second[1], "same AI play")

@@ -56,7 +56,9 @@ func _ready() -> void:
 		if hole_index in humans:
 			_add_control(hole_index)
 		elif setup.ai_profile != null:
-			var planner := PlannerAI.new(setup.ai_profile, hole_index)
+			# A fixed config seed (the daily anomaly) seeds the AI too, so its noise is the same
+			# for everyone; 0 keeps it random.
+			var planner := PlannerAI.new(setup.ai_profile, hole_index, setup.config.rng_seed)
 			planner.attach(sim)
 			_ais.append(planner)
 

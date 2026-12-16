@@ -105,7 +105,7 @@ static func campaign_level(level: LevelDef) -> MatchSetup:
 
 
 ## The daily anomaly of UTC day `day`: its level's rules on the default config, no chapter. The
-## serve seed comes from the day, so every player gets the same serves and scores compare.
+## serves and the AI are seeded from the day, so every player faces the same match and scores compare.
 static func daily(base: SimConfig, def: DailyDef, day: int) -> MatchSetup:
 	var setup := _with_level(base, def.for_day(day))
 	setup.mode = Mode.DAILY

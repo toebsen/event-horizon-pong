@@ -27,8 +27,9 @@ unchecked, and a new type would need its own intro card, rules, goals and setup 
   computed in the game layer (`MatchSetup.today()`); `src/core` never reads the clock. A match
   keeps the day it started on.
 - `MatchSetup.daily(base, def, day)` applies the anomaly to the default config with no chapter and
-  sets `config.rng_seed = day + 1`, so every player gets the same serves that day and scores
-  compare. The player's match settings and physics lab do not apply.
+  sets `config.rng_seed = day + 1`. The serves and the AI's noise (`Match` passes a non-zero
+  config seed to `PlannerAI`) come from it, so every player gets the same match that day and
+  scores compare. The player's match settings and physics lab do not apply.
 - `DailyDirector` shows the anomaly's card, then on match over records the best stars for the day
   (`DailyProgress`, section `[daily]` of `progress.cfg`, `"<day>"` to mask, covered by the same
   unreadable-file and `.bak` handling) and shows the goals with Retry and no Next.
