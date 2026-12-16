@@ -142,7 +142,7 @@ Flow: the main menu's Campaign button opens level select, one section per chapte
 
 ## 8. Presentation
 
-- **Visual style:** dark space, neon line-art spacetime grid (purple → gold with depth), additive glow (bloom). Orange = player, cyan = opponent.
+- **Visual style:** dark space, neon line-art spacetime grid (purple → gold with depth; lines are drawn anti-aliased in the fragment shader and fade to an average glow where cells get smaller than a few pixels), additive glow (bloom). Orange = player, cyan = opponent.
   The Settings screen has a "Colour-blind safe colours" option. Orange against cyan is already
   safe under protan, deutan and tritan vision, so the holes keep their colours; the option fixes
   the two pairs that were not: the grid's deep end goes from gold to pale violet and the comet's
