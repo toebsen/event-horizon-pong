@@ -2,10 +2,11 @@
 
 Every sound is designed here in code from sines, shaped noise, envelopes, filters and reverb,
 so the repo only holds our own renders. Output is deterministic for a given SEED and library
-versions. Loops (the music score and the hole hum) are built periodic: the hum's partials
-complete a whole number of cycles per loop and noise is synthesized in the frequency domain. The
-score is a table of notes rendered with modulo wrap, so note tails cross the loop end into its
-start. Reverb is run over several passes of every loop so its tail wraps into the start.
+versions. Loops (the match score, the menu theme and the hole hum) are built periodic: the hum's partials
+complete a whole number of cycles per loop and noise is synthesized in the frequency domain. Both
+pieces are tables of notes rendered with modulo wrap (render_piece), so note tails cross the loop
+end into its start, each drawing from its own seeded rng. Reverb is run over several passes of
+every loop so its tail wraps into the start.
 """
 
 from __future__ import annotations
@@ -26,7 +27,7 @@ SEED = 7
 BITRATE = "96 kbps"
 
 rng = np.random.default_rng(SEED)
-music_rng = np.random.default_rng(SEED + 1)  # the score draws from its own stream
+music_rng = np.random.default_rng(SEED + 1)  # the note voices; render_piece reseeds it per piece
 
 
 # --- building blocks -------------------------------------------------------------------------
@@ -217,6 +218,28 @@ def tick(freq: float, seconds: float, vel: float) -> np.ndarray:
     return vel * _tick_wave()
 
 
+def wave(freq: float, seconds: float, vel: float) -> np.ndarray:
+    """Unpitched distant wave: low-passed noise whose brightness and loudness rise and fall over `seconds`."""
+    t = timeline(seconds)
+    u = np.clip(t / seconds, 0.0, 1.0)
+    env = np.sin(np.pi * u**1.16) ** 2  # cresting a little past the middle, like a wave arriving
+    cutoff = 140 + 1300 * env
+    x = swept(music_rng.standard_normal(len(t)), LowpassFilter(1000), cutoff)
+    return vel * env * x / np.sqrt(cutoff / 500)
+
+
+def cello(freq: float, seconds: float, vel: float) -> np.ndarray:
+    """Low bowed string for the pulse: soft attack, a few saw harmonics, a short release."""
+    t = timeline(seconds + 0.6)
+    x = sum(np.sin(2 * np.pi * freq * h * t + phase()) * h**-1.3 for h in range(1, 9))
+    return vel * gate(t, seconds, 0.12, 0.5) * x
+
+
+def drone(freq: float, seconds: float, vel: float) -> np.ndarray:
+    """Pedal tone snapped to whole cycles over the note, so a loop-long note joins its own tail."""
+    return sub_pedal(snap(freq, seconds), seconds, vel)
+
+
 ORGAN = [(1, 1.0), (2, 0.5), (3, 0.18), (4, 0.28), (6, 0.08), (8, 0.06)]  # 8', 4', 2 2/3', 2' ...
 ORGAN_FULL = [(0.5, 0.5), *ORGAN, (5, 0.05), (10, 0.04), (12, 0.03)]  # adds a 16' and mixtures
 
@@ -230,6 +253,9 @@ VOICES: dict[str, Callable[[float, float, float], np.ndarray]] = {
     "brass": brass_swell,
     "bell": bell,
     "tick": tick,
+    "wave": wave,
+    "cello": cello,
+    "drone": drone,
 }
 # (level, effects that run on the voice alone before the shared reverb). `dry` voices skip it.
 ORGAN_SOFT = [Chorus(rate_hz=1 / 96, depth=0.15, mix=0.3), LowpassFilter(2400)]
@@ -326,29 +352,110 @@ def add_wrapped(buf: np.ndarray, start: int, x: np.ndarray) -> None:
     buf[: len(x) - head] += x[head:]
 
 
-def render_score(notes: list[Note], seconds: float) -> np.ndarray:
+def render_score(notes: list[Note], seconds: float, beat: float) -> np.ndarray:
+    """Writes the notes into a loop buffer of `seconds`, `beat` seconds per beat."""
     buf = np.zeros(int(round(seconds * SR)))
     for n in notes:
-        x = VOICES[n.voice](hz(n.midi), n.beats * BEAT, n.vel)
-        add_wrapped(buf, int(round(n.beat * BEAT * SR)) % len(buf), x)
+        x = VOICES[n.voice](hz(n.midi), n.beats * beat, n.vel)
+        add_wrapped(buf, int(round(n.beat * beat * SR)) % len(buf), x)
     return buf
+
+
+HALL = [
+    HighpassFilter(30),
+    Reverb(room_size=0.95, damping=0.55, wet_level=0.5, dry_level=0.55, width=0.0),
+]
+
+
+def render_piece(
+    notes: list[Note], beats: float, beat: float, mix: dict[str, tuple[float, list]], dry_voices: set[str], seed: int
+) -> np.ndarray:
+    """Renders a looping note table: each voice alone, its fx, then the wet voices through a shared hall.
+
+    The note voices draw from a fresh stream seeded with `seed`, so a piece never depends on what
+    was rendered before it.
+    """
+    global music_rng
+    seconds = beats * beat
+    music_rng = np.random.default_rng(seed)
+    _tick_wave.cache_clear()
+    wet, dry = np.zeros(int(round(seconds * SR))), np.zeros(int(round(seconds * SR)))
+    for voice, (level, fx) in mix.items():
+        x = render_score([n for n in notes if n.voice == voice], seconds, beat)
+        if fx:
+            x = loop_through(Pedalboard(fx), x, passes=2)
+        (dry if voice in dry_voices else wet)[:] += level * x
+    return loop_through(Pedalboard(HALL), wet) + dry
 
 
 def music() -> np.ndarray:
     """The match score: a 96 s loop in A minor (three 32 s phrases), pipe organ, ostinato, piano, strings."""
-    seconds = LOOP_BEATS * BEAT
-    notes = build_score()
-    wet, dry = np.zeros(int(round(seconds * SR))), np.zeros(int(round(seconds * SR)))
-    for voice, (level, fx) in MIX.items():
-        x = render_score([n for n in notes if n.voice == voice], seconds)
-        if fx:
-            x = loop_through(Pedalboard(fx), x, passes=2)
-        (dry if voice in DRY_VOICES else wet)[:] += level * x
-    hall = Pedalboard([
-        HighpassFilter(30),
-        Reverb(room_size=0.95, damping=0.55, wet_level=0.5, dry_level=0.55, width=0.0),
-    ])
-    return loop_through(hall, wet) + dry
+    return render_piece(build_score(), LOOP_BEATS, BEAT, MIX, DRY_VOICES, SEED + 1)
+
+
+# --- the menu theme --------------------------------------------------------------------------
+# 64 beats at 50 BPM (1.2 s a beat) = 76.8 s, four 16-beat sections. A clock ticks on every beat
+# and never stops: it is the protagonist. Physics: the tick is a distant clock; near a black hole
+# one of our ticks costs much more time far away (gravitational time dilation).
+
+MENU_BEAT = 1.2
+MENU_BEATS = 64
+MENU_SEED = SEED + 2
+MENU_ORGAN = [Chorus(rate_hz=1 / (MENU_BEATS * MENU_BEAT), depth=0.15, mix=0.3), LowpassFilter(2400)]
+MENU_MIX: dict[str, tuple[float, list]] = {
+    "drone": (0.12, []),
+    "pad": (0.12, MENU_ORGAN),
+    "pad_full": (0.1, MENU_ORGAN),
+    "cello": (0.5, [LowpassFilter(1800)]),
+    "strings": (0.8, [LowpassFilter(3200)]),
+    "brass": (0.5, [LowpassFilter(1500)]),
+    "wave": (0.55, []),
+    "tick": (1.6, []),
+}
+
+
+def pulse(start: float, chords: list[tuple[int, int]], vel: float) -> list[Note]:
+    """Cello eighths alternating each chord's root and fifth/octave; one chord every 4 beats."""
+    notes = []
+    for i, (root, top) in enumerate(chords):
+        for j in range(8):
+            notes.append(Note(start + 4 * i + 0.5 * j, 0.5, top if j % 2 else root, "cello", vel * (1.0 if j % 4 == 0 else 0.75)))
+    return notes
+
+
+def build_menu_score() -> list[Note]:
+    notes = [Note(b, 0.05, 0, "tick", 1.0 if b % 2 == 0 else 0.85) for b in range(MENU_BEATS)]
+    notes += [Note(0, MENU_BEATS, 33, "drone", 0.9), Note(0, MENU_BEATS, 40, "drone", 0.5)]
+
+    # 1 "Arrival" (0-16): ticks, the drone and two distant waves.
+    notes += [Note(4, 7, 0, "wave", 0.55), Note(12, 7, 0, "wave", 0.7)]
+
+    # 2 "Tide" (16-32): the cello pulse and organ on Am | Am/G | Fmaj7 | Dm(add9).
+    for i, chord in enumerate([[45, 52, 57, 60, 64], [43, 52, 57, 60, 64], [41, 48, 52, 57, 64], [38, 50, 57, 62, 64, 65]]):
+        notes += chord_notes(16 + 4 * i, 4, chord, "pad", 0.6)
+    notes += pulse(16, [(45, 52), (43, 50), (41, 48), (38, 45)], 0.8)
+    notes.append(Note(28, 6, 0, "wave", 0.6))
+
+    # 3 "The wave" (32-48): full organ on Am(add9) | C | Dm | F, the strings climb A-B-C-D-E-F to the
+    # crest at beat 44, a big wave crests with them and a brass swell opens just before.
+    for i, chord in enumerate([[33, 45, 52, 57, 59, 64], [36, 48, 55, 60, 64, 67], [38, 50, 57, 62, 65, 69], [41, 48, 57, 60, 65, 69]]):
+        notes += chord_notes(32 + 4 * i, 4, chord, "pad_full", 0.8)
+    notes += pulse(32, [(45, 52), (48, 55), (50, 57), (41, 48)], 0.9)
+    notes += melody(32, [(0, 3, 69), (3, 1, 71), (4, 3, 72), (7, 1, 74), (8, 4, 76), (12, 3, 77), (15, 1, 76)], "strings", 0.95)
+    notes.append(Note(36.3, 14, 0, "wave", 1.0))
+    notes.append(Note(41, 6, 41, "brass", 0.8))
+
+    # 4 "Receding" (48-64): the layers drop out one by one, leaving ticks and drone.
+    notes += chord_notes(48, 6, [45, 52, 57, 59, 64], "pad", 0.55)
+    notes += melody(48, [(0, 4, 69)], "strings", 0.6)
+    notes += pulse(48, [(45, 52)], 0.5)
+    notes.append(Note(56, 7, 0, "wave", 0.6))
+    return notes
+
+
+def menu_theme() -> np.ndarray:
+    """The menu theme: a 76.8 s loop in A minor, a steady clock tick under a slow build and swell."""
+    return render_piece(build_menu_score(), MENU_BEATS, MENU_BEAT, MENU_MIX, DRY_VOICES, MENU_SEED)
 
 
 def hole_hum() -> np.ndarray:
@@ -421,6 +528,7 @@ def whoosh() -> np.ndarray:
 
 def main() -> None:
     save("music", music())
+    save("menu_theme", menu_theme())
     save("hole_hum", hole_hum())
     save("chirp", chirp())
     save("spit", spit())

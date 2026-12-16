@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://src/game/audio/audio_config.gd" id="1_cfg"]
 [ext_resource type="AudioStream" uid="uid://bxkfqtm6e60bn" path="res://assets/audio/music.ogg" id="2_music"]
+[ext_resource type="AudioStream" path="res://assets/audio/menu_theme.ogg" id="8_menu"]
 [ext_resource type="AudioStream" uid="uid://oama3xrs5r7s" path="res://assets/audio/hole_hum.ogg" id="3_hole_hum"]
 [ext_resource type="AudioStream" uid="uid://bffwnyid7n6nw" path="res://assets/audio/chirp.ogg" id="4_chirp"]
 [ext_resource type="AudioStream" uid="uid://fnunm5gfd2o6" path="res://assets/audio/spit.ogg" id="5_spit"]
@@ -11,6 +12,8 @@
 [resource]
 script = ExtResource("1_cfg")
 music = ExtResource("2_music")
+menu_theme = ExtResource("8_menu")
+menu_theme_volume_db = -4.8
 hole_hum = ExtResource("3_hole_hum")
 chirp = ExtResource("4_chirp")
 spit = ExtResource("5_spit")

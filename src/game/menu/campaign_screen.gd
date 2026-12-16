@@ -19,6 +19,7 @@ static func open(tree: SceneTree) -> void:
 
 
 func _ready() -> void:
+	MenuMusic.play()
 	var campaign := MatchSetup.CAMPAIGN
 	var focus: Button
 	for chapter in campaign.chapters:

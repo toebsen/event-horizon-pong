@@ -6,6 +6,8 @@ extends Resource
 @export_group("Streams")
 ## The composed score under the whole match: a 96 s loop in A minor (looped).
 @export var music: AudioStream
+## The menu theme: a 76.8 s loop in A minor under every menu screen (looped; see `MenuMusic`).
+@export var menu_theme: AudioStream
 ## One per hole, retuned by mass (looped).
 @export var hole_hum: AudioStream
 @export var chirp: AudioStream
@@ -22,6 +24,10 @@ extends Resource
 ## proportional to 1/M (exponent 1); lower keeps it audible on phone speakers.
 @export var drone_mass_exponent: float = 0.5
 @export var music_volume_db: float = -8.7
+## Set so the theme is as loud (RMS) as the match score at `music_volume_db`.
+@export var menu_theme_volume_db: float = -4.8
+## Seconds the menu theme takes to fade out when a match starts.
+@export var menu_theme_fade_seconds: float = 1.5
 @export var hum_volume_db: float = -20.0
 
 @export_group("One-shots")

@@ -35,6 +35,7 @@ static func open(tree: SceneTree, page: Page) -> void:
 
 
 func _ready() -> void:
+	MenuMusic.play()
 	_pages = {Page.ROOT: %RootPage, Page.PLAY: %PlayPage, Page.VS_AI: %VsAiPage}
 	(%PlayButton as Button).pressed.connect(_show.bind(Page.PLAY))
 	(%CampaignButton as Button).pressed.connect(CampaignScreen.open.bind(get_tree()))
