@@ -84,10 +84,14 @@ Tools exist: perf overlay (F3 / three-finger tap), editor Debugger → Monitors 
 
 ## M3 — Campaign ("Curriculum")
 
-- [ ] `LevelDef` Resource (config overrides, AI profile, star goals, intro text).
+- [x] `LevelDef` Resource (config overrides, AI profile, star goals, intro text). *With `ChapterDef`,
+      `CampaignDef`, `StarGoal` and `MatchSetup.for_level`; checking the goals and showing the intro
+      come with the chapters.*
 - [ ] Chapter 1 Newton (`c = ∞` option in sim), Chapter 2 Speed limit, Chapter 3 Horizons.
-- [ ] Waves affect the comet (strain kick) — behind a config flag, with tests.
 - [ ] Progress save (ConfigFile or JSON in `user://`).
+- [ ] Gravity wells: fixed masses on the field that pull the comet and dent the grid (static, no
+      horizon), used by levels 1.3, 2.3, 3.3. *Design: `docs/design/m3-sketch.md`, decision 6.*
+- [ ] Waves affect the comet (strain kick) — behind a config flag, with tests.
 
 ## M4 — Polish & release
 
@@ -102,5 +106,6 @@ Tools exist: perf overlay (F3 / three-finger tap), editor Debugger → Monitors 
 
 ## Ideas backlog (unscheduled)
 
-Binary black holes as wave emitters · Kerr spin / frame dragging · Online versus with rollback ·
+Binary black holes as wave emitters · Orbiting gravity wells (need a history: their pull is
+delayed) · Gravity wells with a horizon that eat the comet (re-serve, no point) · Kerr spin / frame dragging · Online versus with rollback ·
 Replays (deterministic sim makes this cheap) · Gravitational lensing of the starfield.

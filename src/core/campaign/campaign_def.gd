@@ -1,0 +1,30 @@
+class_name CampaignDef
+extends Resource
+## The campaign ("Curriculum"): its chapters in order. Instance: `config/campaign/campaign.tres`.
+
+@export var chapters: Array[ChapterDef] = []
+
+
+## Every level in campaign order.
+func levels() -> Array[LevelDef]:
+	var all: Array[LevelDef] = []
+	for chapter in chapters:
+		all.append_array(chapter.levels)
+	return all
+
+
+## The chapter holding `level`, or null if it is not in this campaign.
+func chapter_of(level: LevelDef) -> ChapterDef:
+	for chapter in chapters:
+		if level in chapter.levels:
+			return chapter
+	return null
+
+
+## The level after `level` in campaign order; null after the last one.
+func next_level(level: LevelDef) -> LevelDef:
+	var all := levels()
+	var i := all.find(level)
+	if i < 0 or i + 1 >= all.size():
+		return null
+	return all[i + 1]

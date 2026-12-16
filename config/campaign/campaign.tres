@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="CampaignDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/campaign/campaign_def.gd" id="1_campaign"]
+[ext_resource type="Script" path="res://src/core/campaign/chapter_def.gd" id="2_chapter"]
+[ext_resource type="Resource" path="res://config/campaign/ch3_horizons.tres" id="3_horizons"]
+
+[resource]
+script = ExtResource("1_campaign")
+chapters = Array[ExtResource("2_chapter")]([ExtResource("3_horizons")])

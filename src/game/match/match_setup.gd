@@ -3,10 +3,11 @@ extends RefCounted
 ## What match to play. Built by the menu, owned by the match scene for its lifetime. A restart
 ## relaunches the match with the same object.
 
-enum Mode { VS_AI, VERSUS, TUTORIAL }
+enum Mode { VS_AI, VERSUS, TUTORIAL, CAMPAIGN }
 
 const DEFAULT_CONFIG := preload("res://config/default_sim_config.tres")
 const TUTORIAL_DEF := preload("res://config/tutorial/tutorial.tres")
+const CAMPAIGN := preload("res://config/campaign/campaign.tres")
 const SOLO_ACTIONS := preload("res://config/controls/solo.tres")
 const BOTTOM_ACTIONS := preload("res://config/controls/bottom.tres")
 const TOP_ACTIONS := preload("res://config/controls/top.tres")
@@ -22,6 +23,8 @@ var config: SimConfig
 var ai_profile: AIProfile
 ## The lessons. Null unless `mode` is TUTORIAL.
 var tutorial: TutorialDef
+## The campaign level being played. Null unless `mode` is CAMPAIGN.
+var level: LevelDef
 
 
 ## Hole indices driven by a person.
@@ -70,6 +73,18 @@ static func for_tutorial(base: SimConfig, def: TutorialDef) -> MatchSetup:
 	setup.config = rules.apply_to(base)
 	setup.config.auto_serve = false
 	setup.tutorial = def
+	return setup
+
+
+## A campaign level vs the AI: the chapter's overrides, then the level's, then its points to win.
+## The player's match settings (points, physics-lab `c`) do not apply: the level sets the rules.
+static func for_level(base: SimConfig, campaign: CampaignDef, level: LevelDef) -> MatchSetup:
+	var setup := MatchSetup.new()
+	setup.mode = Mode.CAMPAIGN
+	setup.config = base.with_overrides(campaign.chapter_of(level).overrides).with_overrides(level.overrides)
+	setup.config.points_to_win = level.points_to_win
+	setup.ai_profile = level.ai_profile
+	setup.level = level
 	return setup
 
 
