@@ -2,14 +2,18 @@
 
 Every sound is designed here in code from sines, shaped noise, envelopes, filters and reverb,
 so the repo only holds our own renders. Output is deterministic for a given SEED and library
-versions. Loops (the organ bed and the hole hum) are built periodic: every partial completes a
-whole number of cycles per loop, noise is synthesized in the frequency domain, and reverb is run
-over several passes of the loop so its tail wraps into the start.
+versions. Loops (the music score and the hole hum) are built periodic: the hum's partials
+complete a whole number of cycles per loop and noise is synthesized in the frequency domain. The
+score is a table of notes rendered with modulo wrap, so note tails cross the loop end into its
+start. Reverb is run over several passes of every loop so its tail wraps into the start.
 """
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from functools import cache
 from pathlib import Path
+from typing import NamedTuple
 
 import numpy as np
 from pedalboard import Chorus, HighpassFilter, Limiter, LowpassFilter, Pedalboard, Reverb
@@ -22,6 +26,7 @@ SEED = 7
 BITRATE = "96 kbps"
 
 rng = np.random.default_rng(SEED)
+music_rng = np.random.default_rng(SEED + 1)  # the score draws from its own stream
 
 
 # --- building blocks -------------------------------------------------------------------------
@@ -95,29 +100,255 @@ def save(name: str, x: np.ndarray, peak_db: float = -1.0) -> None:
 # --- sounds ----------------------------------------------------------------------------------
 
 
-def organ_bed() -> np.ndarray:
-    """Slow, wide organ chord in A (sus2 colour) that swells and breathes; a 16 s loop."""
-    seconds = 16.0
-    t = timeline(seconds)
-    stops = [(1, 1.0), (2, 0.5), (3, 0.18), (4, 0.28), (6, 0.08), (8, 0.06)]  # 8', 4', 2 2/3', 2' …
-    chord = [(55.0, 0.9), (110.0, 0.8), (164.81, 0.55), (220.0, 0.45), (246.94, 0.3), (329.63, 0.18)]
+# --- the score -------------------------------------------------------------------------------
+# A 96 s loop at 60 BPM (1 beat = 1 s): three 32-beat phrases, a chord change every 8 beats.
+# The score is a table of Notes; each voice renders one note with its own release tail, and
+# render_score() writes the notes into a loop buffer with modulo wrap so tails cross the seam.
+
+BEAT = 1.0  # seconds per beat
+PHRASE = 32  # beats
+LOOP_BEATS = 3 * PHRASE
+
+
+class Note(NamedTuple):
+    beat: float  # start, in beats from the loop start
+    beats: float  # held length in beats (the voice adds its own release)
+    midi: int  # ignored by unpitched voices
+    voice: str
+    vel: float
+
+
+def hz(midi: int) -> float:
+    return 440.0 * 2 ** ((midi - 69) / 12)
+
+
+def gate(t: np.ndarray, seconds: float, attack: float, release: float) -> np.ndarray:
+    """Smooth rise over `attack`, held until `seconds`, then an exponential release (-60 dB in `release`)."""
+    rise = np.clip(t / attack, 0.0, 1.0)
+    return rise * rise * (3 - 2 * rise) * np.exp(-6.91 * np.clip(t - seconds, 0.0, None) / release)
+
+
+def phase() -> float:
+    return 2 * np.pi * music_rng.random()
+
+
+def organ_pad(stops: list[tuple[float, float]]) -> Callable[[float, float, float], np.ndarray]:
+    def voice(freq: float, seconds: float, vel: float) -> np.ndarray:
+        t = timeline(seconds + 3.0)
+        x = sum(a * np.sin(2 * np.pi * freq * h * t + phase()) for h, a in stops if freq * h < 5000)
+        return vel * gate(t, seconds, 2.0, 2.5) * x
+
+    return voice
+
+
+def sub_pedal(freq: float, seconds: float, vel: float) -> np.ndarray:
+    """Phase-coherent sine: neighbouring pedal notes crossfade over 1 s with no dip."""
+    t = timeline(seconds + 1.0)
+    rise = np.clip(t, 0.0, 1.0)
+    fall = np.clip(t - seconds, 0.0, 1.0)
+    smooth = lambda u: u * u * (3 - 2 * u)  # noqa: E731
+    tone = np.sin(2 * np.pi * freq * t) + 0.3 * np.sin(4 * np.pi * freq * t)
+    return vel * smooth(rise) * (1 - smooth(fall)) * tone
+
+
+def piano(freq: float, seconds: float, vel: float) -> np.ndarray:
+    """Decaying partials with a slight inharmonic stretch, plus a short hammer thump."""
+    t = timeline(seconds + 1.2)
+    k = np.arange(1, 13)[:, None]
+    fk = freq * k * np.sqrt(1 + 0.0006 * k**2)
+    decay = 7.0 / (1 + 0.45 * (k - 1)) * (220.0 / freq) ** 0.3
+    phases = 2 * np.pi * music_rng.random((len(k), 1))
+    partials = (k**-1.15) * np.exp(-6.91 * t / decay) * np.sin(2 * np.pi * fk * t + phases) * (fk < 9000)
+    x = partials.sum(axis=0) * gate(t, seconds, 0.004, 0.5)
+    hammer = envelope(t, 0.001, 0.025) * music_rng.standard_normal(len(t))
+    hammer = Pedalboard([LowpassFilter(2500)])(hammer[None, :], SR)[0]
+    return vel * (x + 0.08 * hammer)
+
+
+def organ_flute(freq: float, seconds: float, vel: float) -> np.ndarray:
+    """8' + 4' flute stops, soft attack: the pulsing ostinato."""
+    t = timeline(seconds + 0.4)
+    x = np.sin(2 * np.pi * freq * t) + 0.45 * np.sin(4 * np.pi * freq * t) + 0.08 * np.sin(6 * np.pi * freq * t)
+    return vel * gate(t, seconds, 0.03, 0.15) * x
+
+
+def strings(freq: float, seconds: float, vel: float) -> np.ndarray:
+    """Detuned saw-ish additive voices with a slow attack and a gentle, late vibrato."""
+    t = timeline(seconds + 2.5)
+    vibrato = 1 + 0.003 * np.clip((t - 1.2) / 1.5, 0.0, 1.0) * np.sin(2 * np.pi * 5.1 * t + phase())
     x = np.zeros_like(t)
-    for n, (note, level) in enumerate(chord):
-        # Each note swells on its own whole-cycle LFO, so the chord slowly changes colour.
-        lfo_cycles = 1 + n % 3
-        swell = 0.6 + 0.4 * np.sin(2 * np.pi * lfo_cycles * t / seconds + n * 1.7)
-        for harmonic, amp in stops:
-            f = snap(note * harmonic, seconds)
-            if f > 5000:
-                continue
-            x += level * amp * swell * np.sin(2 * np.pi * f * t + rng.random() * 6.28)
-    x += 0.04 * periodic_noise(len(t), 60, 900)  # faint air in the pipes
-    board = Pedalboard([
-        Chorus(rate_hz=1 / seconds, depth=0.15, mix=0.3),
-        LowpassFilter(2400),
-        Reverb(room_size=0.95, damping=0.6, wet_level=0.55, dry_level=0.45, width=0.0),
+    for cents in (-9, -3, 3, 9):
+        ph = 2 * np.pi * np.cumsum(freq * 2 ** (cents / 1200) * vibrato) / SR + phase()
+        x += sum(np.sin(h * ph) * h**-1.1 for h in range(1, 9) if freq * h < 9000)
+    return vel * gate(t, seconds, 1.6, 2.2) * x / 4
+
+
+def brass_swell(freq: float, seconds: float, vel: float) -> np.ndarray:
+    """Low brass: additive saw whose brightness opens, then closes (a gentle goal())."""
+    t = timeline(seconds + 2.0)
+    bump = (t / 1.2) * np.exp(1 - t / 1.2)
+    cutoff = 200 + 1300 * bump
+    x = np.zeros_like(t)
+    for h in range(1, 25):
+        x += np.clip((cutoff - freq * h) / 300, 0, 1) * np.sin(2 * np.pi * freq * h * t + phase()) / h
+    return vel * gate(t, seconds, 1.3, 2.0) * x
+
+
+def bell(freq: float, seconds: float, vel: float) -> np.ndarray:
+    """High glass/celesta bell: sine partials at inharmonic ratios, long decay."""
+    t = timeline(seconds + 4.0)
+    x = np.zeros_like(t)
+    for ratio, amp, decay in ((1.0, 1.0, 5.0), (2.76, 0.45, 3.0), (5.4, 0.2, 1.8), (8.93, 0.08, 1.0)):
+        if freq * ratio < 12000:
+            x += amp * envelope(t, 0.002, decay) * np.sin(2 * np.pi * freq * ratio * t + phase())
+    return vel * x
+
+
+@cache
+def _tick_wave() -> np.ndarray:
+    t = timeline(0.05)
+    click = envelope(t, 0.0005, 0.02) * music_rng.standard_normal(len(t))
+    click += 0.6 * envelope(t, 0.0005, 0.03) * np.sin(2 * np.pi * 1900 * t)
+    return Pedalboard([HighpassFilter(1200), LowpassFilter(4500)])(click[None, :], SR)[0]
+
+
+def tick(freq: float, seconds: float, vel: float) -> np.ndarray:
+    """Unpitched clock tick (pitch is ignored)."""
+    return vel * _tick_wave()
+
+
+ORGAN = [(1, 1.0), (2, 0.5), (3, 0.18), (4, 0.28), (6, 0.08), (8, 0.06)]  # 8', 4', 2 2/3', 2' ...
+ORGAN_FULL = [(0.5, 0.5), *ORGAN, (5, 0.05), (10, 0.04), (12, 0.03)]  # adds a 16' and mixtures
+
+VOICES: dict[str, Callable[[float, float, float], np.ndarray]] = {
+    "pad": organ_pad(ORGAN),
+    "pad_full": organ_pad(ORGAN_FULL),
+    "sub": sub_pedal,
+    "piano": piano,
+    "ostinato": organ_flute,
+    "strings": strings,
+    "brass": brass_swell,
+    "bell": bell,
+    "tick": tick,
+}
+# (level, effects that run on the voice alone before the shared reverb). `dry` voices skip it.
+ORGAN_SOFT = [Chorus(rate_hz=1 / 96, depth=0.15, mix=0.3), LowpassFilter(2400)]
+MIX: dict[str, tuple[float, list]] = {
+    "pad": (0.11, ORGAN_SOFT),
+    "pad_full": (0.08, ORGAN_SOFT),
+    "sub": (0.14, []),
+    "piano": (1.0, [LowpassFilter(5000)]),
+    "ostinato": (0.2, [LowpassFilter(2200)]),
+    "strings": (0.8, [LowpassFilter(3200)]),
+    "brass": (0.5, [LowpassFilter(1500)]),
+    "bell": (0.6, []),
+    "tick": (1.0, []),
+}
+DRY_VOICES = {"tick"}
+
+
+def chord_notes(beat: float, beats: float, midis: list[int], voice: str, vel: float) -> list[Note]:
+    return [Note(beat, beats, m, voice, vel) for m in midis]
+
+
+def melody(start: float, rows: list[tuple[float, float, int]], voice: str, vel: float) -> list[Note]:
+    return [Note(start + b, length, m, voice, vel) for b, length, m in rows]
+
+
+def fade_out(beat: float, start: float, end: float) -> float:
+    """1 before `start`, linear to 0 at `end` (beats): the breath before the loop restarts."""
+    return float(np.clip((end - beat) / (end - start), 0.0, 1.0))
+
+
+def ostinato(start: float, chords: list[tuple[float, list[int]]], step: float, top: int, fade: tuple[float, float] | None = None) -> list[Note]:
+    """Arpeggio over each chord's triad (three octaves), bouncing up to tone `top` and back down.
+
+    `chords` is (beats, triad); the pulse is accented on every beat.
+    """
+    notes, beat = [], start
+    for beats, triad in chords:
+        tones = [triad[i % 3] + 12 * (i // 3) for i in range(top + 1)]
+        for i in range(round(beats / step)):
+            m = i % (2 * top)
+            at = beat + i * step
+            vel = (1.0 if at % 1 == 0 else 0.65) * (fade_out(at, *fade) if fade else 1.0)
+            notes.append(Note(at, step, tones[m if m <= top else 2 * top - m], "ostinato", vel))
+        beat += beats
+    return notes
+
+
+def ticks(start: float, per_beat: int, fade: tuple[float, float] | None = None) -> list[Note]:
+    out = []
+    for i in range(PHRASE * per_beat):
+        at = start + i / per_beat
+        out.append(Note(at, 0.05, 0, "tick", (1.0 if at % 1 == 0 else 0.6) * (fade_out(at, *fade) if fade else 1.0)))
+    return out
+
+
+def build_score() -> list[Note]:
+    notes = [Note(PHRASE * p, PHRASE, 33, "sub", 0.9) for p in range(3)]  # A1, 55 Hz: the tonal centre
+
+    # Phrase 1 "Dust": Am(add9) | Fmaj7 | C | Em. Soft pad, piano melody, glass accents.
+    p1 = [[45, 52, 57, 59, 60, 64], [41, 48, 53, 57, 60, 64], [48, 55, 60, 64, 67], [47, 52, 59, 64, 67]]
+    for i, chord in enumerate(p1):
+        notes += chord_notes(8 * i, 8, chord, "pad", 0.55)
+    notes += melody(0, [(0, 3, 76), (3, 1, 74), (4, 2, 72), (6, 2, 71), (8, 4, 69), (12, 2, 72), (14, 2, 76), (16, 3, 67), (19, 1, 72), (20, 4, 76), (24, 2, 74), (26, 2, 71), (28, 4, 67)], "piano", 0.8)
+    notes += melody(0, [(2, 4, 88), (11, 4, 93), (18, 4, 91), (27, 4, 88)], "bell", 0.7)
+
+    # Phrase 2 "Docking": Am | F | Dm | Esus4 -> E. Ostinato in 8ths, a tick per beat, strings and piano echoes.
+    o = PHRASE
+    p2 = [(0, 8, [45, 52, 57, 60, 64]), (8, 8, [41, 48, 53, 57, 60]), (16, 8, [50, 57, 62, 65]),
+          (24, 4, [40, 47, 52, 57, 59]), (28, 4, [40, 47, 52, 56, 59])]
+    for b, beats, chord in p2:
+        notes += chord_notes(o + b, beats, chord, "pad", 0.6)
+    notes += ostinato(o, [(8, [57, 60, 64]), (8, [53, 57, 60]), (8, [50, 53, 57]), (4, [52, 57, 59]), (4, [52, 56, 59])], 0.5, 4)
+    notes += ticks(o, 1)
+    notes += melody(o, [(0, 6, 69), (6, 2, 71), (8, 8, 72), (16, 4, 74), (20, 4, 77), (24, 4, 76), (28, 4, 68)], "strings", 0.85)
+    notes += melody(o, [(2, 4, 88), (10, 4, 84), (18, 4, 81), (26, 4, 83)], "piano", 0.55)
+
+    # Phrase 3 "Horizon": F | G | Am | Esus4. 16th ostinato, two ticks a beat, brass swell, strings climb.
+    o = 2 * PHRASE
+    fade = (o + 28, o + 32)
+    p3 = [[41, 48, 53, 57, 60, 65], [43, 50, 55, 59, 62, 67], [45, 52, 57, 60, 64, 69], [40, 47, 52, 57, 59, 64]]
+    for i, chord in enumerate(p3):
+        notes += chord_notes(o + 8 * i, 8, chord, "pad_full", 0.7)
+    notes += ostinato(o, [(8, [53, 57, 60]), (8, [55, 59, 62]), (8, [57, 60, 64]), (8, [52, 57, 59])], 0.25, 5, fade)
+    notes += ticks(o, 2, fade)
+    notes.append(Note(o, 6, 41, "brass", 0.7))
+    notes += melody(o, [(0, 4, 81), (4, 2, 79), (6, 2, 77), (8, 4, 79), (12, 4, 74), (16, 4, 76), (20, 2, 81), (22, 2, 83), (24, 4, 84), (28, 4, 83)], "strings", 0.9)
+    return notes
+
+
+def add_wrapped(buf: np.ndarray, start: int, x: np.ndarray) -> None:
+    """Adds `x` at `start`; whatever runs past the end wraps to the beginning."""
+    head = min(len(x), len(buf) - start)
+    buf[start : start + head] += x[:head]
+    buf[: len(x) - head] += x[head:]
+
+
+def render_score(notes: list[Note], seconds: float) -> np.ndarray:
+    buf = np.zeros(int(round(seconds * SR)))
+    for n in notes:
+        x = VOICES[n.voice](hz(n.midi), n.beats * BEAT, n.vel)
+        add_wrapped(buf, int(round(n.beat * BEAT * SR)) % len(buf), x)
+    return buf
+
+
+def music() -> np.ndarray:
+    """The match score: a 96 s loop in A minor (three 32 s phrases), pipe organ, ostinato, piano, strings."""
+    seconds = LOOP_BEATS * BEAT
+    notes = build_score()
+    wet, dry = np.zeros(int(round(seconds * SR))), np.zeros(int(round(seconds * SR)))
+    for voice, (level, fx) in MIX.items():
+        x = render_score([n for n in notes if n.voice == voice], seconds)
+        if fx:
+            x = loop_through(Pedalboard(fx), x, passes=2)
+        (dry if voice in DRY_VOICES else wet)[:] += level * x
+    hall = Pedalboard([
+        HighpassFilter(30),
+        Reverb(room_size=0.95, damping=0.55, wet_level=0.5, dry_level=0.55, width=0.0),
     ])
-    return loop_through(board, x)
+    return loop_through(hall, wet) + dry
 
 
 def hole_hum() -> np.ndarray:
@@ -189,7 +420,7 @@ def whoosh() -> np.ndarray:
 
 
 def main() -> None:
-    save("organ_bed", organ_bed())
+    save("music", music())
     save("hole_hum", hole_hum())
     save("chirp", chirp())
     save("spit", spit())

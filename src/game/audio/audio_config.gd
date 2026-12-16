@@ -4,8 +4,8 @@ extends Resource
 ## `tools/sounds.py` (`just sounds`) into `assets/audio/`.
 
 @export_group("Streams")
-## Constant-pitch organ chord under the whole match (looped).
-@export var organ_bed: AudioStream
+## The composed score under the whole match: a 96 s loop in A minor (looped).
+@export var music: AudioStream
 ## One per hole, retuned by mass (looped).
 @export var hole_hum: AudioStream
 @export var chirp: AudioStream
@@ -14,14 +14,14 @@ extends Resource
 @export var whoosh: AudioStream
 
 @export_group("Drone")
-## Per-hole pitch_scale offsets. At base mass the player's hum is the bed's root (A) and the
+## Per-hole pitch_scale offsets. At base mass the player's hum is the score's tonal centre (A) and the
 ## opponent's its fifth (E); as holes grow they sink below the chord.
 @export var player_drone_pitch: float = 1.0
 @export var opponent_drone_pitch: float = 1.5
 ## pitch_scale = hole_pitch * (base_mass / mass) ^ exponent. Ringdown frequency is
 ## proportional to 1/M (exponent 1); lower keeps it audible on phone speakers.
 @export var drone_mass_exponent: float = 0.5
-@export var bed_volume_db: float = -14.0
+@export var music_volume_db: float = -8.7
 @export var hum_volume_db: float = -20.0
 
 @export_group("One-shots")

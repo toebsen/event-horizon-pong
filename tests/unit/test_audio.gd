@@ -1,5 +1,5 @@
 extends TestCase
-## Game audio: every sound is wired up, beds loop and one-shots don't, and the hum follows mass.
+## Game audio: every sound is wired up, loops loop and one-shots don't, and the hum follows mass.
 
 const CONFIG_PATH := "res://config/audio/default_audio.tres"
 
@@ -12,7 +12,7 @@ func _loops(stream: AudioStream) -> bool:
 
 
 func test_every_sound_is_assigned_and_has_length() -> void:
-	for stream in [_cfg.organ_bed, _cfg.hole_hum, _cfg.chirp, _cfg.spit, _cfg.goal, _cfg.whoosh]:
+	for stream in [_cfg.music, _cfg.hole_hum, _cfg.chirp, _cfg.spit, _cfg.goal, _cfg.whoosh]:
 		assert_true(stream != null, "stream assigned")
 		if stream == null:
 			continue
@@ -31,8 +31,8 @@ func test_every_sound_file_is_rendered_by_the_sounds_script() -> void:
 		assert_true(call in script, "%s is rendered by tools/sounds.py" % file)
 
 
-func test_beds_loop_and_one_shots_end() -> void:
-	assert_true(_loops(_cfg.organ_bed), "organ bed loops")
+func test_loops_loop_and_one_shots_end() -> void:
+	assert_true(_loops(_cfg.music), "music loops")
 	assert_true(_loops(_cfg.hole_hum), "hole hum loops")
 	for stream in [_cfg.chirp, _cfg.spit, _cfg.goal, _cfg.whoosh]:
 		assert_false(_loops(stream), "one-shot ends")
