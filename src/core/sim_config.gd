@@ -110,7 +110,10 @@ extends Resource
 @export var min_hold_time: float = 0.15
 
 @export_group("Waves")
-## Ripple height on a swallow. Ripples are visual and do not pull the comet.
+## How hard a passing ripple pushes the comet down the ripple's slope (acceleration per unit of
+## slope). 0 = ripples are only visual. No level sets it yet; it is for the Waves chapter.
+@export var wave_kick: float = 0.0
+## Ripple height on a swallow.
 @export var wave_amp_swallow: float = 0.9
 ## Ripple height on a spit.
 @export var wave_amp_spit: float = 0.55

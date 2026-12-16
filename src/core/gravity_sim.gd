@@ -144,6 +144,9 @@ func request_serve(toward: int) -> bool:
 
 func _step_comet(dt: float) -> void:
 	comet.velocity += acceleration_at(comet.position) * dt
+	if cfg.wave_kick > 0.0:
+		var slope := SheetMath.wave_slope(comet.position, waves, time, cfg.c_gravity, cfg.wave_lifetime)
+		comet.velocity -= slope * (cfg.wave_kick * dt)
 	var speed: float = comet.velocity.length()
 	if speed > cfg.max_speed:
 		comet.velocity *= cfg.max_speed / speed

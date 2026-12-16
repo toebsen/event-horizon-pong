@@ -1,6 +1,7 @@
 class_name SheetMath
 extends RefCounted
-## Visual-only formulas for the "rubber sheet" picture of spacetime.
+## Formulas for the "rubber sheet" picture of spacetime. Dents and ripples are drawn from them;
+## the comet also feels the ripples' slope when `SimConfig.wave_kick` is on (`wave_slope`).
 ## Keep in sync with res://src/game/views/spacetime_grid.gdshader.
 
 const DEPTH_SCALE := 0.05
@@ -9,6 +10,8 @@ const MAX_DEPTH := 2.4
 const WAVE_NUMBER := 5.0
 const WAVE_ENVELOPE := 1.4
 const WAVE_SPREAD := 0.4
+## Half-width of the central difference in `wave_slope`. Ripples are ~0.6 wide, so this is fine.
+const WAVE_SLOPE_STEP := 0.01
 
 
 ## Depth of the dent a mass makes at squared distance `d2`. The same for holes and wells.
@@ -25,3 +28,20 @@ static func wave_height(p: Vector2, w: Vector4, now: float, c: float, lifetime: 
 		return 0.0
 	var fade: float = maxf(0.0, 1.0 - age / lifetime)
 	return w.w * exp(-s * s * WAVE_ENVELOPE) * sin(s * WAVE_NUMBER) * fade / sqrt(1.0 + r * WAVE_SPREAD)
+
+
+## Gradient (d/dx, d/dz) of the summed ripple height of `waves` at `p`, by central difference of
+## `wave_height`. Zero where no ripple's shell reaches `p`.
+static func wave_slope(p: Vector2, waves: Array[Vector4], now: float, c: float, lifetime: float) -> Vector2:
+	var step_x := Vector2(WAVE_SLOPE_STEP, 0.0)
+	var step_z := Vector2(0.0, WAVE_SLOPE_STEP)
+	var slope := Vector2.ZERO
+	for w in waves:
+		var dx: float = (
+			wave_height(p + step_x, w, now, c, lifetime) - wave_height(p - step_x, w, now, c, lifetime)
+		)
+		var dz: float = (
+			wave_height(p + step_z, w, now, c, lifetime) - wave_height(p - step_z, w, now, c, lifetime)
+		)
+		slope += Vector2(dx, dz)
+	return slope / (2.0 * WAVE_SLOPE_STEP)

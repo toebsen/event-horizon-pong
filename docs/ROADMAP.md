@@ -95,7 +95,8 @@ Tools exist: perf overlay (F3 / three-finger tap), editor Debugger → Monitors 
 - [x] Gravity wells: fixed masses on the field that pull the comet and dent the grid (static, no
       horizon), used by levels 1.3, 2.3, 3.3. *Design: `docs/design/m3-sketch.md`, decision 6.
       `GravityWell`, `LevelDef.wells`, pull in sim and planner, dent in sheet and shader, `WellView`.*
-- [ ] Waves affect the comet (strain kick) — behind a config flag, with tests.
+- [x] Waves affect the comet (strain kick) — behind a config flag, with tests. *`SimConfig.wave_kick`
+      (default 0 = visual only, no level sets it), `SheetMath.wave_slope`; the planner ignores waves.*
 
 ## M4 — Polish & release
 

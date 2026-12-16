@@ -27,3 +27,11 @@ func bench_sheet_height(b: Bencher) -> void:
 	var p := Vector2(1.5, 0.5)
 	b.note = "waves=%d" % _sim.waves.size()
 	b.iter(func() -> void: _sim.sheet_height(p))
+
+
+func bench_step_wave_kick(b: Bencher) -> void:
+	var sim := SimFixture.build()
+	sim.cfg.points_to_win = 1_000_000
+	sim.cfg.wave_kick = 1.0
+	b.note = "waves=%d kick=on" % sim.waves.size()
+	b.iter(func() -> void: sim.step(SimFixture.DT))
