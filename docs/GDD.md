@@ -108,8 +108,26 @@ Real physics: a mass that never moves has a static field, so the delayed positio
 | Physics lab | match setting: pick the speed of gravity `c` (10–30) | M2 |
 | Campaign ("Curriculum") | ~30 levels introducing one concept at a time | M3 |
 | Local versus | 2 players, one phone, top/bottom halves. Both holes are identical (same speed, zone depth, mass rules), so the match is the symmetric two-body problem and only skill differs. P1 sits at the bottom, P2 at the top. | M2 |
-| Daily anomaly | seeded modifier challenge (e.g. c = 6, triple mass) | M4 |
+| Daily anomaly | one curated anomaly per UTC day (below), vs the Normal AI, first to 5, three star goals; the serves are seeded from the day so scores compare. The best stars per day are kept. The result panel has Retry and no Next. | M4 |
 | Online versus | rollback netcode; delay is thematic | stretch |
+
+### Daily anomaly pool
+
+Nine anomalies, each one modifier on the default rules and each with its physics line on the intro card; the day picks one (a shuffled order per cycle, never the same twice in a row). Goals as in the campaign: win, win by 2, win by 3.
+
+| Anomaly | Change | Real idea |
+|---|---|---|
+| Slow light | `c` = 10 | Gravitational changes spread at the speed of light, so a slower gravity makes every pull arrive even later. |
+| Fast light | `c` = 30 | Newton imagined gravity acting instantly; the faster it travels, the closer the delay comes to that picture. |
+| Heavyweights | base mass 60, cap 140 | A more massive body bends spacetime more, so it pulls harder, and it takes more force to move it. |
+| Featherweights | base mass 25 | A light body bends spacetime only a little, so it is quick to move but barely bends the comet's path. |
+| Strong coupling | `G` = 3.0 (twice the default) | Newton's constant G sets how strongly mass pulls on mass; with twice the G every pull is twice as strong. |
+| Wave storm | wave kick 1.0 | Gravitational waves are ripples of strain in spacetime that stretch and squeeze whatever they pass through. |
+| Hungry holes | capture factor 2.0 | Nothing that crosses an event horizon comes back; a wider capture zone makes every near miss final. |
+| Binary wells | two masses of 25 at (±3, 0) | Two masses close together bend spacetime into a double well, as in a binary star system. |
+| Newton's day | instant gravity | In Newton's gravity the pull acts instantly across any distance, so there is no delay and no gravitational waves. |
+
+The values are a starting point for playtest. Every one is checked by `tests/unit/test_daily.gd` against the physics limits (c above the hole speeds and `c_min`, delay inside `history_seconds`, base mass below the cap).
 
 ### Campaign outline (one concept per chapter)
 
@@ -155,7 +173,7 @@ Flow: the main menu's Campaign button opens level select, one section per chapte
 - **Comet:** a captured comet stays visible, circling small in the holder's disk. White nucleus in a pale green coma (real comas glow green from diatomic carbon) with a short dust tail that widens and fades behind it. A long thin trail read as a squiggle, so the tail is short and broad.
 - **Camera:** fixed, tilted ~60°, auto-fits the field to any aspect ratio. It shakes briefly when a gravitational wave reaches the player's hole (§5.5); touches ignore the shake. The Settings screen has a "Screen shake" toggle (reduce motion) that turns it off.
 - **Audio:** cinematic and slow, not chiptune. Sounds are designed in code and rendered offline (`just sounds`, ADR 0005). A quiet organ chord in A breathes under the match at a constant pitch. Each hole adds a soft hum whose pitch ∝ 1/M like a black-hole ringdown: at base mass the player's hum is the chord's root and the opponent's its fifth, and as a hole grows it sinks below the chord (softened exponent keeps it audible on phone speakers). Capture plays a gravitational-wave chirp from the real inspiral law (f ∝ (t_c − t)^(−3/8), amplitude ∝ f^(2/3)) ending in a damped ringdown; a pre-capture chirp as the comet spirals in is a later idea. Spit is a soft falling "ptoo". Goal is a sub-bass impact with a closing brass swell. Waves play a dark noise whoosh whose loudness ∝ wave amplitude (gravitational-wave strain).
-- **Menu:** three pages, one visible at a time. Root: Play, Campaign, Tutorial, Settings. Play: vs AI, Local versus, Match settings, Back. vs AI: Easy, Normal, Hard, Back. Back and the Android back button climb one page; on the root page they quit. Campaign opens its own level-select screen, which Back returns from to the root page.
+- **Menu:** three pages, one visible at a time. Root: Play, Campaign, Daily anomaly (today's title and its stars; starts the match at once), Tutorial, Settings. Play: vs AI, Local versus, Match settings, Back. vs AI: Easy, Normal, Hard, Back. Back and the Android back button climb one page; on the root page they quit. Campaign opens its own level-select screen, which Back returns from to the root page.
 - **UI:** minimal HUD (score, masses); physics fact cards in menus and after each tutorial lesson. A tutorial card is a looping diagram plus one sentence, not a paragraph: the hole moving while its pull spreads in rings and the comet feels its old position (finite speed of gravity), a path bending past the hole next to the straight path it would take (gravitational slingshot), capture, circling, spit (jets from the disk), and a light next to a heavy hole (what mass does). A Settings screen holds volume (Master bus), haptics, the left-handed offset and a Licenses button; the Licenses screen scrolls through this game's credits, Godot's license and every bundled component.
 
 ## 9. Monetisation (proposal, undecided)

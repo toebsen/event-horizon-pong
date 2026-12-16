@@ -108,7 +108,7 @@ Tools exist: perf overlay (F3 / three-finger tap), editor Debugger → Monitors 
 - [ ] iOS export, store assets, privacy policy, accessibility (colour-blind safe palette option).
       *The colour-blind safe palette option is done (Settings toggle, `Palette`), and so is the
       reduce-motion toggle (Settings "Screen shake"); the rest is open.*
-- [ ] Daily anomaly mode (seeded modifiers).
+- [x] Daily anomaly mode. *A curated pool of nine `LevelDef`s picked by the UTC day, serves seeded from the day, best stars per day; ADR 0009. Values to tune in playtest.*
 - [ ] Soft launch metrics hookup (privacy-friendly, opt-in).
 - [x] In-game Licenses screen (from the menu): the Godot notice from `Engine.get_license_text()`
       plus `Engine.get_copyright_info()`, and this game's credits. *Done when* every export
