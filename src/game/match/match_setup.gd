@@ -85,6 +85,7 @@ static func for_level(base: SimConfig, campaign: CampaignDef, level: LevelDef) -
 	setup.mode = Mode.CAMPAIGN
 	setup.config = base.with_overrides(campaign.chapter_of(level).overrides).with_overrides(level.overrides)
 	setup.config.points_to_win = level.points_to_win
+	setup.config.wells = level.wells
 	setup.ai_profile = level.ai_profile
 	setup.level = level
 	return setup

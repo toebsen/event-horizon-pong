@@ -32,6 +32,10 @@ extends Resource
 ## Refinement steps when solving for the delayed position (CPU and GPU).
 @export var retarded_iterations: int = 3
 
+## Fixed masses on the field (campaign levels). Read-only at runtime. The data test keeps them
+## to the grid shader's `MAX_WELLS` and off the holes' zones and the serve point.
+@export var wells: Array[GravityWell] = []
+
 @export_group("Black holes")
 ## Off, there is no event horizon: the comet is never captured and each hole is a Newtonian point
 ## mass. Read the capture distance through `capture_radius()`.

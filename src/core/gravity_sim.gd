@@ -114,6 +114,8 @@ func acceleration_at(p: Vector2) -> Vector2:
 	var a := Vector2.ZERO
 	for hole in holes:
 		a += pull(p, retarded_state(hole, p), cfg.g_constant, cfg.softening)
+	for w in cfg.wells:
+		a += pull(p, Vector3(w.position.x, w.position.y, w.mass), cfg.g_constant, w.radius * w.radius)
 	return a
 
 
@@ -257,7 +259,9 @@ func sheet_height(p: Vector2) -> float:
 	for hole in holes:
 		var s: Vector3 = retarded_state(hole, p)
 		var d2: float = Vector2(s.x - p.x, s.y - p.y).length_squared()
-		y -= SheetMath.DEPTH_SCALE * s.z / sqrt(d2 + SheetMath.DEPTH_SOFTENING)
+		y -= SheetMath.dent(d2, s.z)
+	for w in cfg.wells:
+		y -= SheetMath.dent(p.distance_squared_to(w.position), w.mass)
 	y = maxf(y, -SheetMath.MAX_DEPTH)
 	for w in waves:
 		y += SheetMath.wave_height(p, w, time, cfg.c_gravity, cfg.wave_lifetime)

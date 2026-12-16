@@ -3,6 +3,8 @@ extends TestCase
 ## config is never changed, and every level file is well formed.
 
 const MATCH_SCENE := preload("res://src/game/match/match.tscn")
+## A well is at least this far from the serve point (the centre), so a serve isn't swallowed.
+const MIN_WELL_SERVE_DISTANCE := 1.5
 
 
 func _base() -> SimConfig:
@@ -116,12 +118,67 @@ func test_every_level_file_is_well_formed() -> void:
 			for goal in level.star_goals:
 				assert_true(goal != null and goal.label != "", "%s: every goal has a label" % where)
 			_check_overrides(base, level.overrides, where)
+			_check_wells(MatchSetup.for_level(base, campaign, level).config, where)
 
 
 func test_the_file_check_catches_a_typo_and_a_wrong_type() -> void:
 	_check_overrides(_base(), {"c_gravty": 12.0, "auto_serve": 1, "half_width": 5}, "staged")
 	assert_eq(failures.size(), 2, "the typo and the int for a bool; an int for a float is fine")
 	failures.clear()
+
+
+func test_the_file_check_rejects_wells_in_overrides() -> void:
+	_check_overrides(_base(), {"wells": []}, "staged")
+	assert_eq(failures.size(), 1, "wells belong on LevelDef.wells")
+	failures.clear()
+
+
+func test_for_level_copies_the_levels_wells_into_the_config() -> void:
+	var level := _level(&"w", {})
+	var well := GravityWell.new()
+	well.position = Vector2(2.0, 0.0)
+	level.wells = [well]
+	var campaign := CampaignDef.new()
+	var chapter := ChapterDef.new()
+	chapter.levels = [level]
+	campaign.chapters = [chapter]
+	var cfg := MatchSetup.for_level(_base(), campaign, level).config
+	assert_eq(cfg.wells.size(), 1)
+	assert_true(cfg.wells[0] == well, "the same well")
+	assert_eq(_base().wells.size(), 0, "the shared base keeps none")
+
+
+func test_the_well_check_flags_an_illegal_well() -> void:
+	for spot: Vector2 in [
+		Vector2(9.0, 0.0),  # outside the walls
+		Vector2(0.0, -2.5),  # inside the opponent's zone
+		Vector2(0.0, 4.0),  # inside the player's zone
+		Vector2(0.5, 0.5),  # too close to the serve
+	]:
+		var cfg := _base().duplicate() as SimConfig
+		var well := GravityWell.new()
+		well.position = spot
+		cfg.wells = [well]
+		failures.clear()
+		_check_wells(cfg, "staged")
+		assert_eq(failures.size(), 1, "%s is illegal" % spot)
+	var crowded := _base().duplicate() as SimConfig
+	var crowd: Array[GravityWell] = []
+	for i in SpacetimeGrid.MAX_WELLS + 1:
+		var w := GravityWell.new()
+		w.position = Vector2(-3.0 + float(i) * 1.5, 0.0)
+		crowd.append(w)
+	crowded.wells = crowd  # assign: `duplicate()` shares the base's array
+	failures.clear()
+	_check_wells(crowded, "staged")
+	assert_true(failures.size() >= 1, "more wells than the grid shader draws")
+	failures.clear()
+	var legal := _base().duplicate() as SimConfig
+	var ok := GravityWell.new()
+	ok.position = Vector2(2.5, 0.0)
+	legal.wells = [ok]
+	_check_wells(legal, "staged")
+	assert_eq(failures.size(), 0, "a well in the neutral band is legal")
 
 
 func test_the_campaign_has_three_chapters_and_twelve_levels() -> void:
@@ -236,6 +293,21 @@ func test_a_level_plays_as_a_match() -> void:
 	node.free()
 
 
+## A well sits inside the field, between the hole zones, clear of the serve point, and a level
+## has no more than the grid shader draws.
+func _check_wells(cfg: SimConfig, where: String) -> void:
+	if cfg.wells.size() > SpacetimeGrid.MAX_WELLS:
+		failures.append("%s: %d wells, at most %d" % [where, cfg.wells.size(), SpacetimeGrid.MAX_WELLS])
+	for w in cfg.wells:
+		var p := w.position
+		if absf(p.x) >= cfg.half_width or absf(p.y) >= cfg.goal_z:
+			failures.append("%s: well %s is outside the field" % [where, p])
+		if p.y >= cfg.player_zone.x or p.y <= cfg.ai_zone.y:
+			failures.append("%s: well %s is inside a hole's zone" % [where, p])
+		if p.length() < MIN_WELL_SERVE_DISTANCE:
+			failures.append("%s: well %s is too close to the serve point" % [where, p])
+
+
 ## Every key is a real SimConfig property, and every value has its type (an int may stand for a
 ## float). A typo would otherwise be dropped silently by `set`.
 func _check_overrides(base: SimConfig, overrides: Dictionary, where: String) -> void:
@@ -245,6 +317,9 @@ func _check_overrides(base: SimConfig, overrides: Dictionary, where: String) -> 
 			types[prop["name"]] = prop["type"]
 	for key: Variant in overrides:
 		var name := str(key)
+		if name == "wells":
+			failures.append("%s: set wells on the level's `wells`, not in overrides" % where)
+			continue
 		if not types.has(name):
 			failures.append("%s: '%s' is not a SimConfig property" % [where, name])
 			continue

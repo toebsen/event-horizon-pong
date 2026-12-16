@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://config/ai/easy.tres" id="4_easy"]
 [ext_resource type="Resource" path="res://config/ai/normal.tres" id="5_normal"]
 [ext_resource type="Resource" path="res://config/ai/hard.tres" id="6_hard"]
+[ext_resource type="Script" path="res://src/core/gravity_well.gd" id="7_well"]
 
 [sub_resource type="Resource" id="Goal_newton_1_1"]
 script = ExtResource("3_goal")
@@ -79,11 +80,17 @@ kind = 1
 amount = 3
 label = "Win by 3"
 
+[sub_resource type="Resource" id="Well_newton_3_1"]
+script = ExtResource("7_well")
+position = Vector2(2.5, 0)
+mass = 30
+
 [sub_resource type="Resource" id="Level_newton_3"]
 script = ExtResource("2_level")
 id = &"newton_3"
 title = "A moon"
 intro = "Newton's gravity is the sum of every pull at once, and the comet follows the total whether you like it or not."
+wells = Array[ExtResource("7_well")]([SubResource("Well_newton_3_1")])
 ai_profile = ExtResource("5_normal")
 points_to_win = 5
 star_goals = Array[ExtResource("3_goal")]([SubResource("Goal_newton_3_1"), SubResource("Goal_newton_3_2"), SubResource("Goal_newton_3_3")])

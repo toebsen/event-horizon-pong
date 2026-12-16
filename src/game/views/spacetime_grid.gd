@@ -2,10 +2,13 @@ class_name SpacetimeGrid
 extends MeshInstance3D
 ## Line grid whose vertices are displaced on the GPU (spacetime_grid.gdshader).
 ## Each frame we upload both holes' history ring buffers as a float texture
-## so the shader can solve retarded positions per vertex.
+## so the shader can solve retarded positions per vertex. Wells are static, so they are
+## uploaded once in `setup`.
 
 ## Must match MAX_WAVES in the shader.
 const MAX_WAVES := 8
+## Must match MAX_WELLS in the shader.
+const MAX_WELLS := 4
 
 @export var columns: int = 46
 @export var rows: int = 80
@@ -40,6 +43,12 @@ func setup(sim: GravitySim) -> void:
 	_material.set_shader_parameter("retarded_iterations", cfg.retarded_iterations)
 	_material.set_shader_parameter("wave_lifetime", cfg.wave_lifetime)
 	_material.set_shader_parameter("field_half_length", half_l)
+	var wells := PackedVector4Array()
+	for w in cfg.wells:
+		wells.append(Vector4(w.position.x, w.position.y, w.mass, w.radius))
+	_material.set_shader_parameter("well_count", wells.size())
+	wells.resize(MAX_WELLS)  # new entries are zero
+	_material.set_shader_parameter("wells", wells)
 	material_override = _material
 
 

@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://config/ai/easy.tres" id="4_easy"]
 [ext_resource type="Resource" path="res://config/ai/normal.tres" id="5_normal"]
 [ext_resource type="Resource" path="res://config/ai/hard.tres" id="6_hard"]
+[ext_resource type="Script" path="res://src/core/gravity_well.gd" id="7_well"]
 
 [sub_resource type="Resource" id="Goal_speed_limit_1_1"]
 script = ExtResource("3_goal")
@@ -79,6 +80,11 @@ kind = 1
 amount = 5
 label = "Win 5–0"
 
+[sub_resource type="Resource" id="Well_speed_limit_3_1"]
+script = ExtResource("7_well")
+position = Vector2(-2.8, 0.8)
+mass = 30
+
 [sub_resource type="Resource" id="Level_speed_limit_3"]
 script = ExtResource("2_level")
 id = &"speed_limit_3"
@@ -87,6 +93,7 @@ intro = "Only moving masses pull late: a mass standing still is exactly where it
 overrides = {
 "c_gravity": 12.0
 }
+wells = Array[ExtResource("7_well")]([SubResource("Well_speed_limit_3_1")])
 ai_profile = ExtResource("5_normal")
 points_to_win = 5
 star_goals = Array[ExtResource("3_goal")]([SubResource("Goal_speed_limit_3_1"), SubResource("Goal_speed_limit_3_2"), SubResource("Goal_speed_limit_3_3")])

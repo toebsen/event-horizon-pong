@@ -12,6 +12,7 @@ const float WAVE_NUMBER = 5.0;
 const float WAVE_ENVELOPE = 1.4;
 const float WAVE_SPREAD = 0.4;
 const int MAX_WAVES = 8;
+const int MAX_WELLS = 4;
 
 uniform sampler2D hole_history : filter_nearest, repeat_disable;
 uniform int history_head = 0;
@@ -25,6 +26,8 @@ uniform float now = 0.0;
 uniform float wave_lifetime = 2.6;
 uniform vec4 waves[8]; // x, z, start_time, amplitude — size must equal MAX_WAVES
 uniform int wave_count = 0;
+uniform vec4 wells[4]; // x, z, mass, radius (unused here) — size must equal MAX_WELLS
+uniform int well_count = 0;
 uniform float field_half_length = 9.8;
 uniform vec3 color_low : source_color = vec3(0.106, 0.122, 0.353);
 uniform vec3 color_mid : source_color = vec3(0.478, 0.235, 1.0);
@@ -72,6 +75,13 @@ void vertex() {
 		vec3 s = retarded_state(row, p);
 		vec2 d = p - s.xy;
 		y -= DEPTH_SCALE * s.z / sqrt(dot(d, d) + DEPTH_SOFTENING);
+	}
+	// Wells never move, so their dent has no delay.
+	for (int i = 0; i < MAX_WELLS; i++) {
+		if (i < well_count) {
+			vec2 d = p - wells[i].xy;
+			y -= DEPTH_SCALE * wells[i].z / sqrt(dot(d, d) + DEPTH_SOFTENING);
+		}
 	}
 	y = max(y, -MAX_DEPTH);
 	for (int i = 0; i < MAX_WAVES; i++) {
