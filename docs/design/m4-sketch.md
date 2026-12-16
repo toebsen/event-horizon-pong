@@ -222,4 +222,11 @@ colour-safe palette and reduce-motion toggle are done.
 
 ## Accepted deviations
 
-(none yet)
+- **Einstein ring instead of starfield lensing (not yet accepted).** The sketch plans a lensing
+  shader on the `Starfield` and allows a faint Einstein ring on the hole when too few stars sit
+  behind the holes. Measured with `just screenshot`: none do. The starfield keeps its stars at
+  `y = |r·u| - 25` above the plane, which the 60° camera never looks at in portrait, so no star
+  is visible and a lensing shader on them does nothing. The starfield lensing shader was dropped;
+  the hole view draws a soft, faint Einstein ring glow instead (`einstein_ring.gdshader`), made
+  to fade out on both sides so it does not read as a boundary. Moving the stars into view is a
+  separate look change and is not done here.

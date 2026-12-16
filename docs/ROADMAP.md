@@ -100,10 +100,14 @@ Tools exist: perf overlay (F3 / three-finger tap), editor Debugger → Monitors 
 
 ## M4 — Polish & release
 
-- [ ] Visual polish: accretion-disk shader, lensing hint around holes, screen shake on waves.
+- [x] Visual polish: accretion-disk shader, lensing hint around holes, screen shake on waves.
+      *Disk shader (temperature, spiral streaks, Doppler beaming), a soft Einstein
+      ring as the lensing hint, and wave-arrival shake with a Settings toggle. On-device frame time not yet
+      measured.*
 - [ ] macOS, Linux and iOS exports verified on real machines (deferred from M1).
 - [ ] iOS export, store assets, privacy policy, accessibility (colour-blind safe palette option).
-      *The colour-blind safe palette option is done (Settings toggle, `Palette`); the rest is open.*
+      *The colour-blind safe palette option is done (Settings toggle, `Palette`), and so is the
+      reduce-motion toggle (Settings "Screen shake"); the rest is open.*
 - [ ] Daily anomaly mode (seeded modifiers).
 - [ ] Soft launch metrics hookup (privacy-friendly, opt-in).
 - [x] In-game Licenses screen (from the menu): the Godot notice from `Engine.get_license_text()`
