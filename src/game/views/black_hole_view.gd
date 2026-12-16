@@ -4,6 +4,7 @@ extends Node3D
 ## a "ghost" ring at the retarded position felt by the comet, and an aim line
 ## while holding a captured comet. Reads simulation state; never writes it.
 
+const DISK_SHADER := preload("res://src/game/views/accretion_disk.gdshader")
 const DISK_SPIN := 1.5
 const DISK_SPIN_HOLDING := 6.0
 const AIM_LENGTH := 2.6
@@ -11,6 +12,8 @@ const AIM_LENGTH := 2.6
 @export var show_aim: bool = false
 
 var _color: Color
+var _disk_material: ShaderMaterial
+var _disk_phase: float = 0.0
 var _instant_gravity: bool = false
 var _aim_mesh := ImmediateMesh.new()
 var _aim_material: StandardMaterial3D
@@ -41,7 +44,10 @@ func setup(cfg: SimConfig, color: Color) -> void:
 	_color = color
 	_instant_gravity = cfg.instant_gravity
 	_photon.material_override = ViewMaterials.unshaded(Color(1, 1, 1, 0.95), true)
-	_disk.material_override = ViewMaterials.unshaded(Color(color, 0.75), true)
+	_disk_material = ShaderMaterial.new()
+	_disk_material.shader = DISK_SHADER
+	_disk_material.set_shader_parameter(&"disk_color", color)
+	_disk.material_override = _disk_material
 	_ghost.material_override = ViewMaterials.unshaded(Color(color, 0.7), true)
 	_aim_material = ViewMaterials.unshaded(color.lightened(0.3), true)
 	_core.material_override = ViewMaterials.unshaded(Color.BLACK)
@@ -58,7 +64,8 @@ func update_from(sim: GravitySim, hole_index: int, delta: float) -> void:
 
 	position = Vector3(hole.position.x, sim.sheet_height(hole.position) * 0.55 + 0.1, hole.position.y)
 	scale = Vector3.ONE * sim.cfg.horizon_radius(hole.mass)
-	_disk.rotate_object_local(Vector3.UP, (DISK_SPIN_HOLDING if holding else DISK_SPIN) * delta)
+	_disk_phase = fposmod(_disk_phase + (DISK_SPIN_HOLDING if holding else DISK_SPIN) * delta, TAU)
+	_disk_material.set_shader_parameter(&"spin_phase", _disk_phase)
 
 	_ghost.visible = false
 	if comet.is_free() and not _instant_gravity:
