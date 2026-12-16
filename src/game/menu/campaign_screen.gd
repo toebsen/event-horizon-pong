@@ -6,6 +6,8 @@ extends Control
 
 const SCREEN_SCENE := "res://src/game/menu/campaign_screen.tscn"
 const CHAPTER_COLOR := Color("ff9a55")
+const STAR_SIZE := 30.0
+const STAR_MARGIN := 24.0
 
 @onready var _levels: VBoxContainer = %Levels
 @onready var _back: Button = %BackButton
@@ -15,14 +17,6 @@ const CHAPTER_COLOR := Color("ff9a55")
 static func open(tree: SceneTree) -> void:
 	var scene := load(SCREEN_SCENE) as PackedScene
 	tree.change_scene_to_node(scene.instantiate())
-
-
-## "★★☆": one star per goal of `level`, filled for each bit set in `mask`.
-static func stars_text(level: LevelDef, mask: int) -> String:
-	var text := ""
-	for i in level.star_goals.size():
-		text += "★" if mask & (1 << i) != 0 else "☆"
-	return text
 
 
 func _ready() -> void:
@@ -40,6 +34,8 @@ func _ready() -> void:
 			if focus == null and not button.disabled and Progress.model.stars(level.id) == 0:
 				focus = button
 	_back.pressed.connect(_leave)
+	# Android back is handled here (see `_notification`), so the engine must not quit on it.
+	get_tree().set_quit_on_go_back(false)
 	(focus if focus != null else _back).grab_focus()
 
 
@@ -47,6 +43,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		_leave()
 		get_viewport().set_input_as_handled()
+
+
+func _exit_tree() -> void:
+	get_tree().set_quit_on_go_back(true)
 
 
 func _notification(what: int) -> void:
@@ -57,20 +57,26 @@ func _notification(what: int) -> void:
 func _level_button(campaign: CampaignDef, level: LevelDef) -> Button:
 	var button := Button.new()
 	button.name = level.id
-	button.text = (
-		"%s  %s  %s"
-		% [campaign.number_of(level), level.title, stars_text(level, Progress.model.stars(level.id))]
-	)
+	button.text = "%s  %s" % [campaign.number_of(level), level.title]
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.custom_minimum_size = Vector2(0, 72)
 	button.add_theme_font_size_override("font_size", 28)
 	button.disabled = not Progress.model.is_unlocked(campaign, level)
+	var stars := StarRow.new()
+	stars.name = "Stars"
+	stars.star_size = STAR_SIZE
+	stars.configure(level.star_goals.size(), Progress.model.stars(level.id))
+	button.add_child(stars)
+	# Right-aligned and centred on the button, over its text row.
+	stars.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+	stars.offset_left = -stars.custom_minimum_size.x - STAR_MARGIN
+	stars.offset_right = -STAR_MARGIN
 	button.pressed.connect(_play.bind(level))
 	return button
 
 
 func _play(level: LevelDef) -> void:
-	Match.launch(get_tree(), MatchSetup.for_level(MatchSetup.DEFAULT_CONFIG, MatchSetup.CAMPAIGN, level))
+	Match.launch(get_tree(), MatchSetup.campaign_level(level))
 
 
 func _leave() -> void:

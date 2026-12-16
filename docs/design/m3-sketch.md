@@ -312,23 +312,23 @@ static func for_level(base: SimConfig, campaign: CampaignDef, level: LevelDef) -
 
 ## Draft content: 12 levels (4 per chapter)
 
-| Level | Modifier on top of the chapter | AI | Goals 2 and 3 |
-|---|---|---|---|
-| **Ch 1 Newton** | `instant_gravity`, `horizons = false` | | |
-| 1.1 First orbit | none | easy | win by 2 · win by 3 |
-| 1.2 Narrow tube | `half_width` 4.5 | easy | win by 3 · win to 0 |
-| 1.3 A moon | one well at (2.5, 0), mass 30 | normal | win by 2 · win by 3 |
-| 1.4 Newton's duel | none | normal | win by 3 · win to 0 |
-| **Ch 2 Speed limit** | `horizons = false` | | |
-| 2.1 Barely late | `c_gravity` 30 | easy | win by 2 · win by 3 |
-| 2.2 Ghost rings | `c_gravity` 16 (default) | normal | win by 2 · win by 3 |
-| 2.3 Still planet | `c_gravity` 12, one well at (0, -2.5) | normal | win by 3 · win to 0 |
-| 2.4 Slow light | `c_gravity` 10 | hard | win by 2 · win by 3 |
-| **Ch 3 Horizons** | none (the full game) | | |
-| 3.1 Big appetite | `horizon_per_mass` 0.013 | easy | win by 3 · no captures |
-| 3.2 The disk | none | normal | win by 3 · no captures |
-| 3.3 Binary field | two wells at (±3, 0), mass 25 | normal | win by 3 · at most 2 captures |
-| 3.4 Event horizon | none | hard | win by 3 · no captures |
+| Level | Modifier on top of the chapter | Wells (x, z · mass) | AI | Goals 2 and 3 |
+|---|---|---|---|---|
+| **Ch 1 Newton** | `instant_gravity`, `horizons = false` | | | |
+| 1.1 First orbit | none | | easy | win by 2 · win by 3 |
+| 1.2 Narrow tube | `half_width` 4.5 | | easy | win by 3 · win to 0 |
+| 1.3 A moon | none | (2.5, 0) · 30 | normal | win by 2 · win by 3 |
+| 1.4 Newton's duel | none | | normal | win by 3 · win to 0 |
+| **Ch 2 Speed limit** | `horizons = false` | | | |
+| 2.1 Barely late | `c_gravity` 30 | | easy | win by 2 · win by 3 |
+| 2.2 Ghost rings | `c_gravity` 16 (default) | | normal | win by 2 · win by 3 |
+| 2.3 Still planet | `c_gravity` 12 | (-2.8, 0.8) · 30 | normal | win by 3 · win to 0 |
+| 2.4 Slow light | `c_gravity` 10 | | hard | win by 2 · win by 3 |
+| **Ch 3 Horizons** | none (the full game) | | | |
+| 3.1 Big appetite | `horizon_per_mass` 0.013 | | easy | win by 3 · no captures |
+| 3.2 The disk | none | | normal | win by 3 · no captures |
+| 3.3 Binary field | none | (-3, 0) · 25 and (3, 0) · 25 | normal | win by 3 · at most 2 captures |
+| 3.4 Event horizon | none | | hard | win by 3 · no captures |
 
 "Win to 0" is `MARGIN` with `amount = points_to_win`. Goal 1 is always "win". The GDD's "win
 without capturing" only makes sense from chapter 3 on, because in chapters 1–2 it's free.
@@ -376,19 +376,41 @@ without capturing" only makes sense from chapter 3 on, because in chapters 1–2
 
 ## Proposed deviations (not yet accepted)
 
-- Step 5 moves the 2.3 "Still planet" well from (0, -2.5) to (-2.8, 0.8): z = -2.5 is inside the
-  opponent's zone (-8.6..-1.5), which the placement rule forbids. It also adds `SheetMath.dent`,
-  the one dent formula that holes and wells share, and the data test rejects a `wells` override key.
+The owner decides which of these become accepted. Listed by the step they belong to.
 
 - Step 1 has no debug menu entry. It ships the real level 3.2 ("The disk") instead of a
   placeholder, and a test plays it as a match (`test_a_level_plays_as_a_match`). The menu entry
   arrives with the campaign screen in step 3.
+- Step 1 moves override validation into core: `SimConfig.override_errors(overrides)` (unknown key,
+  wrong type, `wells`) instead of a checker inside the data test, and `with_overrides` skips and
+  `push_error`s a bad key.
 - Step 2 adds `BlackHoleView.setup(cfg)`, called from `match.gd`, so the view reads the flags
   once. It also adds `--set=name=value` to `tests/capture/capture.gd` for screenshots of other
   configs.
+- Step 2 gives a hole without a horizon a body: `SimConfig.body_radius` (0.5) and
+  `SimConfig.hole_softening()`, which the sim and the planner read. A point mass trapped the
+  comet in the owner's playtest (the speed cap drains its energy on every deep pass). The sketch
+  said "Newtonian point mass". With no horizon the capture radius is 0, so the near-miss haptic
+  tick never fires in Newton and Speed-limit levels.
 - Step 3 is split in two, with progress in between, so the campaign screen gets real stars and
   unlocks the first time it is built:
   - **3a:** capture count, star evaluation and the 12 levels (core and data).
   - **4:** progress.
   - **3b:** fact card, intro and result panels, campaign screen, and a hint without capture
     wording in levels with no horizons.
+- Step 3b adds `MatchDirector`, with `TutorialDirector` and a new `CampaignDirector` on it. The
+  campaign's intro cards, star recording and Next live in `CampaignDirector` rather than in
+  `match.gd`, and `MatchSetup.exit_scene()` says where Menu goes.
+- Step 3b draws the stars (`StarRow`) instead of typing the ★ and ☆ glyphs, which the default
+  font lacks on some platforms (web).
+- Step 3b makes Android back on the campaign and settings screens return to the menu: they turn
+  `quit_on_go_back` off while open, as the pause menu does. The main menu's sub pages had the
+  same bug.
+- Step 4: `Progress` refuses to save over a file it could not read, and `save_progress` reports a
+  failed write. `capture.gd` redirects it to a scratch file.
+- Step 5 moves the 2.3 "Still planet" well from (0, -2.5) to (-2.8, 0.8): z = -2.5 is inside the
+  opponent's zone (-8.6..-1.5), which the placement rule forbids. It also adds `SheetMath.dent`,
+  the one dent formula that holes and wells share, and the data test rejects a `wells` override key.
+- Step 5 adds `SimConfig.well_data()` (one packed form for the planner and the grid) and a
+  `PlannerAI.probe` test hook, which `tests/unit/test_planner_parity.gd` uses to check the
+  planner's inlined gravity against the sim's.

@@ -74,7 +74,7 @@ Nothing comes back out of an event horizon, so the comet never crosses one. It i
 ### 5.5 Gravitational waves
 
 - Emitted on capture (amp 0.9), spit (0.55), goal (0.6) and sharp jerks (0.12, 0.3 s cooldown).
-- Travel at `c`, rendered as ripples on the grid. **Currently cosmetic.**
+- Travel at `c`, rendered as ripples on the grid. **Cosmetic by default**: they only push the comet when `wave_kick` is above 0 (below).
 - With instant gravity (Newtonian levels) there are no waves: Newtonian gravity carries no radiation, so nothing is emitted.
 - With `wave_kick` above 0 (off by default, planned for the Waves chapter) a passing wave pushes the comet down the ripple's slope. Real physics: a gravitational wave stretches and squeezes space, and the comet rides that strain. This is exaggerated: real strain moves test masses relative to each other, not a single free mass.
 - Planned: +/× polarization; quadrupole rule — only accelerating, asymmetric mass radiates.
@@ -138,7 +138,7 @@ Flow: the main menu's Campaign button opens level select, one section per chapte
 - **Mouse:** move = target, click/release = spit (mouse is mapped to touch emulation).
 - **Keyboard:** WASD / arrows move, Space = spit. In local versus the bottom player (P1) uses the arrows and Enter, the top player (P2) WASD and Space.
 - **Local versus touch:** each player drags in their own half of the screen; a finger only steers the hole whose half it touched down in. The top player's hole sits ahead of their finger, toward the bottom, the same picture turned around. Haptics treat both holes as the holder's: every goal buzzes as a goal for.
-- Haptics (felt from the player's side, off in the Settings screen): a faint tick when the comet escapes a close pass by your hole (a near miss of the capture radius), heavy on your capture, short and crisp on your spit, a firm buzz for your goal, a long dull one for a goal against, and a strong or long-faint pulse when the match is won or lost. AI captures and spits don't vibrate. Pulses live in `config/haptics/default_haptics.tres`.
+- Haptics (felt from the player's side, off in the Settings screen): a faint tick when the comet escapes a close pass by your hole (a near miss of the capture radius), heavy on your capture, short and crisp on your spit, a firm buzz for your goal, a long dull one for a goal against, and a strong or long-faint pulse when the match is won or lost. AI captures and spits don't vibrate. With no event horizon (the Newton and Speed-limit chapters) nothing can be captured, so the capture radius is 0 and there is no near-miss tick; this is intended. Pulses live in `config/haptics/default_haptics.tres`.
 
 ## 8. Presentation
 

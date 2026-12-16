@@ -23,12 +23,20 @@ func _level(id: StringName) -> LevelDef:
 	return level
 
 
+## A progress node on the scratch file.
+func _node(model: CampaignProgress = null) -> Node:
+	var node := PROGRESS_SCRIPT.new() as Node
+	node.set("path", TEST_CFG)
+	if model != null:
+		node.set("model", model)
+	return node
+
+
 func _roundtrip(model: CampaignProgress) -> CampaignProgress:
-	var saver := PROGRESS_SCRIPT.new() as Node
-	saver.set("model", model)
-	saver.call("save_progress", TEST_CFG)
-	var loader := PROGRESS_SCRIPT.new() as Node
-	loader.call("load_progress", TEST_CFG)
+	var saver := _node(model)
+	saver.call("save_progress")
+	var loader := _node()
+	loader.call("load_progress")
 	var loaded: CampaignProgress = loader.get("model")
 	saver.free()
 	loader.free()
@@ -79,8 +87,8 @@ func test_progress_survives_a_save_and_an_unknown_id_is_kept() -> void:
 
 func test_a_missing_file_is_empty_progress() -> void:
 	DirAccess.remove_absolute(TEST_CFG)
-	var loader := PROGRESS_SCRIPT.new() as Node
-	loader.call("load_progress", TEST_CFG)
+	var loader := _node()
+	loader.call("load_progress")
 	var loaded: CampaignProgress = loader.get("model")
 	assert_eq(loaded.to_dict().size(), 0)
 	loader.free()
@@ -92,8 +100,8 @@ func test_a_hand_edited_file_loses_only_its_bad_entries() -> void:
 	edited.set_value("stars", "a2", "lots")
 	edited.set_value("stars", "b1", -1)
 	edited.save(TEST_CFG)
-	var loader := PROGRESS_SCRIPT.new() as Node
-	loader.call("load_progress", TEST_CFG)
+	var loader := _node()
+	loader.call("load_progress")
 	var loaded: CampaignProgress = loader.get("model")
 	assert_eq(loaded.stars(&"a1"), 0b011, "the good entry stays")
 	assert_eq(loaded.stars(&"a2"), 0, "a string is ignored")
@@ -108,3 +116,34 @@ func test_the_autoload_exists_and_opens_the_first_real_level() -> void:
 	assert_true(node != null, "Progress autoload is registered")
 	var campaign := load("res://config/campaign/campaign.tres") as CampaignDef
 	assert_true(CampaignProgress.new().is_unlocked(campaign, campaign.levels()[0]))
+
+
+func test_an_unreadable_file_is_not_overwritten() -> void:
+	var garbage := FileAccess.open(TEST_CFG, FileAccess.WRITE)
+	garbage.store_string("[stars\na1 = = =\n")
+	garbage.close()
+	var node := _node()
+	node.call("load_progress")
+	var model: CampaignProgress = node.get("model")
+	model.record(&"a1", 0b001)
+	assert_false(node.call("save_progress"), "refuses")
+	assert_eq(FileAccess.get_file_as_string(TEST_CFG), "[stars\na1 = = =\n", "the file is untouched")
+	node.free()
+	DirAccess.remove_absolute(TEST_CFG)
+
+
+func test_a_missing_file_can_be_saved() -> void:
+	DirAccess.remove_absolute(TEST_CFG)
+	var node := _node()
+	node.call("load_progress")
+	assert_true(node.call("save_progress"), "a first save is fine")
+	assert_true(FileAccess.file_exists(TEST_CFG))
+	node.free()
+	DirAccess.remove_absolute(TEST_CFG)
+
+
+func test_a_failed_write_is_reported() -> void:
+	var node := _node()
+	node.set("path", "user://no_such_directory/progress.cfg")
+	assert_false(node.call("save_progress"), "the folder does not exist")
+	node.free()

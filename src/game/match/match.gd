@@ -7,12 +7,10 @@ extends Node3D
 ##   _process (render rate):         views read sim state
 ## Gameplay rules live in src/core; this script only orchestrates.
 
-const MENU_SCENE := "res://src/game/menu/main_menu.tscn"
-const CAMPAIGN_SCENE := "res://src/game/menu/campaign_screen.tscn"
 ## Loaded by path when needed: a `preload` of this scene from its own script would be cyclic.
 const MATCH_SCENE := "res://src/game/match/match.tscn"
-const DIRECTOR_SCENE := preload("res://src/game/tutorial/tutorial_director.tscn")
-const CARD_SCENE := preload("res://src/game/ui/fact_card.tscn")
+const TUTORIAL_DIRECTOR_SCENE := preload("res://src/game/tutorial/tutorial_director.tscn")
+const CAMPAIGN_DIRECTOR_SCENE := preload("res://src/game/campaign/campaign_director.tscn")
 # Hole colours are set on the view instances in match.tscn (views build their
 # materials in their own _ready, which runs before this one).
 # Editor Debugger > Monitors graphs these (max ms over the PerfStats window).
@@ -30,10 +28,8 @@ var perf := PerfStats.new()
 
 var _controls: Array[PlayerControl] = []
 var _ais: Array[PlannerAI] = []
-var _director: TutorialDirector
-var _card: FactCard
-## Campaign intro cards still to show, each as [title, body, button text].
-var _intro_cards: Array[PackedStringArray] = []
+## Runs the tutorial or the campaign level. Null in the other modes.
+var _director: MatchDirector
 ## Display names of hole 0 and hole 1.
 var _names: PackedStringArray
 
@@ -73,8 +69,6 @@ func _ready() -> void:
 	_haptics.setup(humans)
 	_hud.setup(_names)
 	_hud.set_hint(_hint_text(humans.size() > 1, sim.cfg.horizons))
-	if setup.mode == MatchSetup.Mode.TUTORIAL:
-		_start_tutorial()
 
 	sim.swallowed.connect(_on_swallowed)
 	sim.spat.connect(_on_spat)
@@ -83,13 +77,17 @@ func _ready() -> void:
 	sim.match_over.connect(_on_match_over)
 	_hud.restart_requested.connect(_restart)
 	_hud.menu_requested.connect(_quit_to_menu)
-	_hud.next_requested.connect(_play_next)
 	_pause_menu.restart_requested.connect(_restart)
 	_pause_menu.quit_requested.connect(_quit_to_menu)
 
 	_hud.set_score(sim.score)
-	if setup.mode == MatchSetup.Mode.CAMPAIGN:
-		_start_campaign()
+	_director = _make_director()
+	if _director != null:
+		add_child(_director)
+		_director.card_opened.connect(_on_card_opened)
+		_director.card_closed.connect(_on_card_closed)
+		_director.finished.connect(_quit_to_menu)
+		_director.setup(setup, sim, _hud)
 	_perf_overlay.stats = perf
 	Performance.add_custom_monitor(MONITOR_AI, perf.max_value.bind(&"ai"))
 	Performance.add_custom_monitor(MONITOR_SIM, perf.max_value.bind(&"sim"))
@@ -180,13 +178,7 @@ func _restart() -> void:
 
 
 func _quit_to_menu() -> void:
-	var is_campaign := setup.mode == MatchSetup.Mode.CAMPAIGN
-	get_tree().change_scene_to_file(CAMPAIGN_SCENE if is_campaign else MENU_SCENE)
-
-
-func _play_next() -> void:
-	var next := MatchSetup.CAMPAIGN.next_level(setup.level)
-	launch(get_tree(), MatchSetup.for_level(MatchSetup.DEFAULT_CONFIG, MatchSetup.CAMPAIGN, next))
+	get_tree().change_scene_to_file(setup.exit_scene())
 
 
 func _on_match_over(winner_index: int) -> void:
@@ -197,19 +189,9 @@ func _on_match_over(winner_index: int) -> void:
 		_hud.show_match_over("YOU WIN!", PLAYER_TOAST)
 	else:
 		_hud.show_match_over("AI WINS", OPPONENT_TOAST)
-	if setup.mode == MatchSetup.Mode.CAMPAIGN:
-		_record_campaign_result()
+	if _director != null:
+		_director.match_over(sim)
 	Events.match_ended.emit(winner_index)
-
-
-## Keeps the stars this match earned and tells the HUD which goals were met and what comes next.
-func _record_campaign_result() -> void:
-	var mask := setup.level.stars_earned(sim)
-	if Progress.model.record(setup.level.id, mask):
-		Progress.save_progress()
-	var next := MatchSetup.CAMPAIGN.next_level(setup.level)
-	var has_next := next != null and Progress.model.is_unlocked(MatchSetup.CAMPAIGN, next)
-	_hud.show_campaign_result(setup.level, mask, has_next)
 
 
 func _add_control(hole_index: int) -> void:
@@ -239,39 +221,13 @@ static func _hint_text(versus: bool, horizons: bool) -> String:
 	return "Drag to steer · captured it? move sideways to aim, lift finger / Space to SPIT"
 
 
-func _start_tutorial() -> void:
-	_director = DIRECTOR_SCENE.instantiate() as TutorialDirector
-	add_child(_director)
-	_director.setup(setup.tutorial, sim, _hud)
-	_director.card_opened.connect(_on_card_opened)
-	_director.card_closed.connect(_on_card_closed)
-	_director.finished.connect(_quit_to_menu)
-	_hud.set_score_visible(false)
-
-
-## Opens the chapter intro (before the chapter's first level only), then the level's card.
-func _start_campaign() -> void:
-	_card = CARD_SCENE.instantiate() as FactCard
-	add_child(_card)
-	_card.opened.connect(_on_card_opened)
-	_card.closed.connect(_on_card_closed)
-	_card.closed.connect(_show_next_intro)
-	if setup.intro_seen:
-		return
-	setup.intro_seen = true
-	var chapter := MatchSetup.CAMPAIGN.chapter_of(setup.level)
-	if chapter.levels[0] == setup.level:
-		_intro_cards.append(PackedStringArray([chapter.title, chapter.intro, "Continue"]))
-	var number := MatchSetup.CAMPAIGN.number_of(setup.level)
-	_intro_cards.append(PackedStringArray(["%s %s" % [number, setup.level.title], setup.level.intro, "Play"]))
-	_show_next_intro()
-
-
-func _show_next_intro() -> void:
-	if _intro_cards.is_empty():
-		return
-	var card: PackedStringArray = _intro_cards.pop_front()
-	_card.open(card[0], card[1], FactCard.NO_DIAGRAM, card[2])
+func _make_director() -> MatchDirector:
+	match setup.mode:
+		MatchSetup.Mode.TUTORIAL:
+			return TUTORIAL_DIRECTOR_SCENE.instantiate() as MatchDirector
+		MatchSetup.Mode.CAMPAIGN:
+			return CAMPAIGN_DIRECTOR_SCENE.instantiate() as MatchDirector
+	return null
 
 
 ## The pause menu must be off before the tree pauses: disabling it resumes the game.

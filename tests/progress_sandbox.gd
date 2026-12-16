@@ -13,10 +13,12 @@ func begin() -> void:
 	_real_path = Progress.path
 	_real_model = Progress.model
 	Progress.path = PATH
-	Progress.model = CampaignProgress.new()
+	DirAccess.remove_absolute(PATH)
+	Progress.load_progress()  # empty, and writable whatever state the real file is in
 
 
 func end() -> void:
 	Progress.path = _real_path
+	Progress.load_progress()  # re-checks that the real file can be read
 	Progress.model = _real_model
 	DirAccess.remove_absolute(PATH)

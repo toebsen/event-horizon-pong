@@ -36,11 +36,8 @@ func _cleanup(node: Match) -> void:
 ## `scorer` puts the comet across the opponent's (PLAYER scores) or the player's goal line,
 ## `times` times.
 func _score(node: Match, scorer: int, times: int) -> void:
-	var from_z := -9.55 if scorer == GravitySim.PLAYER else 9.55
 	for _i in times:
-		node.sim.comet.state = Comet.State.FREE
-		node.sim.comet.position = Vector2(0.0, from_z)
-		node.sim.comet.velocity = Vector2(0.0, 12.0 * signf(from_z))
+		ForcedGoal.aim(node.sim, scorer)
 		node._physics_process(DT)
 
 
@@ -107,6 +104,7 @@ func test_a_won_match_records_its_stars_and_offers_the_next_level() -> void:
 	assert_eq(_label(node, "ResultLabel").text, "YOU WIN!")
 	assert_eq((node.find_child("GoalsBox", true, false) as Control).get_child_count(), 3)
 	assert_true((node.find_child("NextButton", true, false) as Button).visible, "level 2 is open")
+	assert_eq((node.find_child("RestartButton", true, false) as Button).text, "Retry")
 	var saved := ConfigFile.new()
 	assert_eq(saved.load(Progress.path), OK, "written to disk")
 	assert_eq(saved.get_value(Progress.SECTION, String(_level(0).id)), 0b111)
@@ -117,10 +115,10 @@ func test_the_result_panel_marks_only_the_goals_met_this_match() -> void:
 	var node := _campaign_match(0, false)
 	_score(node, GravitySim.OPPONENT, 3)
 	_score(node, GravitySim.PLAYER, node.sim.cfg.points_to_win)
-	var marks: Array[String] = []
-	for goal: Label in (node.find_child("GoalsBox", true, false) as Control).get_children():
-		marks.append(goal.text.substr(0, 1))
-	assert_eq(marks, ["★", "★", "☆"] as Array[String], "won 5-3: win and win by 2, not by 3")
+	var marks: Array[int] = []
+	for line: Control in (node.find_child("GoalsBox", true, false) as Control).get_children():
+		marks.append((line.find_child("Stars", true, false) as StarRow).lit_count())
+	assert_eq(marks, [1, 1, 0] as Array[int], "won 5-3: win and win by 2, not by 3")
 	assert_eq(Progress.model.stars(_level(0).id), 0b011)
 	_cleanup(node)
 

@@ -6,11 +6,13 @@ extends SceneTree
 ## --set=instant_gravity=true --set=horizons=false. Run it with `just godot` to pass them.
 ## Campaign: --level=<id> plays that level (the intro card shows), --result=win|lose ends it at
 ## once, --skip-intro plays it without the cards, and --stars=<id>=<mask> (repeatable) fakes
-## progress for the campaign screen. Progress is
-## never saved. Needs the autoloads, so run it with `just godot`.
+## progress for the campaign screen. The real save is never read or written: Progress starts
+## empty and saves to a scratch file that is deleted at the end. Needs the autoloads, so run it
+## with `just godot`.
 
 const SETUP_SCRIPT := "res://src/game/match/match_setup.gd"
 const BASE_CONFIG := "res://config/default_sim_config.tres"
+const SCRATCH_PROGRESS := "user://capture_progress.cfg"
 
 var _frames_left: int = 180
 var _out: String = "build/screenshot.png"
@@ -44,6 +46,10 @@ func _initialize() -> void:
 		elif arg.begins_with("--stars="):
 			var pair := arg.trim_prefix("--stars=").split("=", true, 1)
 			_stars[pair[0]] = int(pair[1])
+	if not _overrides.is_empty() and _level_id != "":
+		printerr("--set cannot be combined with --level: a level sets its own rules")
+		quit(1)
+		return
 	var packed := load(scene_path) as PackedScene
 	if packed == null:
 		printerr("Cannot load scene: ", scene_path)
@@ -54,6 +60,11 @@ func _initialize() -> void:
 		# Loaded at run time: MatchSetup needs the autoloads, which a `-s` script cannot compile against.
 		var setup_script: GDScript = load(SETUP_SCRIPT)
 		var base := load(BASE_CONFIG) as SimConfig
+		var errors := base.override_errors(_overrides)
+		if not errors.is_empty():
+			printerr("Bad --set: ", ", ".join(errors))
+			quit(1)
+			return
 		var setup: Variant = setup_script.call(
 			"vs_ai", base.with_overrides(_overrides), MatchRules.new(), AIProfile.new()
 		)
@@ -68,8 +79,7 @@ func _set_level(instance: Node) -> void:
 	var campaign: Resource = setup_script.get("CAMPAIGN")
 	for level: Resource in campaign.call("levels"):
 		if str(level.get("id")) == _level_id:
-			var base := load(BASE_CONFIG) as SimConfig
-			var setup: Variant = setup_script.call("for_level", base, campaign, level)
+			var setup: Variant = setup_script.call("campaign_level", level)
 			setup.set("intro_seen", _skip_intro or _result != "")
 			instance.set("setup", setup)
 			return
@@ -79,19 +89,20 @@ func _set_level(instance: Node) -> void:
 ## Plays the match to its end: the player (win) or the opponent (lose) scores every point.
 func _finish_match(instance: Node) -> void:
 	var sim: GravitySim = instance.get("sim")
-	var from_z := -9.55 if _result == "win" else 9.55
+	var scorer := GravitySim.PLAYER if _result == "win" else GravitySim.OPPONENT
 	for _i in sim.cfg.points_to_win:
-		sim.comet.state = Comet.State.FREE
-		sim.comet.position = Vector2(0.0, from_z)
-		sim.comet.velocity = Vector2(0.0, 12.0 * signf(from_z))
+		ForcedGoal.aim(sim, scorer)
 		instance.call("_physics_process", 1.0 / 60.0)
 
 
 func _process(_delta: float) -> bool:
 	if _instance.get_parent() == null:
 		# Added on the first frame: the autoloads load their saved data after _initialize.
+		var progress := root.get_node("Progress")
+		progress.set("path", SCRATCH_PROGRESS)
+		progress.call("load_progress")  # the scratch file does not exist: start empty
 		for id: String in _stars:
-			root.get_node("Progress").get("model").record(StringName(id), _stars[id])
+			progress.get("model").record(StringName(id), _stars[id])
 		root.add_child(_instance)
 	_frames_left -= 1
 	if _result != "" and _frames_left == 20:
@@ -100,6 +111,7 @@ func _process(_delta: float) -> bool:
 		return false
 	var image: Image = root.get_texture().get_image()
 	DirAccess.make_dir_recursive_absolute(_out.get_base_dir())
+	DirAccess.remove_absolute(SCRATCH_PROGRESS)
 	var err := image.save_png(_out)
 	print("Saved %s (%dx%d): %s" % [_out, image.get_width(), image.get_height(), error_string(err)])
 	quit(0 if err == OK else 1)

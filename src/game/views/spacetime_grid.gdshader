@@ -26,7 +26,7 @@ uniform float now = 0.0;
 uniform float wave_lifetime = 2.6;
 uniform vec4 waves[8]; // x, z, start_time, amplitude — size must equal MAX_WAVES
 uniform int wave_count = 0;
-uniform vec4 wells[4]; // x, z, mass, radius (unused here) — size must equal MAX_WELLS
+uniform vec4 wells[4]; // x, z, mass, radius² (unused here) — size must equal MAX_WELLS
 uniform int well_count = 0;
 uniform float field_half_length = 9.8;
 uniform vec3 color_low : source_color = vec3(0.106, 0.122, 0.353);

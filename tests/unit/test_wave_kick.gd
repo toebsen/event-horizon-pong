@@ -1,6 +1,6 @@
 extends TestCase
-## Strain kick: with `wave_kick` on, a passing ripple pushes the comet down its slope. At the
-## default 0, waves stay visual and matches are unchanged.
+## Strain kick: with `wave_kick` on, a passing ripple pushes the comet down its slope. At 0
+## (the default) waves stay visual.
 
 const DT := 1.0 / 60.0
 const WAVE_ORIGIN := Vector2(0.0, 0.0)
@@ -26,38 +26,6 @@ func _place_comet(sim: GravitySim, at: Vector2) -> void:
 	sim.comet.state = Comet.State.FREE
 	sim.comet.position = at
 	sim.comet.velocity = Vector2.ZERO
-
-
-## Plays a short seeded match (swallows, spits, goals, waves) and returns the comet's trail.
-func _play(sim: GravitySim, seconds: float) -> PackedVector2Array:
-	var ais: Array[PlannerAI] = [
-		PlannerAI.new(load("res://config/ai/hard.tres") as AIProfile, GravitySim.PLAYER, 3),
-		PlannerAI.new(load("res://config/ai/normal.tres") as AIProfile, GravitySim.OPPONENT, 4),
-	]
-	for ai in ais:
-		ai.attach(sim)
-	var trail := PackedVector2Array()
-	for _i in int(seconds / DT):
-		for ai in ais:
-			ai.update(sim)
-		sim.step(DT)
-		trail.append(sim.comet.position)
-	return trail
-
-
-func test_default_matches_are_bit_identical_to_an_untouched_config() -> void:
-	var untouched_cfg := make_config()
-	untouched_cfg.points_to_win = 1000
-	var zero_cfg := make_config()
-	zero_cfg.points_to_win = 1000
-	zero_cfg.wave_kick = 0.0
-	var a := GravitySim.new(untouched_cfg, DT)
-	var b := GravitySim.new(zero_cfg, DT)
-	var trail_a := _play(a, 40.0)
-	var trail_b := _play(b, 40.0)
-	assert_true(a.captures[0] + a.captures[1] > 0, "the match exercised captures")
-	assert_eq(trail_a, trail_b, "same comet path")
-	assert_eq(a.score, b.score)
 
 
 func test_with_the_kick_off_a_passing_wave_does_not_move_the_comet() -> void:

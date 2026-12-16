@@ -64,8 +64,14 @@ func _notification(what: int) -> void:
 		_go_back()
 
 
+func _exit_tree() -> void:
+	get_tree().set_quit_on_go_back(true)
+
+
 func _show(page: Page) -> void:
 	_page = page
+	# Android back climbs a page, so only the root page lets the engine quit on it.
+	get_tree().set_quit_on_go_back(page == Page.ROOT)
 	for key: Page in _pages:
 		_pages[key].visible = key == page
 	_first_buttons[page].grab_focus()

@@ -25,6 +25,10 @@ func _button(level: LevelDef) -> Button:
 	return _screen.find_child(String(level.id), true, false) as Button
 
 
+func _stars(level: LevelDef) -> StarRow:
+	return _button(level).find_child("Stars", true, false) as StarRow
+
+
 func _cleanup() -> void:
 	_screen.free()
 	_progress.end()
@@ -67,8 +71,24 @@ func test_a_star_on_level_one_opens_level_two_and_no_more() -> void:
 func test_a_level_shows_its_number_title_and_stars() -> void:
 	_open()
 	var level := MatchSetup.CAMPAIGN.levels()[1]
-	assert_eq(_button(level).text, "1.2  %s  ☆☆☆" % level.title)
+	assert_eq(_button(level).text, "1.2  %s" % level.title)
+	assert_eq(_stars(level).lit_count(), 0)
 	Progress.model.record(level.id, 0b101)
 	_reopen()
-	assert_eq(_button(level).text, "1.2  %s  ★☆★" % level.title)
+	assert_eq(_stars(level).lit_count(), 2, "the first and third goal")
+	assert_true(StarRow.is_lit(0b101, 2) and not StarRow.is_lit(0b101, 1))
+	_cleanup()
+
+
+func test_android_back_returns_to_the_menu_and_does_not_quit_the_app() -> void:
+	_open()
+	var tree := Engine.get_main_loop() as SceneTree
+	assert_false(tree.quit_on_go_back, "the screen handles back itself")
+	# The menu that replaces the screen starts the tutorial on a first run: it has been seen.
+	Settings.tutorial_seen = true
+	tree.current_scene = _screen
+	_screen.notification(Node.NOTIFICATION_WM_GO_BACK_REQUEST)
+	assert_false(_screen.is_inside_tree(), "the screen is being replaced by the menu")
+	tree.current_scene = null
+	assert_true(tree.quit_on_go_back, "back is the engine's again once the screen is gone")
 	_cleanup()

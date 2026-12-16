@@ -43,9 +43,7 @@ func setup(sim: GravitySim) -> void:
 	_material.set_shader_parameter("retarded_iterations", cfg.retarded_iterations)
 	_material.set_shader_parameter("wave_lifetime", cfg.wave_lifetime)
 	_material.set_shader_parameter("field_half_length", half_l)
-	var wells := PackedVector4Array()
-	for w in cfg.wells:
-		wells.append(Vector4(w.position.x, w.position.y, w.mass, w.radius))
+	var wells := cfg.well_data()
 	_material.set_shader_parameter("well_count", wells.size())
 	wells.resize(MAX_WELLS)  # new entries are zero
 	_material.set_shader_parameter("wells", wells)

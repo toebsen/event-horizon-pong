@@ -32,8 +32,11 @@ extends Resource
 ## Refinement steps when solving for the delayed position (CPU and GPU).
 @export var retarded_iterations: int = 3
 
-## Fixed masses on the field (campaign levels). Read-only at runtime. The data test keeps them
-## to the grid shader's `MAX_WELLS` and off the holes' zones and the serve point.
+## Fixed masses on the field (campaign levels). Read-only at runtime. `duplicate()` (and so
+## `with_overrides`) copies the array by reference: the copy shares its wells with the original,
+## so assign a new array instead of editing this one. The data test keeps them to the grid
+## shader's `MAX_WELLS` and off the holes' zones and the serve point. Read them for physics
+## through `well_data()`.
 @export var wells: Array[GravityWell] = []
 
 @export_group("Black holes")
@@ -116,7 +119,7 @@ extends Resource
 
 @export_group("Waves")
 ## How hard a passing ripple pushes the comet down the ripple's slope (acceleration per unit of
-## slope). 0 = ripples are only visual. No level sets it yet; it is for the Waves chapter.
+## slope). 0 = ripples are only visual.
 @export var wave_kick: float = 0.0
 ## Ripple height on a swallow.
 @export var wave_amp_swallow: float = 0.9
@@ -161,10 +164,60 @@ func hole_softening() -> float:
 	return softening if horizons else body_radius * body_radius
 
 
+## The wells as one vector each: (x, z, mass, radius²), the radius² being the Plummer softening of
+## its pull. The planner's inlined physics and the grid shader read this form.
+func well_data() -> PackedVector4Array:
+	var data := PackedVector4Array()
+	for w in wells:
+		data.append(Vector4(w.position.x, w.position.y, w.mass, w.radius * w.radius))
+	return data
+
+
 ## A copy with `overrides` (property name → value) applied. Never modifies this resource, which
 ## is usually a cached, shared `.tres`. Campaign chapters and levels use it for their changes.
+## A key that `override_errors` rejects is reported with `push_error` and skipped.
 func with_overrides(overrides: Dictionary) -> SimConfig:
 	var cfg := duplicate() as SimConfig
+	var types := _property_types()
 	for key: Variant in overrides:
+		var error := _override_error(types, key, overrides[key])
+		if error != "":
+			push_error("SimConfig.with_overrides: " + error)
+			continue
 		cfg.set(StringName(str(key)), overrides[key])
 	return cfg
+
+
+## What is wrong with `overrides`, one message per bad entry: a key that is not a SimConfig
+## property (`set` would drop a typo silently), a value of the wrong type (an int may stand for a
+## float), or `wells`, which a level sets on `LevelDef.wells`. Empty when it is fine.
+func override_errors(overrides: Dictionary) -> PackedStringArray:
+	var types := _property_types()
+	var errors := PackedStringArray()
+	for key: Variant in overrides:
+		var error := _override_error(types, key, overrides[key])
+		if error != "":
+			errors.append(error)
+	return errors
+
+
+## Property name → Variant type of every script variable of SimConfig.
+func _property_types() -> Dictionary:
+	var types := {}
+	for prop in get_property_list():
+		if prop["usage"] & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			types[prop["name"]] = prop["type"]
+	return types
+
+
+func _override_error(types: Dictionary, key: Variant, value: Variant) -> String:
+	var name := str(key)
+	if name == "wells":
+		return "'wells' is not an override: set it on the level's `wells`"
+	if not types.has(name):
+		return "'%s' is not a SimConfig property" % name
+	var want: int = types[name]
+	var got := typeof(value)
+	if got != want and not (want == TYPE_FLOAT and got == TYPE_INT):
+		return "'%s' should be %s, is %s" % [name, type_string(want), type_string(got)]
+	return ""

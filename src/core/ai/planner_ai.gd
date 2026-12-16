@@ -25,6 +25,11 @@ const SELF_CAPTURE_MARGIN := 1.4
 var profile: AIProfile
 var hole_index: int
 var rng := RandomNumberGenerator.new()
+## Test hook. While true, `_evaluate` records where its model put the comet at each step and the
+## acceleration it applied there, for the last candidate scored. Off in play: it costs a branch.
+var probe := false
+var probe_positions := PackedVector2Array()
+var probe_accelerations := PackedVector2Array()
 
 var _next_think: float = 0.0
 var _hold_started_at: float = -1.0
@@ -40,9 +45,8 @@ var _o_mass: float = 0.0
 var _o_speed_limit: float = 0.0
 var _o_comet_pos := Vector2.ZERO
 var _o_comet_vel := Vector2.ZERO
-## The level's fixed wells, unpacked for the hot path: (x, z, mass) and softening (radius²).
-var _o_wells := PackedVector3Array()
-var _o_well_soft := PackedFloat32Array()
+## The level's fixed wells (`SimConfig.well_data`): (x, z, mass, radius²).
+var _o_wells := PackedVector4Array()
 ## Plan in progress: candidates, how many are scored, how many per tick, best so far.
 var _planning := false
 var _plan_candidates := PackedVector2Array()
@@ -174,13 +178,7 @@ func _take_snapshot(sim: GravitySim) -> void:
 	_o_speed_limit = me.effective_speed(sim.cfg.base_mass)
 	_o_comet_pos = sim.comet.position
 	_o_comet_vel = sim.comet.velocity
-	var wells: Array[GravityWell] = sim.cfg.wells
-	_o_wells.resize(wells.size())
-	_o_well_soft.resize(wells.size())
-	for i in wells.size():
-		var w: GravityWell = wells[i]
-		_o_wells[i] = Vector3(w.position.x, w.position.y, w.mass)
-		_o_well_soft[i] = w.radius * w.radius
+	_o_wells = sim.cfg.well_data()
 
 
 ## Scores one candidate target by simulating the comet forward from the snapshot. Hot path:
@@ -207,8 +205,7 @@ func _evaluate(sim: GravitySim, candidate: Vector2) -> float:
 	var capture: float = cfg.capture_radius(_o_mass) * SELF_CAPTURE_MARGIN
 	var capture2: float = capture * capture
 	var mass: float = _o_mass
-	var wells: PackedVector3Array = _o_wells
-	var well_soft: PackedFloat32Array = _o_well_soft
+	var wells: PackedVector4Array = _o_wells
 	var well_count: int = wells.size()
 	# History ages are measured from now; the snapshot is `age_offset` seconds old.
 	var t0: float = _o_time
@@ -239,6 +236,9 @@ func _evaluate(sim: GravitySim, candidate: Vector2) -> float:
 	var finished := false
 	_trail[0] = Vector3(hp.x, hp.y, mass)
 	var n := 1
+	if probe:
+		probe_positions.clear()
+		probe_accelerations.clear()
 
 	for s in profile.horizon_steps:
 		var desired: Vector2 = (tgt - hp) * steer_gain
@@ -290,11 +290,14 @@ func _evaluate(sim: GravitySim, candidate: Vector2) -> float:
 
 		# Fixed wells: a static field, so there is no delay to solve.
 		for k in well_count:
-			var w: Vector3 = wells[k]
+			var w: Vector4 = wells[k]
 			d = Vector2(w.x - p.x, w.y - p.y)
-			r2 = d.length_squared() + well_soft[k]
+			r2 = d.length_squared() + w.w
 			acc += d * (g * w.z / (r2 * sqrt(r2)))
 
+		if probe:
+			probe_positions.append(p)
+			probe_accelerations.append(acc)
 		v += acc * sdt
 		if v.length() > max_v:
 			v = v.normalized() * max_v
