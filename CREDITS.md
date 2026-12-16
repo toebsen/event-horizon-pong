@@ -9,7 +9,8 @@ project uses.
 ### Godot Engine (MIT)
 
 Every build contains the [Godot Engine](https://godotengine.org) 4.8. Its notice must come with
-each copy of the game. Builds don't show it yet; the in-game Licenses screen (roadmap M4) will:
+each copy of the game. The in-game Licenses screen (Settings, then Licenses) shows it, and
+`test_licenses` fails if a component listed here is missing from `src/game/menu/license_text.gd`:
 
 ```
 Copyright (c) 2014-present Godot Engine contributors (see AUTHORS.md).
@@ -38,7 +39,8 @@ Godot bundles third-party components under their own licenses. These include Fre
 HarfBuzz, ICU, Mbed TLS, OggVorbis, libpng, zlib, Zstandard, Jolt Physics, ENet, SDL, and the
 Open Sans, Noto Sans and Inter fonts. The full list with every license is in Godot's
 [COPYRIGHT.txt](https://github.com/godotengine/godot/blob/4.8-stable/COPYRIGHT.txt). A running build
-can read it through `Engine.get_copyright_info()` and `Engine.get_license_text()`.
+can read it through `Engine.get_copyright_info()` and `Engine.get_license_text()`; the Licenses
+screen prints all of it.
 
 The game uses no other third-party code, fonts, images or sounds. All sounds are rendered from
 `tools/sounds.py`.

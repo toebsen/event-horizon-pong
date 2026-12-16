@@ -1,7 +1,7 @@
 class_name SettingsScreen
 extends Control
-## Player settings: sound volume, haptics and the left-handed touch offset. Changes apply and
-## save straight away.
+## Player settings: sound volume, haptics and the left-handed touch offset, plus a button to the
+## Licenses screen. Changes apply and save straight away.
 
 const MENU_SCENE := "res://src/game/menu/main_menu.tscn"
 
@@ -9,6 +9,7 @@ const MENU_SCENE := "res://src/game/menu/main_menu.tscn"
 @onready var _volume_label: Label = %VolumeLabel
 @onready var _haptics: CheckButton = %HapticsToggle
 @onready var _left_handed: CheckButton = %LeftHandedToggle
+@onready var _licenses: Button = %LicensesButton
 @onready var _back: Button = %BackButton
 
 
@@ -20,6 +21,7 @@ func _ready() -> void:
 	_volume.value_changed.connect(_on_volume_changed)
 	_haptics.toggled.connect(_on_haptics_toggled)
 	_left_handed.toggled.connect(_on_left_handed_toggled)
+	_licenses.pressed.connect(_open_licenses)
 	_back.pressed.connect(_leave)
 	# Android back is handled here (see `_notification`), so the engine must not quit on it.
 	get_tree().set_quit_on_go_back(false)
@@ -54,6 +56,10 @@ func _on_haptics_toggled(enabled: bool) -> void:
 func _on_left_handed_toggled(enabled: bool) -> void:
 	Settings.left_handed = enabled
 	Settings.save_settings()
+
+
+func _open_licenses() -> void:
+	LicensesScreen.open(get_tree())
 
 
 func _leave() -> void:
