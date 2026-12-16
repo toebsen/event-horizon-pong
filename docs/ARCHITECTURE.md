@@ -13,7 +13,7 @@
 │                                  │ (src/core)  │──signals──► match.gd ─► Hud      │
 │                                  └─────────────┘                  └──► Events     │
 └───────────────────────────────────────────────────────────────────────────────────┘
-autoload: Events (signal bus) · Settings (difficulty, haptics, volume, handedness, match rules, input actions)
+autoload: Events (signal bus) · Settings (difficulty, haptics, volume, handedness, match rules, input actions) · Progress (best stars per level, unlocks derived)
 ```
 
 ### `src/core/` — simulation (pure GDScript)
@@ -39,6 +39,7 @@ autoload: Events (signal bus) · Settings (difficulty, haptics, volume, handedne
 | Path | Responsibility |
 |---|---|
 | `match/match.gd/.tscn` | Composition root for a match; fixed-step loop; signal wiring. `Match.launch(tree, setup)` starts one; restart relaunches with the same setup. |
+| `campaign/campaign_progress.gd` · `autoload/progress.gd` | `CampaignProgress`: best stars per `LevelDef.id` (OR of every attempt's `stars_earned` mask); `is_unlocked` derives from it (first level open, then the previous level needs any star), so no unlock state is stored. `Progress` autoload (ADR 0007) holds one model and persists it to `user://progress.cfg` (section `stars`, id → mask); a hand-edited bad value is dropped, unknown ids are kept. Separate from `Settings`. `tests/unit/test_progress.gd`. |
 | `match/match_setup.gd` | `MatchSetup`: which match to play (`VS_AI`, `VERSUS`, `TUTORIAL` or `CAMPAIGN`; `for_level` ignores the player's match settings: config copy, AI profile, which holes are human, their keys and touch halves). Built by the menu, owned by the match (ADR 0006). `from_settings()` is the fallback for `match.tscn` opened directly. |
 | `match/player_control.gd`, `match/control_actions.gd` | Input → target point / spit request for one hole. Mouse is emulated as touch. One instance per human, configured (`hole_index`, `ControlActions` from `config/controls/`, `touch_region`), not subclassed. A finger steers and spits only for the control whose region its touch-down hit. The target is offset from the finger (ahead of it, and to the side away from the thumb; mirrored when left-handed; the top player is the bottom one turned around). |
 | `views/spacetime_grid.*` | Line mesh displaced in a vertex shader using both holes' history textures. |

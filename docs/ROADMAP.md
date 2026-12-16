@@ -90,7 +90,8 @@ Tools exist: perf overlay (F3 / three-finger tap), editor Debugger → Monitors 
 - [ ] Chapter 1 Newton (`c = ∞` option in sim), Chapter 2 Speed limit, Chapter 3 Horizons.
       *Step 3a done: capture count, star evaluation and all 12 levels as data (levels 1.3, 2.3, 3.3
       wait for wells). The intro and result panels and the campaign screen come in step 3b.*
-- [ ] Progress save (ConfigFile or JSON in `user://`).
+- [x] Progress save (ConfigFile or JSON in `user://`). *`Progress` autoload, `user://progress.cfg`; the
+      campaign screen that reads it comes in step 3b.*
 - [ ] Gravity wells: fixed masses on the field that pull the comet and dent the grid (static, no
       horizon), used by levels 1.3, 2.3, 3.3. *Design: `docs/design/m3-sketch.md`, decision 6.*
 - [ ] Waves affect the comet (strain kick) — behind a config flag, with tests.
