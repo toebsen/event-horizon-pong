@@ -59,15 +59,19 @@ func test_back_from_vs_ai_reaches_play_then_root() -> void:
 	_cleanup()
 
 
-func test_the_root_page_lists_play_campaign_daily_tutorial_settings_in_order() -> void:
+func test_the_root_page_lists_play_campaign_tutorial_settings_in_order() -> void:
 	_open(MainMenu.Page.ROOT)
-	var names: Array[String] = []
-	for node in (_menu.find_child("RootPage") as Control).get_children():
-		names.append(node.name)
+	var expected: Array[String] = ["PlayButton", "CampaignButton", "TutorialButton", "SettingsButton"]
+	assert_eq(_child_names("RootPage"), expected)
+	_cleanup()
+
+
+func test_the_play_page_lists_the_daily_anomaly_after_local_versus() -> void:
+	_open(MainMenu.Page.PLAY)
 	var expected: Array[String] = [
-		"PlayButton", "CampaignButton", "DailyButton", "TutorialButton", "SettingsButton"
+		"VsAiButton", "VersusButton", "DailyButton", "MatchSettingsButton", "PlayBackButton"
 	]
-	assert_eq(names, expected)
+	assert_eq(_child_names("PlayPage"), expected)
 	_cleanup()
 
 
@@ -86,7 +90,7 @@ func test_the_daily_button_shows_todays_anomaly_and_its_stars() -> void:
 	var had := Progress.daily
 	Progress.daily = DailyProgress.new()
 	Progress.daily.record(day, 0b011)
-	_open(MainMenu.Page.ROOT)
+	_open(MainMenu.Page.PLAY)
 	var button := _menu.find_child("DailyButton") as Button
 	assert_true(button.text.contains(MatchSetup.DAILY.for_day(day).title), button.text)
 	var stars := button.get_child(0) as StarRow
@@ -106,3 +110,10 @@ func test_android_back_quits_only_from_the_root_page() -> void:
 	assert_true(tree.quit_on_go_back)
 	_cleanup()
 	assert_true(tree.quit_on_go_back, "leaving the menu restores the default")
+
+
+func _child_names(page: String) -> Array[String]:
+	var names: Array[String] = []
+	for node in (_menu.find_child(page) as Control).get_children():
+		names.append(node.name)
+	return names

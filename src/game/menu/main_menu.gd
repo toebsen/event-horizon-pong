@@ -1,7 +1,7 @@
 class_name MainMenu
 extends Control
-## Title screen with three pages: root (Play, Campaign, Daily anomaly, Tutorial, Settings), Play (vs AI,
-## local versus, match settings) and vs AI (difficulty). Only one page is visible at a time.
+## Title screen with three pages: root (Play, Campaign, Tutorial, Settings), Play (vs AI, local versus,
+## daily anomaly, match settings) and vs AI (difficulty). Only one page is visible at a time.
 
 enum Page { ROOT, PLAY, VS_AI }
 
