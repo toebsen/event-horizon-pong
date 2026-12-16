@@ -114,11 +114,6 @@ static func daily(base: SimConfig, def: DailyDef, day: int) -> MatchSetup:
 	return setup
 
 
-## Today's daily anomaly with the default config and the real pool.
-static func daily_today() -> MatchSetup:
-	return daily(DEFAULT_CONFIG, DAILY, today())
-
-
 ## The current UTC day: days since 1970-01-01. The only place the clock reaches the daily mode.
 static func today() -> int:
 	@warning_ignore("integer_division")

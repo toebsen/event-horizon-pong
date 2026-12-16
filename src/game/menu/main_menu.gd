@@ -18,6 +18,8 @@ var start_page: Page = Page.ROOT
 
 var _pages: Dictionary[Page, Control] = {}
 var _page: Page = Page.ROOT
+## The UTC day the daily button shows, so the button and the match it starts agree across midnight.
+var _day: int = 0
 
 @onready var _first_buttons: Dictionary[Page, Button] = {
 	Page.ROOT: %PlayButton, Page.PLAY: %VsAiButton, Page.VS_AI: %NormalButton
@@ -94,18 +96,18 @@ func _start(difficulty: String) -> void:
 
 ## Today's title and the stars earned on it so far, on the Daily anomaly button.
 func _show_daily() -> void:
-	var day := MatchSetup.today()
+	_day = MatchSetup.today()
 	var button := %DailyButton as Button
-	button.text = "Daily anomaly\n%s" % MatchSetup.DAILY.for_day(day).title
+	button.text = "Daily anomaly\n%s" % MatchSetup.DAILY.for_day(_day).title
 	var stars := StarRow.new()
 	stars.star_size = DAILY_STAR_SIZE
-	stars.configure(3, Progress.daily.stars(day))
+	stars.configure(3, Progress.daily.stars(_day))
 	stars.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
 	button.add_child(stars)
 
 
 func _start_daily() -> void:
-	Match.launch(get_tree(), MatchSetup.daily_today())
+	Match.launch(get_tree(), MatchSetup.daily(MatchSetup.DEFAULT_CONFIG, MatchSetup.DAILY, _day))
 
 
 func _start_versus() -> void:
