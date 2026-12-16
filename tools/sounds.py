@@ -2,8 +2,8 @@
 
 Every sound is designed here in code from sines, shaped noise, envelopes, filters and reverb,
 so the repo only holds our own renders. Output is deterministic for a given SEED and library
-versions. Loops (the match score, the menu theme and the hole hum) are built periodic: the hum's partials
-complete a whole number of cycles per loop and noise is synthesized in the frequency domain. Both
+versions, and each sound has its own seeded generator. Loops (the match score, the menu theme and
+the hole hum) are built periodic: the hum's partials complete a whole number of cycles per loop and noise is synthesized in the frequency domain. Both
 pieces are tables of notes rendered with modulo wrap (render_piece), so note tails cross the loop
 end into its start, each drawing from its own seeded rng. Reverb is run over several passes of
 every loop so its tail wraps into the start.
@@ -26,7 +26,9 @@ SR = 44100
 SEED = 7
 BITRATE = "96 kbps"
 
-rng = np.random.default_rng(SEED)
+# Each sound draws from its own generator, so editing one never shifts another's noise.
+# SEED + 1 and + 2 are the match score and the menu theme (render_piece reseeds music_rng).
+HUM_SEED, CHIRP_SEED, SPIT_SEED, GOAL_SEED, WHOOSH_SEED = (SEED + k for k in range(10, 15))
 music_rng = np.random.default_rng(SEED + 1)  # the note voices; render_piece reseeds it per piece
 
 
@@ -59,10 +61,10 @@ def swept(x: np.ndarray, plugin: LowpassFilter | HighpassFilter, cutoff: np.ndar
     return out
 
 
-def periodic_noise(frames: int, lo: float, hi: float) -> np.ndarray:
+def periodic_noise(gen: np.random.Generator, frames: int, lo: float, hi: float) -> np.ndarray:
     """Band-limited noise that loops seamlessly (random phases on an exact-period spectrum)."""
     bins = np.fft.rfftfreq(frames, 1 / SR)
-    spectrum = np.exp(2j * np.pi * rng.random(len(bins)))
+    spectrum = np.exp(2j * np.pi * gen.random(len(bins)))
     spectrum[(bins < lo) | (bins > hi)] = 0
     x = np.fft.irfft(spectrum, frames)
     return x / np.max(np.abs(x))
@@ -459,48 +461,98 @@ def menu_theme() -> np.ndarray:
 
 
 def hole_hum() -> np.ndarray:
-    """Soft, round tone for one black hole (pitched by mass in game); a 4 s loop at 110 Hz."""
+    """A black hole's ringdown, soft, for one hole (pitched by mass in game): a 4 s loop at 110 Hz (A2).
+
+    Layers: the fundamental with a few harmonics and a sub; two slow beat pairs (a spinning, flickering
+    orbit), quasi-normal overtones that sit far below the fundamental, a breath, a faint accretion-disk
+    shimmer whose brightness flutters once an orbit and a low rumble. Every partial completes a whole
+    number of cycles and the noise is periodic, so the loop is seamless.
+    """
     seconds = 4.0
+    gen = np.random.default_rng(HUM_SEED)
     t = timeline(seconds)
     f = snap(110.0, seconds)
-    x = np.sin(2 * np.pi * f * t) + 0.35 * np.sin(2 * np.pi * 2 * f * t) + 0.1 * np.sin(2 * np.pi * 3 * f * t)
+
+    def tone(freq: float, amp: float = 1.0) -> np.ndarray:
+        return amp * np.sin(2 * np.pi * snap(freq, seconds) * t + 2 * np.pi * gen.random())
+
+    x = tone(f) + 0.35 * tone(2 * f) + 0.1 * tone(3 * f) + 0.3 * tone(f / 2)
+    x += 0.35 * tone(f + 0.5) + 0.12 * tone(2 * f + 0.75)  # slow beats: a spinning orbit
+    x += 0.025 * (tone(2.76 * f) + tone(5.4 * f + 0.25) * 0.6)  # faint quasi-normal overtones, far below the pitch
     x *= 0.8 + 0.2 * np.sin(2 * np.pi * t / seconds)  # one slow breath per loop
-    x += 0.15 * periodic_noise(len(t), 40, 220)  # low gravitational rumble
-    board = Pedalboard([LowpassFilter(900), Reverb(room_size=0.8, damping=0.7, wet_level=0.35, dry_level=0.7)])
+    x += 0.15 * periodic_noise(gen, len(t), 40, 220)  # low gravitational rumble
+    flutter = 0.6 + 0.4 * np.sin(2 * np.pi * 2 * t / seconds + 2 * np.pi * gen.random())
+    x += 0.05 * flutter * periodic_noise(gen, len(t), 1500, 5500)  # accretion-disk hiss
+    board = Pedalboard(
+        [LowpassFilter(2800), Reverb(room_size=0.85, damping=0.65, wet_level=0.4, dry_level=0.65, width=1.0)]
+    )
     return loop_through(board, x)
 
 
 def chirp() -> np.ndarray:
-    """Inspiral: f ∝ (t_c - t)^(-3/8), amplitude ∝ f^(2/3), then a damped ringdown."""
+    """Capture: an inspiral and a layered ringdown.
+
+    The inspiral follows f ∝ (t_c - t)^(-3/8) with amplitude ∝ f^(2/3). Each partial (a sub an octave
+    down, the tone, two harmonics and an inharmonic quasi-normal overtone) keeps the inspiral's phase
+    into the ringdown, so there is no click, and higher modes die faster. The merger adds a thump and a
+    filtered noise bloom, and a shimmering glassy tail rings out through a big hall.
+    """
+    gen = np.random.default_rng(CHIRP_SEED)
     tc, f0, f_merge = 0.55, 55.0, 520.0
     t = timeline(tc)
     f = np.minimum(f0 * (1 - t / tc + 1e-4) ** (-3 / 8), f_merge)
     amp = (f / f_merge) ** (2 / 3)
-    tr = timeline(0.5)
+    tr = timeline(0.6)
     # The ringdown continues the inspiral's phase at the merger frequency: no click.
     phase = 2 * np.pi * np.cumsum(np.concatenate([f, np.full(len(tr), f_merge)])) / SR
-    level = np.concatenate([amp, np.exp(-tr / 0.07)])
-    tone = level * (np.sin(phase) + 0.25 * np.sin(2 * phase))
+    modes = ((0.5, 0.45, 0.2), (1.0, 1.0, 0.1), (2.0, 0.3, 0.06), (3.0, 0.12, 0.04), (1.53, 0.1, 0.05))  # ratio, amp, decay
+    tone = np.zeros(len(t) + len(tr))
+    for ratio, a, tau in modes:
+        level = np.concatenate([amp, np.exp(-tr / tau)])
+        tone += a * level * np.sin(ratio * phase)
     inspiral, ring = tone[: len(t)], tone[len(t) :]
-    thump = 0.6 * envelope(tr, 0.004, 0.35) * sweep(np.linspace(90, 40, len(tr)))
-    x = np.concatenate([inspiral, ring + thump])
-    board = Pedalboard([LowpassFilter(3000), Reverb(room_size=0.75, damping=0.5, wet_level=0.35, dry_level=0.8)])
+    thump = 0.6 * envelope(tr, 0.004, 0.4) * sweep(np.linspace(90, 38, len(tr)))
+    bloom = swept(gen.standard_normal(len(tr)) * envelope(tr, 0.01, 0.3), LowpassFilter(1000), 3000 * np.exp(-tr / 0.1) + 200)
+    glass = sum(
+        a * envelope(tr, 0.01, d) * (1 + 0.4 * np.sin(2 * np.pi * lfo * tr + gen.random() * 6.28)) * np.sin(2 * np.pi * fr * tr + gen.random() * 6.28)
+        for fr, a, d, lfo in ((1040.0, 0.05, 0.9, 5.0), (1560.0, 0.035, 0.7, 6.5), (2650.0, 0.02, 0.5, 8.0))
+    )
+    x = np.concatenate([inspiral, ring + thump + 0.08 * bloom + glass])
+    board = Pedalboard(
+        [HighpassFilter(30), LowpassFilter(4000), Reverb(room_size=0.85, damping=0.45, wet_level=0.42, dry_level=0.75)]
+    )
     return one_shot(x, board, tail=1.5)
 
 
 def spit() -> np.ndarray:
-    """A soft 'ptoo': plosive air puff, then a round tone that drops in pitch."""
+    """A black hole spitting the comet out of its jet: a soft 'ptoo' with a punch.
+
+    A bright noise burst sweeps down (the jet), a round body tone falls in pitch (the comet leaving the
+    well), a small sub kick gives it weight, and a few glints sparkle in the tail.
+    """
+    gen = np.random.default_rng(SPIT_SEED)
     t = timeline(0.45)
     body = envelope(t, 0.008, 0.35) * sweep(260 * (70 / 260) ** np.clip(t / 0.2, 0, 1))
     body += 0.3 * envelope(t, 0.008, 0.25) * sweep(520 * (140 / 520) ** np.clip(t / 0.2, 0, 1))
-    puff = envelope(t, 0.002, 0.06) * rng.standard_normal(len(t))
+    puff = envelope(t, 0.002, 0.06) * gen.standard_normal(len(t))
     puff = Pedalboard([HighpassFilter(500), LowpassFilter(2500)])(puff[None, :], SR)[0]
-    board = Pedalboard([LowpassFilter(4000), Reverb(room_size=0.6, damping=0.6, wet_level=0.25, dry_level=0.85)])
-    return one_shot(body + 0.5 * puff, board, tail=1.0)
+    jet = envelope(t, 0.004, 0.14) * gen.standard_normal(len(t))
+    centre = 7000 * (1500 / 7000) ** np.clip(t / 0.18, 0, 1)
+    jet = swept(swept(jet, LowpassFilter(1000), centre * 1.5), HighpassFilter(500), centre * 0.6)
+    kick = envelope(t, 0.003, 0.16) * sweep(90 * (34 / 90) ** np.clip(t / 0.1, 0, 1))
+    sparkle = np.zeros_like(t)
+    for _ in range(5):
+        at = 0.04 + 0.2 * gen.random()
+        freq = 3000 + 4000 * gen.random()
+        sparkle += gen.uniform(0.3, 1.0) * envelope(np.clip(t - at, 0, None), 0.002, 0.12) * (t >= at) * np.sin(2 * np.pi * freq * t)
+    x = body + 0.5 * puff + 0.35 * jet + 0.6 * kick + 0.05 * sparkle
+    board = Pedalboard([LowpassFilter(6000), Reverb(room_size=0.7, damping=0.5, wet_level=0.3, dry_level=0.8)])
+    return one_shot(x, board, tail=1.0)
 
 
 def goal() -> np.ndarray:
     """Cinematic impact: sub drop, a low brass-like swell whose brightness closes, rumble."""
+    gen = np.random.default_rng(GOAL_SEED)
     t = timeline(3.0)
     sub = envelope(t, 0.005, 2.2) * sweep(70 * (30 / 70) ** np.clip(t / 1.2, 0, 1))
     # Additive saw on A1: partial k fades as the "filter" closes from 2.2 kHz to 180 Hz.
@@ -508,21 +560,33 @@ def goal() -> np.ndarray:
     brass = np.zeros_like(t)
     for k in range(1, 30):
         fk = 55.0 * k
-        brass += np.clip((cutoff - fk) / 300, 0, 1) * np.sin(2 * np.pi * fk * t + rng.random() * 6.28) / k
+        brass += np.clip((cutoff - fk) / 300, 0, 1) * np.sin(2 * np.pi * fk * t + gen.random() * 6.28) / k
     brass *= envelope(t, 0.06, 2.8)
-    rumble = swept(rng.standard_normal(len(t)) * envelope(t, 0.003, 1.2), LowpassFilter(800), 60 + 900 * np.exp(-t / 0.2))
+    rumble = swept(gen.standard_normal(len(t)) * envelope(t, 0.003, 1.2), LowpassFilter(800), 60 + 900 * np.exp(-t / 0.2))
     x = sub + 0.45 * brass + 0.6 * rumble
     board = Pedalboard([Reverb(room_size=0.9, damping=0.55, wet_level=0.4, dry_level=0.8), Limiter(-3)])
     return one_shot(x, board, tail=2.5)
 
 
 def whoosh() -> np.ndarray:
-    """Gravitational-wave pass: dark noise band sweeping down, swelling in and out."""
+    """Gravitational-wave pass: a dark noise band sweeping down under a swept low tone.
+
+    The + polarization alternately stretches and squeezes space, so two tones (a fifth apart) are
+    amplitude-modulated in antiphase at the passing wave's frequency, under the swell.
+    """
+    gen = np.random.default_rng(WHOOSH_SEED)
     t = timeline(1.0)
-    noise = rng.standard_normal(len(t)) * envelope(t, 0.3, 1.2)
+    swell = envelope(t, 0.3, 1.2)
+    noise = gen.standard_normal(len(t)) * swell
     centre = 1400 * (180 / 1400) ** t
     x = swept(swept(noise, LowpassFilter(1000), centre * 1.6), HighpassFilter(500), centre * 0.6)
-    board = Pedalboard([Reverb(room_size=0.85, damping=0.6, wet_level=0.4, dry_level=0.7)])
+    wobble = np.sin(2 * np.pi * np.cumsum(9 - 4 * t) / SR)  # the wave's own frequency falls as it passes
+    low = sweep(190 * (75 / 190) ** t)
+    fifth = sweep(285 * (112 / 285) ** t)
+    tonal = swell * ((1 + 0.5 * wobble) * low + 0.5 * (1 - 0.5 * wobble) * fifth)
+    shimmer = swell * (1 + 0.6 * wobble) * swept(gen.standard_normal(len(t)), LowpassFilter(1000), centre * 3)
+    x = x + 0.45 * tonal + 0.12 * shimmer
+    board = Pedalboard([Reverb(room_size=0.88, damping=0.55, wet_level=0.42, dry_level=0.7)])
     return one_shot(x, board, tail=1.5)
 
 

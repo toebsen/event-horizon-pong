@@ -28,13 +28,13 @@ extends Resource
 @export var menu_theme_volume_db: float = -4.8
 ## Seconds the menu theme takes to fade out when a match starts.
 @export var menu_theme_fade_seconds: float = 1.5
-@export var hum_volume_db: float = -20.0
+@export var hum_volume_db: float = -17.0
 
 @export_group("One-shots")
 @export var chirp_volume_db: float = -4.0
-@export var spit_volume_db: float = -4.0
+@export var spit_volume_db: float = -1.5
 @export var goal_volume_db: float = -2.0
-@export var whoosh_volume_db: float = -8.0
+@export var whoosh_volume_db: float = -9.5
 ## Wave amplitude at which the whoosh reaches full volume; louder is capped.
 @export var whoosh_reference_amplitude: float = 0.9
 ## Whooshes closer together than this (seconds) are dropped.
