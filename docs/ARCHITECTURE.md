@@ -71,6 +71,11 @@ starting from the newest sample. History is recorded every tick, so `sample(age)
 computation plus a lerp. The GPU does the same per grid vertex: `SpacetimeGrid` uploads both
 ring buffers into a 2-row `RGBAF` texture each frame (`head`, `count`, `capacity` as uniforms).
 
+Newtonian levels set `SimConfig.instant_gravity` and `SimConfig.horizons` (ADR 0008). Rules read
+the flags only through `SimConfig.inverse_c()` (the delay per unit distance, 0 when instant; the
+shader's `inv_c` uniform) and `SimConfig.capture_radius(mass)` (0 without horizons). The sim, the
+planner's inlined copy, the grid shader, `NearPassDetector` and `BlackHoleView` all use them.
+
 ## Determinism
 
 - All randomness goes through `GravitySim.rng` / `PlannerAI.rng`, seeded from config

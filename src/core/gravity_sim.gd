@@ -94,8 +94,9 @@ func step(dt: float) -> void:
 ## hole was `distance / c` seconds ago. Solved by fixed-point iteration.
 func retarded_state(hole: BlackHole, p: Vector2) -> Vector3:
 	var s: Vector3 = hole.history.newest()
+	var inv_c: float = cfg.inverse_c()
 	for _i in cfg.retarded_iterations:
-		var age: float = p.distance_to(Vector2(s.x, s.y)) / cfg.c_gravity
+		var age: float = p.distance_to(Vector2(s.x, s.y)) * inv_c
 		s = hole.history.sample(age)
 	return s
 
@@ -151,8 +152,7 @@ func _step_comet(dt: float) -> void:
 	for hole in holes:
 		if hole.index == comet.immune_hole and time < comet.immune_until:
 			continue
-		var rs: float = cfg.horizon_radius(hole.mass)
-		if comet.position.distance_to(hole.position) < rs * cfg.capture_factor:
+		if comet.position.distance_to(hole.position) < cfg.capture_radius(hole.mass):
 			_swallow(hole)
 			return
 
@@ -235,6 +235,8 @@ func _goal(scorer: int) -> void:
 
 
 func _emit_wave(p: Vector2, amplitude: float) -> void:
+	if cfg.instant_gravity:
+		return
 	waves.append(Vector4(p.x, p.y, time, amplitude))
 	while waves.size() > cfg.max_waves:
 		waves.pop_front()

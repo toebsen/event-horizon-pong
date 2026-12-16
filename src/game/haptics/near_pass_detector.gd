@@ -23,7 +23,7 @@ func update(sim: GravitySim) -> bool:
 		_inside = false
 		return false
 	var hole: BlackHole = sim.holes[_hole_index]
-	var near := sim.cfg.horizon_radius(hole.mass) * sim.cfg.capture_factor * _enter_radii
+	var near := sim.cfg.capture_radius(hole.mass) * _enter_radii
 	var distance := comet.position.distance_to(hole.position)
 	if distance < near:
 		_inside = true

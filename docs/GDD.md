@@ -58,10 +58,11 @@ Control: the hole follows a target point (finger / mouse / keys) with accelerati
 - Each hole's history is stored in a fixed-step ring buffer; the retarded position is solved by 3 fixed-point iterations.
 - **Readability:** a ghost ring shows where the comet currently "feels" each hole; the grid dent visibly trails a fast-moving hole.
 - **Skill expression:** fake one way, the comet still falls toward where you *were*; pulling away right before a close pass flings the comet ("lag sling").
+- **Newtonian levels** (`SimConfig.instant_gravity`): Newton's gravity is the limit c → ∞, so there is no delay (the retarded position is the current one) and no ghost ring.
 
 ### 5.4 Accretion disk: capture & spit
 
-Nothing comes back out of an event horizon, so the comet never crosses one. It is caught just outside, circling in the hole's accretion disk, and leaves along a jet. (Code and config still call the capture "swallow".)
+Nothing comes back out of an event horizon, so the comet never crosses one. It is caught just outside, circling in the hole's accretion disk, and leaves along a jet. (Code and config still call the capture "swallow".) With `SimConfig.horizons` off there is no horizon and no capture: each hole is a Newtonian point mass and the comet flies through it. The view drops the photon ring and the disk, and the core takes the hole's colour.
 
 - If the comet comes closer than `1.1 · r_s` to a hole's *current* position (local, no delay), it is **captured**: it circles in the disk, drawn at its outer rim (3.1 `r_s`).
 - Capture: no point; hole gains +10 mass (max 110), emits a strong gravitational wave. Real physics: a mass orbiting close to a hole pulls along with it, so from outside the pair acts as one heavier mass (stronger pull, bigger horizon).
@@ -74,6 +75,7 @@ Nothing comes back out of an event horizon, so the comet never crosses one. It i
 
 - Emitted on capture (amp 0.9), spit (0.55), goal (0.6) and sharp jerks (0.12, 0.3 s cooldown).
 - Travel at `c`, rendered as ripples on the grid. **Currently cosmetic.**
+- With instant gravity (Newtonian levels) there are no waves: Newtonian gravity carries no radiation, so nothing is emitted.
 - Planned: waves stretch/squeeze space (+/× polarization) and nudge the comet's velocity; quadrupole rule — only accelerating, asymmetric mass radiates.
 
 ### 5.6 Comet

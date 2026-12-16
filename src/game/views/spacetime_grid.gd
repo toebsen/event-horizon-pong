@@ -36,6 +36,7 @@ func setup(sim: GravitySim) -> void:
 	_material.set_shader_parameter("history_capacity", capacity)
 	_material.set_shader_parameter("fixed_dt", sim.fixed_dt)
 	_material.set_shader_parameter("c_gravity", cfg.c_gravity)
+	_material.set_shader_parameter("inv_c", cfg.inverse_c())
 	_material.set_shader_parameter("retarded_iterations", cfg.retarded_iterations)
 	_material.set_shader_parameter("wave_lifetime", cfg.wave_lifetime)
 	_material.set_shader_parameter("field_half_length", half_l)
