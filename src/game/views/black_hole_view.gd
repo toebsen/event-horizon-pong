@@ -8,9 +8,9 @@ const DISK_SPIN := 1.5
 const DISK_SPIN_HOLDING := 6.0
 const AIM_LENGTH := 2.6
 
-@export var color: Color = Color("ff8a3d")
 @export var show_aim: bool = false
 
+var _color: Color
 var _instant_gravity: bool = false
 var _aim_mesh := ImmediateMesh.new()
 var _aim_material: StandardMaterial3D
@@ -23,33 +23,31 @@ var _aim_material: StandardMaterial3D
 
 
 func _ready() -> void:
-	_core.material_override = ViewMaterials.unshaded(Color.BLACK)
-	_photon.material_override = ViewMaterials.unshaded(Color(1, 1, 1, 0.95), true)
 	_photon.rotation.x = 0.25
 	_photon.scale.y = 0.15
-	var disk_color := color
-	disk_color.a = 0.75
-	_disk.material_override = ViewMaterials.unshaded(disk_color, true)
 	_disk.rotation.x = 0.25
 	_disk.scale.y = 0.06
-	var ghost_color := color
-	ghost_color.a = 0.7
-	_ghost.material_override = ViewMaterials.unshaded(ghost_color, true)
 	_ghost.top_level = true
 	_ghost.scale = Vector3(1.0, 0.1, 1.0)
-	_aim_material = ViewMaterials.unshaded(color.lightened(0.3), true)
 	_aim.mesh = _aim_mesh
 	_aim.top_level = true
 
 
-## Reads the rules once. Without horizons the hole is a glowing Newtonian mass: no photon ring,
-## no disk, and a core in the hole's own colour, drawn at its usual size, so it stays visible on
-## the dark field. With instant gravity there is no delayed position, so no ghost ring.
-func setup(cfg: SimConfig) -> void:
+## The hole's colour, the rules and the materials, read once. Without horizons the hole is a
+## glowing Newtonian mass: no photon ring, no disk, and a core in the hole's own colour, drawn
+## at its usual size, so it stays visible on the dark field. With instant gravity there is no
+## delayed position, so no ghost ring.
+func setup(cfg: SimConfig, color: Color) -> void:
+	_color = color
 	_instant_gravity = cfg.instant_gravity
+	_photon.material_override = ViewMaterials.unshaded(Color(1, 1, 1, 0.95), true)
+	_disk.material_override = ViewMaterials.unshaded(Color(color, 0.75), true)
+	_ghost.material_override = ViewMaterials.unshaded(Color(color, 0.7), true)
+	_aim_material = ViewMaterials.unshaded(color.lightened(0.3), true)
+	_core.material_override = ViewMaterials.unshaded(Color.BLACK)
+	_photon.visible = cfg.horizons
+	_disk.visible = cfg.horizons
 	if not cfg.horizons:
-		_photon.visible = false
-		_disk.visible = false
 		_core.material_override = ViewMaterials.unshaded(color)
 
 

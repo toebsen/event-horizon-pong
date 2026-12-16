@@ -5,7 +5,6 @@ extends Control
 ## `MatchSetup.CAMPAIGN` and `Progress.model` when it opens.
 
 const SCREEN_SCENE := "res://src/game/menu/campaign_screen.tscn"
-const CHAPTER_COLOR := Color("ff9a55")
 const STAR_SIZE := 30.0
 const STAR_MARGIN := 24.0
 
@@ -26,7 +25,7 @@ func _ready() -> void:
 		var title := Label.new()
 		title.text = chapter.title.to_upper()
 		title.add_theme_font_size_override("font_size", 30)
-		title.add_theme_color_override("font_color", CHAPTER_COLOR)
+		title.add_theme_color_override("font_color", Settings.palette().player_text)
 		_levels.add_child(title)
 		for level in chapter.levels:
 			var button := _level_button(campaign, level)

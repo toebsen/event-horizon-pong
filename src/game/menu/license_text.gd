@@ -16,7 +16,6 @@ const GAME_CREDITS := (
 )
 
 const _HEADING_SIZE := 30
-const _HEADING_COLOR := "ff9a55"
 
 
 ## BBCode for a RichTextLabel: credits, `Engine.get_license_text()`, then
@@ -44,7 +43,10 @@ static func build() -> String:
 
 
 static func _heading(text: String) -> String:
-	return "[font_size=%d][color=#%s]%s[/color][/font_size]" % [_HEADING_SIZE, _HEADING_COLOR, text]
+	return (
+		"[font_size=%d][color=#%s]%s[/color][/font_size]"
+		% [_HEADING_SIZE, Settings.palette().player_text.to_html(false), text]
+	)
 
 
 ## `[lb]` is BBCode's escape for a literal `[`; a lone `]` is already literal.

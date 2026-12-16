@@ -103,6 +103,7 @@ Tools exist: perf overlay (F3 / three-finger tap), editor Debugger → Monitors 
 - [ ] Visual polish: accretion-disk shader, lensing hint around holes, screen shake on waves.
 - [ ] macOS, Linux and iOS exports verified on real machines (deferred from M1).
 - [ ] iOS export, store assets, privacy policy, accessibility (colour-blind safe palette option).
+      *The colour-blind safe palette option is done (Settings toggle, `Palette`); the rest is open.*
 - [ ] Daily anomaly mode (seeded modifiers).
 - [ ] Soft launch metrics hookup (privacy-friendly, opt-in).
 - [x] In-game Licenses screen (from the menu): the Godot notice from `Engine.get_license_text()`

@@ -143,6 +143,12 @@ Flow: the main menu's Campaign button opens level select, one section per chapte
 ## 8. Presentation
 
 - **Visual style:** dark space, neon line-art spacetime grid (purple → gold with depth), additive glow (bloom). Orange = player, cyan = opponent.
+  The Settings screen has a "Colour-blind safe colours" option. Orange against cyan is already
+  safe under protan, deutan and tritan vision, so the holes keep their colours; the option fixes
+  the two pairs that were not: the grid's deep end goes from gold to pale violet and the comet's
+  coma from pale green to cream, so a well, the comet and either hole stay apart.
+  `tests/unit/test_palette.gd` simulates the three kinds of colour blindness (Machado 2009) and
+  fails if any of those pairs drops under a CIE76 difference of 40.
 - **Black holes:** black core, white photon ring, spinning coloured accretion disk; scale ∝ mass.
 - **Comet:** a captured comet stays visible, circling small in the holder's disk. White nucleus in a pale green coma (real comas glow green from diatomic carbon) with a short dust tail that widens and fades behind it. A long thin trail read as a squiggle, so the tail is short and broad.
 - **Camera:** fixed, tilted ~60°, auto-fits the field to any aspect ratio.

@@ -4,6 +4,8 @@ extends SceneTree
 ## Arguments (after `--`): --scene=res://... --out=path.png --frames=180
 ## Match scenes also take --set=name=value (repeatable) to override SimConfig fields, e.g.
 ## --set=instant_gravity=true --set=horizons=false. Run it with `just godot` to pass them.
+## --colour-safe draws with the colour-blind safe palette; without it the standard one, whatever the
+## saved settings say (nothing is saved). Needs the autoloads, so run it with `just godot`.
 ## Campaign: --level=<id> plays that level (the intro card shows), --result=win|lose ends it at
 ## once, --skip-intro plays it without the cards, and --stars=<id>=<mask> (repeatable) fakes
 ## progress for the campaign screen. The real save is never read or written: Progress starts
@@ -20,6 +22,7 @@ var _overrides: Dictionary = {}
 var _level_id: String = ""
 var _result: String = ""
 var _skip_intro := false
+var _colour_safe := false
 var _stars: Dictionary = {}
 var _instance: Node
 
@@ -39,6 +42,8 @@ func _initialize() -> void:
 		elif arg.begins_with("--level="):
 			_level_id = arg.trim_prefix("--level=")
 			scene_path = "res://src/game/match/match.tscn"
+		elif arg == "--colour-safe":
+			_colour_safe = true
 		elif arg == "--skip-intro":
 			_skip_intro = true
 		elif arg.begins_with("--result="):
@@ -100,6 +105,7 @@ func _process(_delta: float) -> bool:
 		# Added on the first frame: the autoloads load their saved data after _initialize.
 		var progress := root.get_node("Progress")
 		progress.set("path", SCRATCH_PROGRESS)
+		root.get_node("Settings").set("colour_safe", _colour_safe)
 		progress.call("load_progress")  # the scratch file does not exist: start empty
 		for id: String in _stars:
 			progress.get("model").record(StringName(id), _stars[id])

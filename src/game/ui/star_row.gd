@@ -5,7 +5,6 @@ extends Control
 ## goal bitmask (bit i = goal i, as `LevelDef.stars_earned`) into stars. Drawn rather than typed
 ## as ★ and ☆ because the default font has no such glyphs on every platform (e.g. web).
 
-const FILLED_COLOR := Color("ffd24d")
 const EMPTY_COLOR := Color("8a8fa3")
 ## Radius of the inner points, as a fraction of the outer ones.
 const INNER_RATIO := 0.4
@@ -18,10 +17,6 @@ const OUTLINE_WIDTH := 2.0
 	set(value):
 		star_size = value
 		_update_size()
-@export var filled_color: Color = FILLED_COLOR:
-	set(value):
-		filled_color = value
-		queue_redraw()
 @export var empty_color: Color = EMPTY_COLOR:
 	set(value):
 		empty_color = value
@@ -71,7 +66,7 @@ func _draw() -> void:
 		var center := Vector2(radius + float(i) * star_size * (1.0 + GAP), radius)
 		var points := star_points(center, radius)
 		if is_lit(_mask, _first + i):
-			draw_colored_polygon(points, filled_color)
+			draw_colored_polygon(points, Settings.palette().star_filled)
 		else:
 			points.append(points[0])
 			draw_polyline(points, empty_color, OUTLINE_WIDTH, true)

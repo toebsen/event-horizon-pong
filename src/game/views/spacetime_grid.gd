@@ -20,7 +20,7 @@ var _texture: ImageTexture
 var _floats := PackedFloat32Array()
 
 
-func setup(sim: GravitySim) -> void:
+func setup(sim: GravitySim, palette: Palette) -> void:
 	var cfg: SimConfig = sim.cfg
 	var half_w: float = cfg.half_width + 0.1
 	var half_l: float = cfg.goal_z + 0.2
@@ -43,6 +43,9 @@ func setup(sim: GravitySim) -> void:
 	_material.set_shader_parameter("retarded_iterations", cfg.retarded_iterations)
 	_material.set_shader_parameter("wave_lifetime", cfg.wave_lifetime)
 	_material.set_shader_parameter("field_half_length", half_l)
+	_material.set_shader_parameter("color_low", palette.grid_low)
+	_material.set_shader_parameter("color_mid", palette.grid_mid)
+	_material.set_shader_parameter("color_high", palette.grid_high)
 	var wells := cfg.well_data()
 	_material.set_shader_parameter("well_count", wells.size())
 	wells.resize(MAX_WELLS)  # new entries are zero

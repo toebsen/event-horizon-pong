@@ -94,7 +94,7 @@ func show_campaign_result(level: LevelDef, mask: int, has_next: bool, restart_te
 		goal.text = level.star_goals[i].label
 		goal.add_theme_font_size_override("font_size", 30)
 		goal.add_theme_color_override(
-			"font_color", StarRow.FILLED_COLOR if StarRow.is_lit(mask, i) else StarRow.EMPTY_COLOR
+			"font_color", Settings.palette().star_filled if StarRow.is_lit(mask, i) else StarRow.EMPTY_COLOR
 		)
 		var line := HBoxContainer.new()
 		line.alignment = BoxContainer.ALIGNMENT_CENTER

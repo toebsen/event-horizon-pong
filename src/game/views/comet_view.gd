@@ -18,10 +18,7 @@ const ORBIT_SPIN := 7.0
 const ORBIT_SCALE := 0.8
 
 @export var core_color: Color = Color("ffffff")
-## Pale green: real comas glow green (diatomic carbon), and it stands apart from both holes.
-@export var coma_color: Color = Color(0.72, 1.0, 0.86)
 @export var coma_size: float = 1.2
-@export var tail_color: Color = Color(0.7, 1.0, 0.88)
 ## Tail samples, one per frame. Short on purpose: a long thin trail reads as a squiggle.
 @export var tail_length: int = 28
 ## Tail width at the nucleus and at its far end (units).
@@ -29,6 +26,8 @@ const ORBIT_SCALE := 0.8
 @export var tail_width_end: float = 1.4
 @export var tail_alpha: float = 0.85
 
+var _coma_color: Color
+var _tail_color: Color
 var _tail_points := PackedVector3Array()
 var _tail_mesh := ImmediateMesh.new()
 var _tail_material: StandardMaterial3D
@@ -42,10 +41,17 @@ var _tail_scale: float = 1.0
 
 func _ready() -> void:
 	_core.material_override = ViewMaterials.unshaded(core_color)
-	_coma.material_override = _coma_material()
 	_tail_material = ViewMaterials.vertex_colored(true)
 	_tail.mesh = _tail_mesh
 	_tail.top_level = true
+
+
+## The coma and tail colours. The standard palette's are pale green (real comas glow green,
+## diatomic carbon, and it stands apart from both holes).
+func setup(palette: Palette) -> void:
+	_coma_color = palette.comet_coma
+	_tail_color = palette.comet_tail
+	_coma.material_override = _coma_material()
 
 
 func update_from(sim: GravitySim) -> void:
@@ -88,9 +94,9 @@ func _orbit_position(sim: GravitySim, hole: BlackHole) -> Vector3:
 
 func _coma_material() -> StandardMaterial3D:
 	var gradient := Gradient.new()
-	gradient.set_color(0, Color(coma_color, 1.0))
-	gradient.set_color(1, Color(coma_color, 0.0))
-	gradient.add_point(0.35, Color(coma_color, 0.45))
+	gradient.set_color(0, Color(_coma_color, 1.0))
+	gradient.set_color(1, Color(_coma_color, 0.0))
+	gradient.add_point(0.35, Color(_coma_color, 0.45))
 	var texture := GradientTexture2D.new()
 	texture.gradient = gradient
 	texture.fill = GradientTexture2D.FILL_RADIAL
@@ -118,7 +124,7 @@ func _draw_tail() -> void:
 		var side: Vector3 = along.cross(eye - _tail_points[i]).normalized()
 		var half_width: float = lerpf(tail_width_head, tail_width_end, t) * 0.5 * _tail_scale
 		var fade: float = (1.0 - t) * (1.0 - t) * tail_alpha
-		var color := Color(tail_color.r * fade, tail_color.g * fade, tail_color.b * fade, fade)
+		var color := Color(_tail_color.r * fade, _tail_color.g * fade, _tail_color.b * fade, fade)
 		_tail_mesh.surface_set_color(color)
 		_tail_mesh.surface_add_vertex(_tail_points[i] + side * half_width)
 		_tail_mesh.surface_set_color(color)

@@ -3,8 +3,6 @@ extends Control
 ## Match settings: points to win, and the "physics lab" with the speed of gravity. Changes are
 ## saved straight away and apply to the next match.
 
-const SELECTED_COLOR := Color("ff9a55")
-
 var _point_buttons: Dictionary[int, Button] = {}
 
 @onready var _points_row: HBoxContainer = %PointsRow
@@ -17,6 +15,7 @@ var _point_buttons: Dictionary[int, Button] = {}
 
 func _ready() -> void:
 	var group := ButtonGroup.new()
+	var selected_color := Settings.palette().player_text
 	for points: int in Settings.OPTIONS.points_choices:
 		var button := Button.new()
 		button.text = str(points)
@@ -24,8 +23,8 @@ func _ready() -> void:
 		button.button_group = group
 		button.custom_minimum_size = Vector2(88, 72)
 		button.add_theme_font_size_override("font_size", 30)
-		button.add_theme_color_override("font_pressed_color", SELECTED_COLOR)
-		button.add_theme_color_override("font_hover_pressed_color", SELECTED_COLOR)
+		button.add_theme_color_override("font_pressed_color", selected_color)
+		button.add_theme_color_override("font_hover_pressed_color", selected_color)
 		button.pressed.connect(_on_points_picked.bind(points))
 		_points_row.add_child(button)
 		_point_buttons[points] = button

@@ -29,9 +29,9 @@ uniform int wave_count = 0;
 uniform vec4 wells[4]; // x, z, mass, radius² (unused here) — size must equal MAX_WELLS
 uniform int well_count = 0;
 uniform float field_half_length = 9.8;
-uniform vec3 color_low : source_color = vec3(0.106, 0.122, 0.353);
-uniform vec3 color_mid : source_color = vec3(0.478, 0.235, 1.0);
-uniform vec3 color_high : source_color = vec3(1.0, 0.824, 0.478);
+uniform vec3 color_low : source_color; // set from Palette
+uniform vec3 color_mid : source_color;
+uniform vec3 color_high : source_color;
 uniform float energy = 1.0;
 
 varying float v_depth;
