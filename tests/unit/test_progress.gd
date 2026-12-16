@@ -118,18 +118,24 @@ func test_the_autoload_exists_and_opens_the_first_real_level() -> void:
 	assert_true(CampaignProgress.new().is_unlocked(campaign, campaign.levels()[0]))
 
 
-func test_an_unreadable_file_is_not_overwritten() -> void:
+## A file that cannot be parsed would block saving forever, so it is kept as a backup and progress
+## starts over.
+func test_a_corrupt_file_is_backed_up_and_progress_can_be_saved() -> void:
+	var bad := "[stars\na1 = = =\n"
 	var garbage := FileAccess.open(TEST_CFG, FileAccess.WRITE)
-	garbage.store_string("[stars\na1 = = =\n")
+	garbage.store_string(bad)
 	garbage.close()
 	var node := _node()
 	node.call("load_progress")
 	var model: CampaignProgress = node.get("model")
 	model.record(&"a1", 0b001)
-	assert_false(node.call("save_progress"), "refuses")
-	assert_eq(FileAccess.get_file_as_string(TEST_CFG), "[stars\na1 = = =\n", "the file is untouched")
+	assert_true(node.call("save_progress"), "saves again")
+	assert_eq(FileAccess.get_file_as_string(TEST_CFG + ".bak"), bad, "the broken file is kept")
+	node.call("load_progress")
+	assert_eq(int((node.get("model") as CampaignProgress).stars(&"a1")), 1, "the new save loads")
 	node.free()
 	DirAccess.remove_absolute(TEST_CFG)
+	DirAccess.remove_absolute(TEST_CFG + ".bak")
 
 
 func test_a_missing_file_can_be_saved() -> void:

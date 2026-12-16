@@ -30,6 +30,7 @@ var rng := RandomNumberGenerator.new()
 var probe := false
 var probe_positions := PackedVector2Array()
 var probe_accelerations := PackedVector2Array()
+var probe_caps := PackedFloat32Array()
 
 var _next_think: float = 0.0
 var _hold_started_at: float = -1.0
@@ -199,6 +200,7 @@ func _evaluate(sim: GravitySim, candidate: Vector2) -> float:
 	var soft: float = cfg.hole_softening()
 	var iterations: int = cfg.retarded_iterations
 	var max_v: float = cfg.max_speed
+	var energy_cap: bool = cfg.caps_energy()
 	var half_width: float = cfg.half_width
 	var restitution: float = cfg.wall_restitution
 	var goal_z: float = cfg.goal_z
@@ -239,6 +241,7 @@ func _evaluate(sim: GravitySim, candidate: Vector2) -> float:
 	if probe:
 		probe_positions.clear()
 		probe_accelerations.clear()
+		probe_caps.clear()
 
 	for s in profile.horizon_steps:
 		var desired: Vector2 = (tgt - hp) * steer_gain
@@ -268,7 +271,11 @@ func _evaluate(sim: GravitySim, candidate: Vector2) -> float:
 				src = _trail[i0].lerp(_trail[i1], fi - float(i0))
 		var d := Vector2(src.x - p.x, src.y - p.y)
 		var r2: float = d.length_squared() + soft
-		var acc: Vector2 = d * (g * src.z / (r2 * sqrt(r2)))
+		# Each source's well depth G·M/r (GravitySim.depth) also gives its pull, depth·d/r², so the
+		# energy cap's depth sum costs one addition per source.
+		var well: float = g * src.z / sqrt(r2)
+		var depth: float = well
+		var acc: Vector2 = d * (well / r2)
 		if (p - hp).length_squared() < capture2:
 			score += profile.capture_score + s
 			finished = true
@@ -286,21 +293,29 @@ func _evaluate(sim: GravitySim, candidate: Vector2) -> float:
 			)
 		d = Vector2(os.x - p.x, os.y - p.y)
 		r2 = d.length_squared() + soft
-		acc += d * (g * os.z / (r2 * sqrt(r2)))
+		well = g * os.z / sqrt(r2)
+		depth += well
+		acc += d * (well / r2)
 
 		# Fixed wells: a static field, so there is no delay to solve.
 		for k in well_count:
 			var w: Vector4 = wells[k]
 			d = Vector2(w.x - p.x, w.y - p.y)
 			r2 = d.length_squared() + w.w
-			acc += d * (g * w.z / (r2 * sqrt(r2)))
+			well = g * w.z / sqrt(r2)
+			depth += well
+			acc += d * (well / r2)
 
+		var cap: float = max_v
+		if energy_cap:
+			cap = sqrt(max_v * max_v + 2.0 * depth)
 		if probe:
 			probe_positions.append(p)
 			probe_accelerations.append(acc)
+			probe_caps.append(cap)
 		v += acc * sdt
-		if v.length() > max_v:
-			v = v.normalized() * max_v
+		if v.length() > cap:
+			v = v.normalized() * cap
 		p += v * sdt
 		if p.x > half_width:
 			p.x = half_width

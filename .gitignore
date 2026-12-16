@@ -6,6 +6,8 @@
 # Local tooling / builds
 .tools/
 /build/
+# Playtest recordings pulled from the phone (kept locally, never committed)
+/recordings/
 export_credentials.cfg
 *.keystore
 *.jks

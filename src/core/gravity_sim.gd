@@ -110,6 +110,22 @@ static func pull(p: Vector2, source: Vector3, g: float, softening: float) -> Vec
 	return d * (g * source.z / (r2 * sqrt(r2)))
 
 
+## Depth of a softened source's well at `p` (G·M / sqrt(r² + softening)): half the speed² a
+## comet gains falling there from far away.
+static func depth(p: Vector2, source: Vector3, g: float, softening: float) -> float:
+	return g * source.z / sqrt(Vector2(source.x - p.x, source.y - p.y).length_squared() + softening)
+
+
+## Summed well depth at `p` of the holes (as felt there, delayed) and the fixed wells.
+func depth_at(p: Vector2) -> float:
+	var total := 0.0
+	for hole in holes:
+		total += depth(p, retarded_state(hole, p), cfg.g_constant, cfg.hole_softening())
+	for w in cfg.wells:
+		total += depth(p, Vector3(w.position.x, w.position.y, w.mass), cfg.g_constant, w.radius * w.radius)
+	return total
+
+
 func acceleration_at(p: Vector2) -> Vector2:
 	var a := Vector2.ZERO
 	for hole in holes:
@@ -148,8 +164,9 @@ func _step_comet(dt: float) -> void:
 		var slope := SheetMath.wave_slope(comet.position, waves, time, cfg.c_gravity, cfg.wave_lifetime)
 		comet.velocity -= slope * (cfg.wave_kick * dt)
 	var speed: float = comet.velocity.length()
-	if speed > cfg.max_speed:
-		comet.velocity *= cfg.max_speed / speed
+	var cap: float = cfg.speed_cap(depth_at(comet.position)) if cfg.caps_energy() else cfg.max_speed
+	if speed > cap:
+		comet.velocity *= cap / speed
 	elif speed < cfg.min_speed:
 		comet.velocity *= 1.0 + dt
 	comet.position += comet.velocity * dt

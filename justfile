@@ -157,6 +157,11 @@ build-android mode="debug": (_export "Android" (build / "android" / app + "-" + 
 install-android mode="debug" device=env("ANDROID_DEVICE", ""):
     {{ dev }} install-android "{{ build / "android" / app + "-" + mode + ".apk" }}" --device="{{ device }}"
 
+# Copy the debug app's match recordings from the phone to recordings/ (gitignored, kept for analysis)
+[group('build')]
+pull-recordings device=env("ANDROID_DEVICE", ""):
+    {{ dev }} pull-recordings --device="{{ device }}"
+
 # Connect adb to the phone over Wi-Fi: plug it in by USB once (and after each phone reboot)
 [group('build')]
 adb-wifi address=env("ANDROID_DEVICE", ""):

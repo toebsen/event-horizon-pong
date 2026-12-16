@@ -256,6 +256,42 @@ def cmd_install_android(a: argparse.Namespace) -> int:
     return 0
 
 
+ANDROID_PACKAGE = "de.tobiasbichlmaier.eventhorizonpong"
+
+
+def cmd_pull_recordings(a: argparse.Namespace) -> int:
+    """Copies the match recordings of the debug app (user://recordings) to recordings/. Local copies are never deleted."""
+    devices = adb_devices()
+    if not devices:
+        fail("No phone connected: plug it in by USB or run `just adb-wifi`")
+    serial = a.device or devices[0][0]
+    if a.device and ":" not in a.device and a.device not in dict(devices):
+        serial = f"{a.device}:{ADB_PORT}"
+    folder = "files/recordings"
+    listing = adb(["shell", "run-as", ANDROID_PACKAGE, "ls", folder], serial, check=False)
+    names = [n for n in listing.split() if n.endswith(".csv")]
+    if not names:
+        reason = "no recordings yet: play a match with the debug build" if "No such file" in listing else listing
+        fail(f"Nothing to pull ({reason or 'empty listing'})")
+    out = ROOT / "recordings"
+    out.mkdir(parents=True, exist_ok=True)
+    # Inside the project folder: keeps Godot from importing the CSVs as translations.
+    (out / ".gdignore").touch()
+    fresh = 0
+    for name in names:
+        target = out / name
+        if target.exists() and a.keep:
+            continue
+        cmd = [str(adb_binary()), "-s", serial, "exec-out", "run-as", ANDROID_PACKAGE, "cat", f"{folder}/{name}"]
+        res = subprocess.run(cmd, capture_output=True, check=False)
+        if res.returncode != 0:
+            fail(f"could not read {name}: {res.stderr.decode(errors='replace')}")
+        target.write_bytes(res.stdout)
+        fresh += 1
+    print(f"{fresh} recording(s) copied to {out} ({len(names)} on the phone)")
+    return 0
+
+
 # --- commands -------------------------------------------------------------------------
 
 
@@ -688,6 +724,10 @@ def main() -> int:
     s.add_argument("apk")
     s.add_argument("--device", default="")
     s.set_defaults(fn=cmd_install_android)
+    s = sub.add_parser("pull-recordings")
+    s.add_argument("--device", default="")
+    s.add_argument("--keep", action="store_true", help="skip files already copied")
+    s.set_defaults(fn=cmd_pull_recordings)
 
     if len(sys.argv) > 1 and sys.argv[1] == "godot":
         return run_godot(sys.argv[2:]).returncode

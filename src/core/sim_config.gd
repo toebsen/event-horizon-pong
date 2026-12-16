@@ -47,7 +47,7 @@ extends Resource
 ## spread over it, so the pull is softened by radius² instead of peaking at a point. A point mass
 ## would trap the comet, because deep in its well the speed cap throws energy away on each pass.
 ## Read the softening through `hole_softening()`.
-@export var body_radius: float = 0.5
+@export var body_radius: float = 0.25
 ## Starting mass, and the floor that evaporation and spitting return to.
 @export var base_mass: float = 40.0
 ## Upper limit on mass from swallowing.
@@ -83,7 +83,7 @@ extends Resource
 @export var serve_spread: float = 0.9
 ## A comet slower than this is gently sped up.
 @export var min_speed: float = 3.0
-## Hard cap on comet speed.
+## Hard cap on comet speed. Without horizons it caps the comet's energy instead: see `speed_cap()`.
 @export var max_speed: float = 15.0
 ## Seconds between a goal and the next serve.
 @export var respawn_delay: float = 1.0
@@ -157,6 +157,21 @@ func inverse_c() -> float:
 ## The comet is captured inside this distance from a hole of `mass`. 0 when horizons are off.
 func capture_radius(mass: float) -> float:
 	return horizon_radius(mass) * capture_factor if horizons else 0.0
+
+
+## True when the cap applies to the comet's energy, not its speed: without horizons. Falling into a
+## well the comet then speeds up, and climbing out it slows down, as energy conservation says. A
+## plain speed cap throws energy away deep in a well, so without a horizon to capture the comet
+## first it could never climb back out.
+func caps_energy() -> bool:
+	return not horizons
+
+
+## The comet's top speed at a point whose wells are `depth` deep (the sum of
+## G·M / sqrt(r² + softening)): `max_speed`, or, when `caps_energy()`, the speed of a comet that
+## had `max_speed` far from every mass.
+func speed_cap(depth: float) -> float:
+	return sqrt(max_speed * max_speed + 2.0 * depth) if caps_energy() else max_speed
 
 
 ## Plummer softening (units²) of a hole's pull: `softening`, or body_radius² when horizons are off.
