@@ -62,7 +62,7 @@ Control: the hole follows a target point (finger / mouse / keys) with accelerati
 
 ### 5.4 Accretion disk: capture & spit
 
-Nothing comes back out of an event horizon, so the comet never crosses one. It is caught just outside, circling in the hole's accretion disk, and leaves along a jet. (Code and config still call the capture "swallow".) With `SimConfig.horizons` off there is no horizon and no capture: each hole is a Newtonian point mass and the comet flies through it. The view drops the photon ring and the disk, and the core takes the hole's colour.
+Nothing comes back out of an event horizon, so the comet never crosses one. It is caught just outside, circling in the hole's accretion disk, and leaves along a jet. (Code and config still call the capture "swallow".) With `SimConfig.horizons` off there is no horizon and no capture: each hole is a Newtonian body like a star, its mass spread over `body_radius` (0.5), and the comet flies through it. The pull is softened over that radius (Plummer sphere): a true point mass would trap the comet, because deep in its well the speed cap (15) throws energy away on every pass, so the comet could never climb back out. The view drops the photon ring and the disk and draws the core at the body's radius in the hole's colour.
 
 - If the comet comes closer than `1.1 · r_s` to a hole's *current* position (local, no delay), it is **captured**: it circles in the disk, drawn at its outer rim (3.1 `r_s`).
 - Capture: no point; hole gains +10 mass (max 110), emits a strong gravitational wave. Real physics: a mass orbiting close to a hole pulls along with it, so from outside the pair acts as one heavier mass (stronger pull, bigger horizon).

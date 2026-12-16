@@ -40,6 +40,11 @@ extends Resource
 ## Off, there is no event horizon: the comet is never captured and each hole is a Newtonian point
 ## mass. Read the capture distance through `capture_radius()`.
 @export var horizons: bool = true
+## Without horizons a hole is a Newtonian body of this radius (units), like a star: its mass is
+## spread over it, so the pull is softened by radius² instead of peaking at a point. A point mass
+## would trap the comet, because deep in its well the speed cap throws energy away on each pass.
+## Read the softening through `hole_softening()`.
+@export var body_radius: float = 0.5
 ## Starting mass, and the floor that evaporation and spitting return to.
 @export var base_mass: float = 40.0
 ## Upper limit on mass from swallowing.
@@ -149,6 +154,11 @@ func inverse_c() -> float:
 ## The comet is captured inside this distance from a hole of `mass`. 0 when horizons are off.
 func capture_radius(mass: float) -> float:
 	return horizon_radius(mass) * capture_factor if horizons else 0.0
+
+
+## Plummer softening (units²) of a hole's pull: `softening`, or body_radius² when horizons are off.
+func hole_softening() -> float:
+	return softening if horizons else body_radius * body_radius
 
 
 ## A copy with `overrides` (property name → value) applied. Never modifies this resource, which

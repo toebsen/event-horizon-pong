@@ -113,7 +113,7 @@ static func pull(p: Vector2, source: Vector3, g: float, softening: float) -> Vec
 func acceleration_at(p: Vector2) -> Vector2:
 	var a := Vector2.ZERO
 	for hole in holes:
-		a += pull(p, retarded_state(hole, p), cfg.g_constant, cfg.softening)
+		a += pull(p, retarded_state(hole, p), cfg.g_constant, cfg.hole_softening())
 	for w in cfg.wells:
 		a += pull(p, Vector3(w.position.x, w.position.y, w.mass), cfg.g_constant, w.radius * w.radius)
 	return a
