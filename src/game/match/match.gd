@@ -150,35 +150,20 @@ func _process(delta: float) -> void:
 
 
 func _on_swallowed(hole_index: int) -> void:
-	if _is_versus():
-		_hud.toast("%s captured it! aim & SPIT" % _names[hole_index], _toast_color(hole_index))
-	elif hole_index == GravitySim.PLAYER:
-		_hud.toast("CAPTURED! aim & SPIT", _palette.player_text)
-	else:
-		_hud.toast("AI captured it…", _palette.opponent_text)
+	_toast(hole_index, "%s captured it! aim & SPIT", "CAPTURED! aim & SPIT", "AI captured it…")
 	Events.comet_swallowed.emit(hole_index)
 
 
 func _on_spat(hole_index: int) -> void:
-	if _is_versus():
-		_hud.toast("%s spits!" % _names[hole_index], _toast_color(hole_index))
-	elif hole_index == GravitySim.PLAYER:
-		_hud.toast("PTOO!", _palette.player_text)
-	else:
-		_hud.toast("AI spits!", _palette.opponent_text)
+	_toast(hole_index, "%s spits!", "PTOO!", "AI spits!")
 	Events.comet_spat.emit(hole_index)
 
 
 func _on_goal_scored(scorer_index: int) -> void:
 	_hud.set_score(sim.score)
-	if setup.mode == MatchSetup.Mode.TUTORIAL:
-		pass  # goals don't matter in the tutorial: the next comet comes when a lesson asks
-	elif _is_versus():
-		_hud.toast("%s scores!" % _names[scorer_index], _toast_color(scorer_index))
-	elif scorer_index == GravitySim.PLAYER:
-		_hud.toast("GOAL!", _palette.player_text)
-	else:
-		_hud.toast("AI scores", _palette.opponent_text)
+	# Goals don't matter in the tutorial: the next comet comes when a lesson asks.
+	if setup.mode != MatchSetup.Mode.TUTORIAL:
+		_toast(scorer_index, "%s scores!", "GOAL!", "AI scores")
 	Events.goal_scored.emit(scorer_index)
 	Events.score_changed.emit(sim.score)
 
@@ -219,12 +204,7 @@ func _quit_to_menu() -> void:
 
 func _on_match_over(winner_index: int) -> void:
 	_pause_menu.enabled = false
-	if _is_versus():
-		_hud.show_match_over("%s WINS!" % _names[winner_index], _toast_color(winner_index))
-	elif winner_index == GravitySim.PLAYER:
-		_hud.show_match_over("YOU WIN!", _palette.player_text)
-	else:
-		_hud.show_match_over("AI WINS", _palette.opponent_text)
+	_hud.show_match_over(_line(winner_index, "%s WINS!", "YOU WIN!", "AI WINS"), _toast_color(winner_index))
 	if _director != null:
 		_director.match_over(sim)
 	Events.match_ended.emit(winner_index)
@@ -243,6 +223,18 @@ func _add_control(hole_index: int) -> void:
 
 func _is_versus() -> bool:
 	return setup.human_holes().size() > 1
+
+
+func _toast(hole_index: int, versus: String, mine: String, theirs: String) -> void:
+	_hud.toast(_line(hole_index, versus, mine, theirs), _toast_color(hole_index))
+
+
+## What the HUD says about hole `hole_index`: `versus` with the hole's name in local versus, else
+## `mine` for the player's hole and `theirs` for the AI's.
+func _line(hole_index: int, versus: String, mine: String, theirs: String) -> String:
+	if _is_versus():
+		return versus % _names[hole_index]
+	return mine if hole_index == GravitySim.PLAYER else theirs
 
 
 func _toast_color(hole_index: int) -> Color:

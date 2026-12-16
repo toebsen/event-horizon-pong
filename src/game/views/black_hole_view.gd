@@ -9,12 +9,14 @@ const EINSTEIN_SHADER := preload("res://src/game/views/einstein_ring.gdshader")
 const DISK_SPIN := 1.5
 const DISK_SPIN_HOLDING := 6.0
 const AIM_LENGTH := 2.6
+## Tilt of the disk and both rings towards the camera (rad), and how flat the rings are drawn.
+const TILT := 0.25
+const RING_FLATTEN := 0.15
 ## Peak brightness of the soft Einstein ring glow just outside the disk.
 const EINSTEIN_RING_STRENGTH := 0.18
 
 @export var show_aim: bool = false
 
-var _color: Color
 var _disk_material: ShaderMaterial
 var _disk_phase: float = 0.0
 var _instant_gravity: bool = false
@@ -30,12 +32,11 @@ var _aim_material: StandardMaterial3D
 
 
 func _ready() -> void:
-	_photon.rotation.x = 0.25
-	_photon.scale.y = 0.15
-	_disk.rotation.x = 0.25
+	for ring in [_photon, _einstein]:
+		(ring as MeshInstance3D).rotation.x = TILT
+		(ring as MeshInstance3D).scale.y = RING_FLATTEN
+	_disk.rotation.x = TILT
 	_disk.scale.y = 0.06
-	_einstein.rotation.x = 0.25
-	_einstein.scale.y = 0.15
 	_ghost.top_level = true
 	_ghost.scale = Vector3(1.0, 0.1, 1.0)
 	_aim.mesh = _aim_mesh
@@ -47,7 +48,6 @@ func _ready() -> void:
 ## at its usual size, so it stays visible on the dark field. With instant gravity there is no
 ## delayed position, so no ghost ring.
 func setup(cfg: SimConfig, color: Color) -> void:
-	_color = color
 	_instant_gravity = cfg.instant_gravity
 	_photon.material_override = ViewMaterials.unshaded(Color(1, 1, 1, 0.95), true)
 	_disk_material = ShaderMaterial.new()
@@ -56,7 +56,7 @@ func setup(cfg: SimConfig, color: Color) -> void:
 	_disk.material_override = _disk_material
 	_ghost.material_override = ViewMaterials.unshaded(Color(color, 0.7), true)
 	_aim_material = ViewMaterials.unshaded(color.lightened(0.3), true)
-	_core.material_override = ViewMaterials.unshaded(Color.BLACK)
+	_core.material_override = ViewMaterials.unshaded(Color.BLACK if cfg.horizons else color)
 	var einstein_material := ShaderMaterial.new()
 	einstein_material.shader = EINSTEIN_SHADER
 	einstein_material.set_shader_parameter(&"ring_color", color.lerp(Color.WHITE, 0.4))
@@ -65,8 +65,6 @@ func setup(cfg: SimConfig, color: Color) -> void:
 	_photon.visible = cfg.horizons
 	_einstein.visible = cfg.horizons
 	_disk.visible = cfg.horizons
-	if not cfg.horizons:
-		_core.material_override = ViewMaterials.unshaded(color)
 
 
 func update_from(sim: GravitySim, hole_index: int, delta: float) -> void:
