@@ -13,7 +13,7 @@
 │                                  │ (src/core)  │──signals──► match.gd ─► Hud      │
 │                                  └─────────────┘                  └──► Events     │
 └───────────────────────────────────────────────────────────────────────────────────┘
-autoload: Events (signal bus) · Settings (difficulty, haptics, volume, handedness, colour-blind safe palette, match rules, input actions) · Progress (best stars per level, unlocks derived)
+autoload: Events (signal bus) · Settings (difficulty, haptics, volume, handedness, colour-blind safe palette, screen shake, match rules, input actions) · Progress (best stars per level, unlocks derived)
 ```
 
 ### `src/core/` — simulation (pure GDScript)
@@ -46,7 +46,7 @@ autoload: Events (signal bus) · Settings (difficulty, haptics, volume, handedne
 | `views/spacetime_grid.*` | Triangle plane (one vertex per line crossing) displaced in a vertex shader using both holes' history textures. The wells are uploaded once in `setup` from `SimConfig.well_data()` (`wells[4]`, `well_count`; the shader ignores the radius). |
 | `views/black_hole_view.*`, `views/comet_view.*`, `views/well_view.gd` | Visuals; read-only access to sim. `WellView` draws a pale glowing body per well, built once from `cfg.wells`, resting on the sheet. |
 | `views/palette.gd` · `config/palettes/*.tres` | `Palette` Resource: the one owner of every identity colour (holes, toasts and menu highlights, comet coma and tail, the grid's three depth colours, filled stars). `standard.tres` and `colour_safe.tres`; `Settings.palette()` picks one from `Settings.colour_safe` (`[accessibility] colour_safe` in the settings file). `match.gd` hands it to `BlackHoleView.setup(cfg, color)`, `CometView.setup(palette)`, `SpacetimeGrid.setup(sim, palette)` and `ArenaLines.setup(cfg, palette)`; menus, HUD and `FactDiagram` read `Settings.palette()`. The grid shader's `color_*` uniforms have no defaults: the palette sets them. `tests/unit/test_palette.gd` holds the colour-blindness check. `tests/capture/capture.gd --colour-safe` screenshots it. |
-| `views/field_camera.gd` | Aspect-aware framing + screen→field projection. |
+| `views/field_camera.gd` | Aspect-aware framing + screen→field projection. `update_from(sim, listener, delta)` (from `match.gd`'s `_process`, listener = the player's hole) reads `sim.waves`: when a wave's front (`c_gravity * age`) crosses the listener it adds trauma ∝ amplitude, attenuated like the sheet ripples (`SheetMath.WAVE_SPREAD`), and shakes through `h_offset` / `v_offset`, so `fit()` keeps owning `position`. `screen_to_field` subtracts the offset, so touches ignore the shake. `shake_enabled` follows `Settings.screen_shake`; `shake_strength`, `shake_decay`, `max_offset` are `@export`s. |
 | `hud/hud.*` | Score, masses, toasts, game-over panel. Takes the hole names (`YOU`/`AI` or `P1`/`P2`) from the match. `show_campaign_result(level, mask, has_next, restart_text)` lists the goals, one `StarRow` star each. |
 | `debug/perf_*` | Perf overlay (`PerfOverlay`, `PerfGraph`) and `PerfStats` rolling ms windows. Match times input/AI/sim each physics tick; overlay only reads. F3 or three-finger tap toggles it (debug builds only). |
 | `pause/pause_menu.*` | Pause overlay (`pause` action, on-screen button, Android back, focus loss). Pauses the tree; runs with `process_mode = ALWAYS` and unpauses before restart/quit. |

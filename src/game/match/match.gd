@@ -60,6 +60,7 @@ func _ready() -> void:
 			_ais.append(planner)
 
 	_palette = Settings.palette()
+	_camera.shake_enabled = Settings.screen_shake
 	_grid.setup(sim, _palette)
 	_wells.setup(sim.cfg)
 	_player_view.setup(sim.cfg, _palette.player)
@@ -139,6 +140,7 @@ func _process(delta: float) -> void:
 	_player_view.update_from(sim, GravitySim.PLAYER, delta)
 	_opponent_view.update_from(sim, GravitySim.OPPONENT, delta)
 	_comet_view.update_from(sim)
+	_camera.update_from(sim, sim.holes[GravitySim.PLAYER].position, delta)
 	_hud.set_masses(sim.holes[0].mass, sim.holes[1].mass)
 	_audio.set_masses(sim.holes[0].mass, sim.holes[1].mass, sim.cfg.base_mass)
 	_haptics.update_from(sim)

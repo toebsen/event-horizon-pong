@@ -9,6 +9,7 @@ const MENU_SCENE := "res://src/game/menu/main_menu.tscn"
 @onready var _volume_label: Label = %VolumeLabel
 @onready var _haptics: CheckButton = %HapticsToggle
 @onready var _colour_safe: CheckButton = %ColourSafeToggle
+@onready var _screen_shake: CheckButton = %ScreenShakeToggle
 @onready var _left_handed: CheckButton = %LeftHandedToggle
 @onready var _licenses: Button = %LicensesButton
 @onready var _back: Button = %BackButton
@@ -18,11 +19,13 @@ func _ready() -> void:
 	_volume.value = Settings.master_volume
 	_haptics.button_pressed = Settings.haptics_enabled
 	_colour_safe.button_pressed = Settings.colour_safe
+	_screen_shake.button_pressed = Settings.screen_shake
 	_left_handed.button_pressed = Settings.left_handed
 	_show_volume()
 	_volume.value_changed.connect(_on_volume_changed)
 	_haptics.toggled.connect(_on_haptics_toggled)
 	_colour_safe.toggled.connect(_on_colour_safe_toggled)
+	_screen_shake.toggled.connect(_on_screen_shake_toggled)
 	_left_handed.toggled.connect(_on_left_handed_toggled)
 	_licenses.pressed.connect(_open_licenses)
 	_back.pressed.connect(_leave)
@@ -58,6 +61,11 @@ func _on_haptics_toggled(enabled: bool) -> void:
 
 func _on_colour_safe_toggled(enabled: bool) -> void:
 	Settings.colour_safe = enabled
+	Settings.save_settings()
+
+
+func _on_screen_shake_toggled(enabled: bool) -> void:
+	Settings.screen_shake = enabled
 	Settings.save_settings()
 
 

@@ -20,6 +20,8 @@ var haptics_enabled: bool = true
 ## Colour-blind safe colours: the grid, comet and holes stay apart under every kind of colour
 ## blindness (see `Palette`).
 var colour_safe: bool = false
+## Shake the view when a gravitational wave reaches the player. Off for players sensitive to motion.
+var screen_shake: bool = true
 ## Loudness of everything, 0 (silent) to 1, on the Master bus.
 var master_volume: float = 1.0
 ## Right-handed players get the hole slightly left of the finger, left-handed ones to the right,
@@ -93,6 +95,7 @@ func load_settings(path: String = PATH) -> void:
 	c_gravity = clampf(float(file.get_value("match", "c_gravity", c_gravity)), OPTIONS.c_min, OPTIONS.c_max)
 	tutorial_seen = file.get_value("game", "tutorial_seen", tutorial_seen)
 	colour_safe = file.get_value("accessibility", "colour_safe", colour_safe)
+	screen_shake = file.get_value("accessibility", "screen_shake", screen_shake)
 
 
 func save_settings(path: String = PATH) -> void:
@@ -101,6 +104,7 @@ func save_settings(path: String = PATH) -> void:
 	file.set_value("game", "haptics", haptics_enabled)
 	file.set_value("game", "tutorial_seen", tutorial_seen)
 	file.set_value("accessibility", "colour_safe", colour_safe)
+	file.set_value("accessibility", "screen_shake", screen_shake)
 	file.set_value("audio", "master_volume", master_volume)
 	file.set_value("controls", "left_handed", left_handed)
 	file.set_value("match", "points_to_win", points_to_win)
