@@ -24,7 +24,7 @@ func match_over(sim: GravitySim) -> void:
 	if Progress.model.record(level.id, mask):
 		Progress.save_progress()
 	var next := MatchSetup.CAMPAIGN.next_level(level)
-	var has_next := next != null and Progress.model.is_unlocked(MatchSetup.CAMPAIGN, next)
+	var has_next := next != null and MatchSetup.CAMPAIGN.is_unlocked(Progress.model, next)
 	_hud.show_campaign_result(level, mask, has_next, "Retry")
 
 

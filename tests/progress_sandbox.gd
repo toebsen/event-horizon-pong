@@ -6,8 +6,8 @@ extends RefCounted
 const PATH := "user://test_progress_isolated.cfg"
 
 var _real_path: String
-var _real_model: CampaignProgress
-var _real_daily: DailyProgress
+var _real_model: StarRecord
+var _real_daily: StarRecord
 
 
 func begin() -> void:

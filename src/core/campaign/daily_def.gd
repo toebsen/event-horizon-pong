@@ -23,6 +23,11 @@ func for_day(day: int) -> LevelDef:
 	return anomalies[order[posmod(day, n)]]
 
 
+## The id the stars of UTC day `day` are kept under in `Progress.daily`.
+static func day_id(day: int) -> StringName:
+	return StringName(str(day))
+
+
 ## Indices into `anomalies` in the order cycle `cycle` plays them (Fisher-Yates).
 func _shuffled(cycle: int) -> Array[int]:
 	var rng := RandomNumberGenerator.new()

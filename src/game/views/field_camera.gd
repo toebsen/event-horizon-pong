@@ -45,25 +45,20 @@ func fit() -> void:
 	look_at(look_at_point, Vector3.UP)
 
 
-## Each frame: finds the waves whose front passed `listener` since the last call and adds a
-## shake proportional to their amplitude at that distance (attenuated like the sheet ripples),
-## then decays it. Reads sim state only; with instant gravity there are no waves.
+## Each frame: adds a shake for the waves that reached `listener` since the last call
+## (`SheetMath.wave_arrivals`), then decays it. Reads sim state only; with instant gravity there
+## are no waves.
 func update_from(sim: GravitySim, listener: Vector2, delta: float) -> void:
-	if sim.time < _last_time:
-		_last_time = sim.time
-	if shake_enabled:
-		var c: float = sim.cfg.c_gravity
-		for w in sim.waves:
-			var r: float = listener.distance_to(Vector2(w.x, w.y))
-			var front_before: float = c * (_last_time - w.z)
-			var front_now: float = c * (sim.time - w.z)
-			if front_before < r and r <= front_now:
-				trauma += shake_strength * w.w / sqrt(1.0 + r * SheetMath.WAVE_SPREAD)
-		trauma = minf(trauma, 1.0)
+	# A restarted sim starts its clock again; arrivals are counted from there.
+	var since: float = minf(_last_time, sim.time)
 	_last_time = sim.time
-	trauma = maxf(0.0, trauma - shake_decay * delta)
 	if not shake_enabled:
 		trauma = 0.0
+		h_offset = 0.0
+		v_offset = 0.0
+		return
+	var felt := SheetMath.wave_arrivals(listener, sim.waves, since, sim.time, sim.cfg.c_gravity)
+	trauma = maxf(0.0, minf(trauma + shake_strength * felt, 1.0) - shake_decay * delta)
 	_clock += delta
 	var amount: float = trauma * trauma
 	h_offset = max_offset.x * amount * sin(_clock * shake_frequency)

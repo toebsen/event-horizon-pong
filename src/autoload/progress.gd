@@ -6,9 +6,10 @@ const PATH := "user://progress.cfg"
 const SECTION := "stars"
 const DAILY_SECTION := "daily"
 
-var model := CampaignProgress.new()
-## Best stars per UTC day of the daily anomaly.
-var daily := DailyProgress.new()
+## Best stars per campaign level.
+var model := StarRecord.new()
+## Best stars per UTC day of the daily anomaly (`DailyDef.day_id`).
+var daily := StarRecord.new()
 ## The file `load_progress` and `save_progress` use. Tests and the screenshot tool point it elsewhere.
 var path: String = PATH
 
@@ -30,16 +31,8 @@ func load_progress() -> void:
 	_unreadable = err != OK and err != ERR_FILE_NOT_FOUND
 	if _unreadable:
 		push_warning("Progress: cannot read %s (%s); it will not be overwritten" % [path, error_string(err)])
-	model = CampaignProgress.from_dict(_read_section(file, err == OK, SECTION))
-	daily = DailyProgress.from_dict(_read_section(file, err == OK, DAILY_SECTION))
-
-
-func _read_section(file: ConfigFile, loaded: bool, section: String) -> Dictionary:
-	var data := {}
-	if loaded and file.has_section(section):
-		for key in file.get_section_keys(section):
-			data[key] = file.get_value(section, key)
-	return data
+	model = _read(file, err == OK, SECTION)
+	daily = _read(file, err == OK, DAILY_SECTION)
 
 
 ## A file that cannot be parsed is kept as `<path>.bak` and progress starts empty, so the player
@@ -59,13 +52,23 @@ func save_progress() -> bool:
 		push_warning("Progress: %s was unreadable at load, so it is not overwritten" % path)
 		return false
 	var file := ConfigFile.new()
-	var data := model.to_dict()
-	for id: StringName in data:
-		file.set_value(SECTION, id, data[id])
-	var days := daily.to_dict()
-	for day: int in days:
-		file.set_value(DAILY_SECTION, str(day), days[day])
+	_write(file, SECTION, model)
+	_write(file, DAILY_SECTION, daily)
 	var err := file.save(path)
 	if err != OK:
 		push_warning("Progress: cannot write %s (%s)" % [path, error_string(err)])
 	return err == OK
+
+
+static func _read(file: ConfigFile, loaded: bool, section: String) -> StarRecord:
+	var data := {}
+	if loaded and file.has_section(section):
+		for key in file.get_section_keys(section):
+			data[key] = file.get_value(section, key)
+	return StarRecord.from_dict(data)
+
+
+static func _write(file: ConfigFile, section: String, record: StarRecord) -> void:
+	var data := record.to_dict()
+	for id: StringName in data:
+		file.set_value(section, id, data[id])

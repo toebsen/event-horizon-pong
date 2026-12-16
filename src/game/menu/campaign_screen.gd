@@ -1,7 +1,7 @@
 class_name CampaignScreen
 extends Control
 ## Level select: one section per chapter, one button per level with its stars. A level opens
-## once the one before it has a star (`CampaignProgress.is_unlocked`). Built from
+## once the one before it has a star (`CampaignDef.is_unlocked`). Built from
 ## `MatchSetup.CAMPAIGN` and `Progress.model` when it opens.
 
 const SCREEN_SCENE := "res://src/game/menu/campaign_screen.tscn"
@@ -60,7 +60,7 @@ func _level_button(campaign: CampaignDef, level: LevelDef) -> Button:
 	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	button.custom_minimum_size = Vector2(0, 72)
 	button.add_theme_font_size_override("font_size", 28)
-	button.disabled = not Progress.model.is_unlocked(campaign, level)
+	button.disabled = not campaign.is_unlocked(Progress.model, level)
 	var stars := StarRow.new()
 	stars.name = "Stars"
 	stars.star_size = STAR_SIZE

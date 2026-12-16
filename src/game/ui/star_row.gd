@@ -17,11 +17,8 @@ const OUTLINE_WIDTH := 2.0
 	set(value):
 		star_size = value
 		_update_size()
-@export var empty_color: Color = EMPTY_COLOR:
-	set(value):
-		empty_color = value
-		queue_redraw()
 
+var _filled_color: Color = Settings.palette().star_filled
 var _count: int = 0
 var _mask: int = 0
 var _first: int = 0
@@ -66,10 +63,10 @@ func _draw() -> void:
 		var center := Vector2(radius + float(i) * star_size * (1.0 + GAP), radius)
 		var points := star_points(center, radius)
 		if is_lit(_mask, _first + i):
-			draw_colored_polygon(points, Settings.palette().star_filled)
+			draw_colored_polygon(points, _filled_color)
 		else:
 			points.append(points[0])
-			draw_polyline(points, empty_color, OUTLINE_WIDTH, true)
+			draw_polyline(points, EMPTY_COLOR, OUTLINE_WIDTH, true)
 
 
 func _update_size() -> void:

@@ -31,7 +31,7 @@ unchecked, and a new type would need its own intro card, rules, goals and setup 
   config seed to `PlannerAI`) come from it, so every player gets the same match that day and
   scores compare. The player's match settings and physics lab do not apply.
 - `DailyDirector` shows the anomaly's card, then on match over records the best stars for the day
-  (`DailyProgress`, section `[daily]` of `progress.cfg`, `"<day>"` to mask, covered by the same
+  (`Progress.daily`, a `StarRecord` like the campaign's, section `[daily]` of `progress.cfg`, `"<day>"` to mask, covered by the same
   unreadable-file and `.bak` handling) and shows the goals with Retry and no Next.
 
 ## Why not random modifiers
