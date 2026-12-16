@@ -3,36 +3,116 @@
 [ext_resource type="Script" path="res://src/core/campaign/chapter_def.gd" id="1_chapter"]
 [ext_resource type="Script" path="res://src/core/campaign/level_def.gd" id="2_level"]
 [ext_resource type="Script" path="res://src/core/campaign/star_goal.gd" id="3_goal"]
-[ext_resource type="Resource" path="res://config/ai/normal.tres" id="4_normal"]
+[ext_resource type="Resource" path="res://config/ai/easy.tres" id="4_easy"]
+[ext_resource type="Resource" path="res://config/ai/normal.tres" id="5_normal"]
+[ext_resource type="Resource" path="res://config/ai/hard.tres" id="6_hard"]
 
-[sub_resource type="Resource" id="Goal_win"]
+[sub_resource type="Resource" id="Goal_horizons_1_1"]
 script = ExtResource("3_goal")
 kind = 0
 label = "Win"
 
-[sub_resource type="Resource" id="Goal_by3"]
+[sub_resource type="Resource" id="Goal_horizons_1_2"]
 script = ExtResource("3_goal")
 kind = 1
 amount = 3
 label = "Win by 3"
 
-[sub_resource type="Resource" id="Goal_no_capture"]
+[sub_resource type="Resource" id="Goal_horizons_1_3"]
 script = ExtResource("3_goal")
 kind = 2
-amount = 0
 label = "Win without capturing"
 
-[sub_resource type="Resource" id="Level_disk"]
+[sub_resource type="Resource" id="Level_horizons_1"]
+script = ExtResource("2_level")
+id = &"horizons_1"
+title = "Big appetite"
+intro = "An event horizon's radius is proportional to the mass inside it, so a heavy hole is a wide-mouthed one."
+overrides = {
+"horizon_per_mass": 0.013
+}
+ai_profile = ExtResource("4_easy")
+points_to_win = 5
+star_goals = Array[ExtResource("3_goal")]([SubResource("Goal_horizons_1_1"), SubResource("Goal_horizons_1_2"), SubResource("Goal_horizons_1_3")])
+
+[sub_resource type="Resource" id="Goal_horizons_2_1"]
+script = ExtResource("3_goal")
+kind = 0
+label = "Win"
+
+[sub_resource type="Resource" id="Goal_horizons_2_2"]
+script = ExtResource("3_goal")
+kind = 1
+amount = 3
+label = "Win by 3"
+
+[sub_resource type="Resource" id="Goal_horizons_2_3"]
+script = ExtResource("3_goal")
+kind = 2
+label = "Win without capturing"
+
+[sub_resource type="Resource" id="Level_horizons_2"]
 script = ExtResource("2_level")
 id = &"horizons_2"
 title = "The disk"
 intro = "Nothing escapes an event horizon, so a comet that comes too close is caught circling in the disk just outside it."
-ai_profile = ExtResource("4_normal")
+ai_profile = ExtResource("5_normal")
 points_to_win = 5
-star_goals = Array[ExtResource("3_goal")]([SubResource("Goal_win"), SubResource("Goal_by3"), SubResource("Goal_no_capture")])
+star_goals = Array[ExtResource("3_goal")]([SubResource("Goal_horizons_2_1"), SubResource("Goal_horizons_2_2"), SubResource("Goal_horizons_2_3")])
+
+[sub_resource type="Resource" id="Goal_horizons_3_1"]
+script = ExtResource("3_goal")
+kind = 0
+label = "Win"
+
+[sub_resource type="Resource" id="Goal_horizons_3_2"]
+script = ExtResource("3_goal")
+kind = 1
+amount = 3
+label = "Win by 3"
+
+[sub_resource type="Resource" id="Goal_horizons_3_3"]
+script = ExtResource("3_goal")
+kind = 2
+amount = 2
+label = "Win with at most 2 captures"
+
+[sub_resource type="Resource" id="Level_horizons_3"]
+script = ExtResource("2_level")
+id = &"horizons_3"
+title = "Binary field"
+intro = "Real black holes often come in pairs, and each one's pull simply adds to the other's."
+ai_profile = ExtResource("5_normal")
+points_to_win = 5
+star_goals = Array[ExtResource("3_goal")]([SubResource("Goal_horizons_3_1"), SubResource("Goal_horizons_3_2"), SubResource("Goal_horizons_3_3")])
+
+[sub_resource type="Resource" id="Goal_horizons_4_1"]
+script = ExtResource("3_goal")
+kind = 0
+label = "Win"
+
+[sub_resource type="Resource" id="Goal_horizons_4_2"]
+script = ExtResource("3_goal")
+kind = 1
+amount = 3
+label = "Win by 3"
+
+[sub_resource type="Resource" id="Goal_horizons_4_3"]
+script = ExtResource("3_goal")
+kind = 2
+label = "Win without capturing"
+
+[sub_resource type="Resource" id="Level_horizons_4"]
+script = ExtResource("2_level")
+id = &"horizons_4"
+title = "Event horizon"
+intro = "Not even light escapes an event horizon, and the jets are launched from the gas just outside it."
+ai_profile = ExtResource("6_hard")
+points_to_win = 5
+star_goals = Array[ExtResource("3_goal")]([SubResource("Goal_horizons_4_1"), SubResource("Goal_horizons_4_2"), SubResource("Goal_horizons_4_3")])
 
 [resource]
 script = ExtResource("1_chapter")
 title = "Horizons"
 intro = "Black holes have an edge: the event horizon. Come too close and the comet is captured, then flung out again along a jet."
-levels = Array[ExtResource("2_level")]([SubResource("Level_disk")])
+levels = Array[ExtResource("2_level")]([SubResource("Level_horizons_1"), SubResource("Level_horizons_2"), SubResource("Level_horizons_3"), SubResource("Level_horizons_4")])

@@ -115,6 +115,8 @@ Nothing comes back out of an event horizon, so the comet never crosses one. It i
 
 Each level: short intro card with the real physics fact + one modifier + 3 star goals (win, win by 3+, win without capturing).
 
+M3 ships chapters 1–3 with four levels each. Goal rules: goal 1 is always a win, every goal needs a win (a loss earns no stars), and the best result per goal is kept across attempts. Goal kinds are a win, a winning margin (e.g. "Win 5–0"), and a cap on how many times the player captured the comet (only in chapter 3, where a capture is possible).
+
 ## 7. Controls
 
 - **Touch (primary):** drag anywhere to set the hole's target. The hole sits a little above the finger and slightly to its left, so the thumb doesn't hide it; the **Left-handed** setting mirrors that to the right. Lift finger = spit when holding.

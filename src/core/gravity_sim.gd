@@ -27,6 +27,8 @@ var comet := Comet.new()
 ## Active waves: Vector4(x, z, start_time, amplitude).
 var waves: Array[Vector4] = []
 var score: PackedInt32Array = PackedInt32Array([0, 0])
+## Comets each hole has swallowed this match (for star goals).
+var captures: PackedInt32Array = PackedInt32Array([0, 0])
 var is_over: bool = false
 var rng := RandomNumberGenerator.new()
 
@@ -172,6 +174,7 @@ func _bounce_walls() -> void:
 
 
 func _swallow(hole: BlackHole) -> void:
+	captures[hole.index] += 1
 	comet.state = Comet.State.HELD
 	comet.held_by = hole.index
 	comet.hold_time = 0.0

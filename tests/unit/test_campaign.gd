@@ -117,6 +117,108 @@ func test_the_file_check_catches_a_typo_and_a_wrong_type() -> void:
 	failures.clear()
 
 
+func test_the_campaign_has_three_chapters_and_twelve_levels() -> void:
+	var campaign := _campaign()
+	assert_eq(campaign.chapters.size(), 3)
+	assert_eq(campaign.levels().size(), 12)
+
+
+func test_every_level_starts_with_a_win_goal_and_asks_for_a_possible_margin() -> void:
+	for level in _campaign().levels():
+		var where := "level %s" % level.id
+		assert_eq(level.star_goals[0].kind, StarGoal.Kind.WIN, "%s: goal 1 is the win" % where)
+		for goal in level.star_goals:
+			if goal.kind == StarGoal.Kind.MARGIN:
+				assert_true(goal.amount <= level.points_to_win, "%s: margin %s" % [where, goal.label])
+
+
+func test_no_capture_goals_only_where_the_comet_can_be_captured() -> void:
+	var campaign := _campaign()
+	for level in campaign.levels():
+		var cfg := MatchSetup.for_level(_base(), campaign, level).config
+		for goal in level.star_goals:
+			if goal.kind == StarGoal.Kind.MAX_CAPTURES:
+				assert_true(cfg.horizons, "level %s: a capture limit needs horizons" % level.id)
+
+
+func test_finite_gravity_in_every_level_is_fast_enough_for_the_history() -> void:
+	var campaign := _campaign()
+	var c_min := (load("res://config/match_options.tres") as MatchOptions).c_min
+	for level in campaign.levels():
+		var cfg := MatchSetup.for_level(_base(), campaign, level).config
+		if cfg.instant_gravity:
+			continue
+		var diagonal := Vector2(2.0 * cfg.half_width, 2.0 * cfg.goal_z).length()
+		assert_true(cfg.c_gravity >= c_min, "level %s: c %s" % [level.id, cfg.c_gravity])
+		assert_lt(diagonal / cfg.c_gravity, cfg.history_seconds, "level %s: farthest delay" % level.id)
+
+
+func test_a_horizons_off_chapter_and_instant_gravity_reach_the_levels() -> void:
+	var campaign := _campaign()
+	var newton := MatchSetup.for_level(_base(), campaign, campaign.chapters[0].levels[0]).config
+	assert_true(newton.instant_gravity and not newton.horizons, "Newton: instant, no horizons")
+	var speed := MatchSetup.for_level(_base(), campaign, campaign.chapters[1].levels[0]).config
+	assert_true(not speed.instant_gravity and not speed.horizons, "Speed limit: finite c, no horizons")
+	var last := MatchSetup.for_level(_base(), campaign, campaign.levels()[11]).config
+	assert_true(not last.instant_gravity and last.horizons, "Horizons: the full game")
+
+
+func _finished(player: int, opponent: int, captures: int) -> GravitySim:
+	var sim := GravitySim.new(make_config(), 1.0 / 60.0)
+	sim.score = PackedInt32Array([player, opponent])
+	sim.captures = PackedInt32Array([captures, 0])
+	sim.is_over = true
+	return sim
+
+
+## Goals WIN, MARGIN 3 and MAX_CAPTURES 0, as on level 3.2.
+func _goal_level() -> LevelDef:
+	var level := _level(&"goals", {})
+	for spec: Array in [[StarGoal.Kind.WIN, 0], [StarGoal.Kind.MARGIN, 3], [StarGoal.Kind.MAX_CAPTURES, 0]]:
+		var goal := StarGoal.new()
+		goal.kind = spec[0]
+		goal.amount = spec[1]
+		goal.label = "goal"
+		level.star_goals.append(goal)
+	return level
+
+
+func test_a_loss_earns_no_stars() -> void:
+	assert_eq(_goal_level().stars_earned(_finished(2, 5, 0)), 0)
+
+
+func test_a_close_win_with_a_capture_earns_win_and_margin_only() -> void:
+	assert_eq(_goal_level().stars_earned(_finished(5, 2, 1)), 0b011)
+
+
+func test_a_win_without_captures_by_enough_earns_every_star() -> void:
+	assert_eq(_goal_level().stars_earned(_finished(5, 0, 0)), 0b111)
+
+
+func test_a_narrow_win_without_captures_misses_the_margin() -> void:
+	assert_eq(_goal_level().stars_earned(_finished(5, 3, 0)), 0b101)
+
+
+func test_a_match_in_progress_earns_nothing() -> void:
+	var sim := _finished(5, 0, 0)
+	sim.is_over = false
+	assert_eq(_goal_level().stars_earned(sim), 0)
+
+
+func test_a_capture_counts_for_the_capturing_hole() -> void:
+	var sim := GravitySim.new(make_config(), 1.0 / 60.0)
+	sim.holes[1].position = Vector2(5.0, -8.5)
+	sim.holes[1].target = sim.holes[1].position
+	for _i in 240:
+		sim.holes[0].record()
+		sim.holes[1].record()
+	sim.comet.state = Comet.State.FREE
+	sim.comet.position = sim.holes[0].position + Vector2(0.0, -0.2)
+	sim.comet.velocity = Vector2(0.0, 1.0)
+	sim.step(1.0 / 60.0)
+	assert_eq(sim.captures, PackedInt32Array([1, 0]))
+
+
 func test_a_level_plays_as_a_match() -> void:
 	var campaign := _campaign()
 	var level := campaign.levels()[0]

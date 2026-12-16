@@ -1,0 +1,130 @@
+[gd_resource type="Resource" script_class="ChapterDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/campaign/chapter_def.gd" id="1_chapter"]
+[ext_resource type="Script" path="res://src/core/campaign/level_def.gd" id="2_level"]
+[ext_resource type="Script" path="res://src/core/campaign/star_goal.gd" id="3_goal"]
+[ext_resource type="Resource" path="res://config/ai/easy.tres" id="4_easy"]
+[ext_resource type="Resource" path="res://config/ai/normal.tres" id="5_normal"]
+[ext_resource type="Resource" path="res://config/ai/hard.tres" id="6_hard"]
+
+[sub_resource type="Resource" id="Goal_speed_limit_1_1"]
+script = ExtResource("3_goal")
+kind = 0
+label = "Win"
+
+[sub_resource type="Resource" id="Goal_speed_limit_1_2"]
+script = ExtResource("3_goal")
+kind = 1
+amount = 2
+label = "Win by 2"
+
+[sub_resource type="Resource" id="Goal_speed_limit_1_3"]
+script = ExtResource("3_goal")
+kind = 1
+amount = 3
+label = "Win by 3"
+
+[sub_resource type="Resource" id="Level_speed_limit_1"]
+script = ExtResource("2_level")
+id = &"speed_limit_1"
+title = "Barely late"
+intro = "A hole's pull reaches the comet a little late, though at this speed you will barely notice."
+overrides = {
+"c_gravity": 30.0
+}
+ai_profile = ExtResource("4_easy")
+points_to_win = 5
+star_goals = Array[ExtResource("3_goal")]([SubResource("Goal_speed_limit_1_1"), SubResource("Goal_speed_limit_1_2"), SubResource("Goal_speed_limit_1_3")])
+
+[sub_resource type="Resource" id="Goal_speed_limit_2_1"]
+script = ExtResource("3_goal")
+kind = 0
+label = "Win"
+
+[sub_resource type="Resource" id="Goal_speed_limit_2_2"]
+script = ExtResource("3_goal")
+kind = 1
+amount = 2
+label = "Win by 2"
+
+[sub_resource type="Resource" id="Goal_speed_limit_2_3"]
+script = ExtResource("3_goal")
+kind = 1
+amount = 3
+label = "Win by 3"
+
+[sub_resource type="Resource" id="Level_speed_limit_2"]
+script = ExtResource("2_level")
+id = &"speed_limit_2"
+title = "Ghost rings"
+intro = "The comet feels each hole where it was a moment ago, and the ghost ring marks that old spot."
+ai_profile = ExtResource("5_normal")
+points_to_win = 5
+star_goals = Array[ExtResource("3_goal")]([SubResource("Goal_speed_limit_2_1"), SubResource("Goal_speed_limit_2_2"), SubResource("Goal_speed_limit_2_3")])
+
+[sub_resource type="Resource" id="Goal_speed_limit_3_1"]
+script = ExtResource("3_goal")
+kind = 0
+label = "Win"
+
+[sub_resource type="Resource" id="Goal_speed_limit_3_2"]
+script = ExtResource("3_goal")
+kind = 1
+amount = 3
+label = "Win by 3"
+
+[sub_resource type="Resource" id="Goal_speed_limit_3_3"]
+script = ExtResource("3_goal")
+kind = 1
+amount = 5
+label = "Win 5–0"
+
+[sub_resource type="Resource" id="Level_speed_limit_3"]
+script = ExtResource("2_level")
+id = &"speed_limit_3"
+title = "Still planet"
+intro = "Only moving masses pull late: a mass standing still is exactly where its gravity says it is."
+overrides = {
+"c_gravity": 12.0
+}
+ai_profile = ExtResource("5_normal")
+points_to_win = 5
+star_goals = Array[ExtResource("3_goal")]([SubResource("Goal_speed_limit_3_1"), SubResource("Goal_speed_limit_3_2"), SubResource("Goal_speed_limit_3_3")])
+
+[sub_resource type="Resource" id="Goal_speed_limit_4_1"]
+script = ExtResource("3_goal")
+kind = 0
+label = "Win"
+
+[sub_resource type="Resource" id="Goal_speed_limit_4_2"]
+script = ExtResource("3_goal")
+kind = 1
+amount = 2
+label = "Win by 2"
+
+[sub_resource type="Resource" id="Goal_speed_limit_4_3"]
+script = ExtResource("3_goal")
+kind = 1
+amount = 3
+label = "Win by 3"
+
+[sub_resource type="Resource" id="Level_speed_limit_4"]
+script = ExtResource("2_level")
+id = &"speed_limit_4"
+title = "Slow light"
+intro = "The slower gravity travels, the staler its news: here the holes' pulls arrive long after they have moved."
+overrides = {
+"c_gravity": 10.0
+}
+ai_profile = ExtResource("6_hard")
+points_to_win = 5
+star_goals = Array[ExtResource("3_goal")]([SubResource("Goal_speed_limit_4_1"), SubResource("Goal_speed_limit_4_2"), SubResource("Goal_speed_limit_4_3")])
+
+[resource]
+script = ExtResource("1_chapter")
+title = "Speed limit"
+intro = "Gravity travels at a finite speed, so the comet feels each hole where it was a moment ago. Nothing in the universe is quite on time."
+overrides = {
+"horizons": false
+}
+levels = Array[ExtResource("2_level")]([SubResource("Level_speed_limit_1"), SubResource("Level_speed_limit_2"), SubResource("Level_speed_limit_3"), SubResource("Level_speed_limit_4")])
