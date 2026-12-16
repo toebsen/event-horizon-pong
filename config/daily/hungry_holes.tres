@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="LevelDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/campaign/level_def.gd" id="1_level"]
+[ext_resource type="Script" path="res://src/core/campaign/star_goal.gd" id="2_goal"]
+[ext_resource type="Resource" path="res://config/ai/normal.tres" id="3_normal"]
+
+[sub_resource type="Resource" id="Goal_1"]
+script = ExtResource("2_goal")
+label = "Win"
+
+[sub_resource type="Resource" id="Goal_2"]
+script = ExtResource("2_goal")
+kind = 1
+amount = 2
+label = "Win by 2"
+
+[sub_resource type="Resource" id="Goal_3"]
+script = ExtResource("2_goal")
+kind = 1
+amount = 3
+label = "Win by 3"
+
+[resource]
+script = ExtResource("1_level")
+id = &"daily_hungry_holes"
+title = "Hungry holes"
+intro = "Nothing that crosses an event horizon comes back; a wider capture zone makes every near miss final."
+overrides = {
+"capture_factor": 2.0
+}
+ai_profile = ExtResource("3_normal")
+points_to_win = 5
+star_goals = Array[ExtResource("2_goal")]([SubResource("Goal_1"), SubResource("Goal_2"), SubResource("Goal_3")])

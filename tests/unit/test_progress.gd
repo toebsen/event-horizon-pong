@@ -153,3 +153,43 @@ func test_a_failed_write_is_reported() -> void:
 	node.set("path", "user://no_such_directory/progress.cfg")
 	assert_false(node.call("save_progress"), "the folder does not exist")
 	node.free()
+
+
+func test_daily_stars_add_up_per_day() -> void:
+	var daily := DailyProgress.new()
+	assert_eq(daily.stars(20803), 0, "a day never played")
+	assert_true(daily.record(20803, 0b001))
+	assert_true(daily.record(20803, 0b100), "a new star")
+	assert_false(daily.record(20803, 0b001), "nothing new")
+	assert_eq(daily.stars(20803), 0b101)
+	assert_eq(daily.stars(20804), 0, "another day is separate")
+
+
+func test_daily_stars_survive_a_save_next_to_the_campaign_stars() -> void:
+	var saver := _node()
+	(saver.get("model") as CampaignProgress).record(&"a1", 0b011)
+	(saver.get("daily") as DailyProgress).record(20803, 0b101)
+	saver.call("save_progress")
+	var loader := _node()
+	loader.call("load_progress")
+	assert_eq((loader.get("daily") as DailyProgress).stars(20803), 0b101)
+	assert_eq((loader.get("model") as CampaignProgress).stars(&"a1"), 0b011)
+	saver.free()
+	loader.free()
+	DirAccess.remove_absolute(TEST_CFG)
+
+
+func test_a_hand_edited_daily_section_loses_only_its_bad_entries() -> void:
+	var edited := ConfigFile.new()
+	edited.set_value("daily", "20803", 0b011)
+	edited.set_value("daily", "yesterday", 0b111)
+	edited.set_value("daily", "20804", "lots")
+	edited.set_value("daily", "20805", -1)
+	edited.save(TEST_CFG)
+	var loader := _node()
+	loader.call("load_progress")
+	var daily: DailyProgress = loader.get("daily")
+	assert_eq(daily.stars(20803), 0b011, "the good entry stays")
+	assert_eq(daily.to_dict().size(), 1, "the other three are dropped")
+	loader.free()
+	DirAccess.remove_absolute(TEST_CFG)
