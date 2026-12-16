@@ -18,6 +18,6 @@ func setup(match_setup: MatchSetup, _sim: GravitySim, hud: Hud) -> void:
 
 func match_over(sim: GravitySim) -> void:
 	var mask := _setup.level.stars_earned(sim)
-	if Progress.daily.record(_setup.day, mask):
+	if Progress.daily.record(DailyDef.day_id(_setup.day), mask):
 		Progress.save_progress()
 	_hud.show_campaign_result(_setup.level, mask, false, "Retry")

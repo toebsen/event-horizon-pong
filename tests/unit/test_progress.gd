@@ -24,7 +24,7 @@ func _level(id: StringName) -> LevelDef:
 
 
 ## A progress node on the scratch file.
-func _node(model: CampaignProgress = null) -> Node:
+func _node(model: StarRecord = null) -> Node:
 	var node := PROGRESS_SCRIPT.new() as Node
 	node.set("path", TEST_CFG)
 	if model != null:
@@ -32,12 +32,12 @@ func _node(model: CampaignProgress = null) -> Node:
 	return node
 
 
-func _roundtrip(model: CampaignProgress) -> CampaignProgress:
+func _roundtrip(model: StarRecord) -> StarRecord:
 	var saver := _node(model)
 	saver.call("save_progress")
 	var loader := _node()
 	loader.call("load_progress")
-	var loaded: CampaignProgress = loader.get("model")
+	var loaded: StarRecord = loader.get("model")
 	saver.free()
 	loader.free()
 	DirAccess.remove_absolute(TEST_CFG)
@@ -45,7 +45,7 @@ func _roundtrip(model: CampaignProgress) -> CampaignProgress:
 
 
 func test_stars_from_separate_attempts_add_up() -> void:
-	var progress := CampaignProgress.new()
+	var progress := StarRecord.new()
 	assert_eq(progress.stars(&"a1"), 0, "unknown level")
 	assert_true(progress.record(&"a1", 0b011), "first stars are an improvement")
 	assert_true(progress.record(&"a1", 0b100), "a new star")
@@ -56,28 +56,28 @@ func test_stars_from_separate_attempts_add_up() -> void:
 
 func test_the_first_level_is_open_and_the_next_needs_a_star() -> void:
 	var campaign := _staged()
-	var progress := CampaignProgress.new()
-	assert_true(progress.is_unlocked(campaign, campaign.levels()[0]), "first level open")
-	assert_false(progress.is_unlocked(campaign, campaign.levels()[1]), "second is locked")
+	var progress := StarRecord.new()
+	assert_true(campaign.is_unlocked(progress, campaign.levels()[0]), "first level open")
+	assert_false(campaign.is_unlocked(progress, campaign.levels()[1]), "second is locked")
 	progress.record(&"a1", 0b001)
-	assert_true(progress.is_unlocked(campaign, campaign.levels()[1]), "a win opens the next")
-	assert_false(progress.is_unlocked(campaign, campaign.levels()[2]), "but not the one after")
+	assert_true(campaign.is_unlocked(progress, campaign.levels()[1]), "a win opens the next")
+	assert_false(campaign.is_unlocked(progress, campaign.levels()[2]), "but not the one after")
 
 
 func test_unlocking_crosses_a_chapter_boundary() -> void:
 	var campaign := _staged()
-	var progress := CampaignProgress.new()
+	var progress := StarRecord.new()
 	progress.record(&"a1", 0b001)
 	progress.record(&"a2", 0b001)
-	assert_true(progress.is_unlocked(campaign, campaign.levels()[2]), "chapter B opens")
+	assert_true(campaign.is_unlocked(progress, campaign.levels()[2]), "chapter B opens")
 
 
 func test_a_level_outside_the_campaign_is_locked() -> void:
-	assert_false(CampaignProgress.new().is_unlocked(_staged(), _level(&"elsewhere")))
+	assert_false(_staged().is_unlocked(StarRecord.new(), _level(&"elsewhere")))
 
 
 func test_progress_survives_a_save_and_an_unknown_id_is_kept() -> void:
-	var progress := CampaignProgress.new()
+	var progress := StarRecord.new()
 	progress.record(&"a1", 0b101)
 	progress.record(&"removed_level", 0b010)
 	var loaded := _roundtrip(progress)
@@ -89,7 +89,7 @@ func test_a_missing_file_is_empty_progress() -> void:
 	DirAccess.remove_absolute(TEST_CFG)
 	var loader := _node()
 	loader.call("load_progress")
-	var loaded: CampaignProgress = loader.get("model")
+	var loaded: StarRecord = loader.get("model")
 	assert_eq(loaded.to_dict().size(), 0)
 	loader.free()
 
@@ -102,7 +102,7 @@ func test_a_hand_edited_file_loses_only_its_bad_entries() -> void:
 	edited.save(TEST_CFG)
 	var loader := _node()
 	loader.call("load_progress")
-	var loaded: CampaignProgress = loader.get("model")
+	var loaded: StarRecord = loader.get("model")
 	assert_eq(loaded.stars(&"a1"), 0b011, "the good entry stays")
 	assert_eq(loaded.stars(&"a2"), 0, "a string is ignored")
 	assert_eq(loaded.stars(&"b1"), 0, "a negative is ignored")
@@ -115,7 +115,7 @@ func test_the_autoload_exists_and_opens_the_first_real_level() -> void:
 	var node := tree.root.get_node_or_null("Progress")
 	assert_true(node != null, "Progress autoload is registered")
 	var campaign := load("res://config/campaign/campaign.tres") as CampaignDef
-	assert_true(CampaignProgress.new().is_unlocked(campaign, campaign.levels()[0]))
+	assert_true(campaign.is_unlocked(StarRecord.new(), campaign.levels()[0]))
 
 
 ## A file that cannot be parsed would block saving forever, so it is kept as a backup and progress
@@ -127,12 +127,12 @@ func test_a_corrupt_file_is_backed_up_and_progress_can_be_saved() -> void:
 	garbage.close()
 	var node := _node()
 	node.call("load_progress")
-	var model: CampaignProgress = node.get("model")
+	var model: StarRecord = node.get("model")
 	model.record(&"a1", 0b001)
 	assert_true(node.call("save_progress"), "saves again")
 	assert_eq(FileAccess.get_file_as_string(TEST_CFG + ".bak"), bad, "the broken file is kept")
 	node.call("load_progress")
-	assert_eq(int((node.get("model") as CampaignProgress).stars(&"a1")), 1, "the new save loads")
+	assert_eq(int((node.get("model") as StarRecord).stars(&"a1")), 1, "the new save loads")
 	node.free()
 	DirAccess.remove_absolute(TEST_CFG)
 	DirAccess.remove_absolute(TEST_CFG + ".bak")
@@ -155,41 +155,30 @@ func test_a_failed_write_is_reported() -> void:
 	node.free()
 
 
-func test_daily_stars_add_up_per_day() -> void:
-	var daily := DailyProgress.new()
-	assert_eq(daily.stars(20803), 0, "a day never played")
-	assert_true(daily.record(20803, 0b001))
-	assert_true(daily.record(20803, 0b100), "a new star")
-	assert_false(daily.record(20803, 0b001), "nothing new")
-	assert_eq(daily.stars(20803), 0b101)
-	assert_eq(daily.stars(20804), 0, "another day is separate")
-
-
 func test_daily_stars_survive_a_save_next_to_the_campaign_stars() -> void:
 	var saver := _node()
-	(saver.get("model") as CampaignProgress).record(&"a1", 0b011)
-	(saver.get("daily") as DailyProgress).record(20803, 0b101)
+	(saver.get("model") as StarRecord).record(&"a1", 0b011)
+	(saver.get("daily") as StarRecord).record(DailyDef.day_id(20803), 0b101)
 	saver.call("save_progress")
 	var loader := _node()
 	loader.call("load_progress")
-	assert_eq((loader.get("daily") as DailyProgress).stars(20803), 0b101)
-	assert_eq((loader.get("model") as CampaignProgress).stars(&"a1"), 0b011)
+	assert_eq((loader.get("daily") as StarRecord).stars(DailyDef.day_id(20803)), 0b101)
+	assert_eq((loader.get("model") as StarRecord).stars(&"a1"), 0b011)
 	saver.free()
 	loader.free()
 	DirAccess.remove_absolute(TEST_CFG)
 
 
-func test_a_hand_edited_daily_section_loses_only_its_bad_entries() -> void:
+func test_a_hand_edited_daily_section_loses_only_its_bad_values() -> void:
 	var edited := ConfigFile.new()
 	edited.set_value("daily", "20803", 0b011)
-	edited.set_value("daily", "yesterday", 0b111)
 	edited.set_value("daily", "20804", "lots")
 	edited.set_value("daily", "20805", -1)
 	edited.save(TEST_CFG)
 	var loader := _node()
 	loader.call("load_progress")
-	var daily: DailyProgress = loader.get("daily")
-	assert_eq(daily.stars(20803), 0b011, "the good entry stays")
-	assert_eq(daily.to_dict().size(), 1, "the other three are dropped")
+	var daily: StarRecord = loader.get("daily")
+	assert_eq(daily.stars(DailyDef.day_id(20803)), 0b011, "the good entry stays")
+	assert_eq(daily.to_dict().size(), 1, "the other two are dropped")
 	loader.free()
 	DirAccess.remove_absolute(TEST_CFG)

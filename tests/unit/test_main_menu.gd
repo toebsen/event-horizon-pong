@@ -88,8 +88,8 @@ func test_the_campaign_button_leaves_the_menu_for_the_campaign_screen() -> void:
 func test_the_daily_button_shows_todays_anomaly_and_its_stars() -> void:
 	var day := MatchSetup.today()
 	var had := Progress.daily
-	Progress.daily = DailyProgress.new()
-	Progress.daily.record(day, 0b011)
+	Progress.daily = StarRecord.new()
+	Progress.daily.record(DailyDef.day_id(day), 0b011)
 	_open(MainMenu.Page.PLAY)
 	var button := _menu.find_child("DailyButton") as Button
 	assert_true(button.text.contains(MatchSetup.DAILY.for_day(day).title), button.text)

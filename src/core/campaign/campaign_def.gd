@@ -37,3 +37,13 @@ func next_level(level: LevelDef) -> LevelDef:
 	if i < 0 or i + 1 >= all.size():
 		return null
 	return all[i + 1]
+
+
+## The first level is always open; any other opens once the one before it in campaign order has a
+## star in `record` (every goal needs a win, so any star means it was won).
+func is_unlocked(record: StarRecord, level: LevelDef) -> bool:
+	var all := levels()
+	var i := all.find(level)
+	if i <= 0:
+		return i == 0
+	return record.stars(all[i - 1].id) != 0

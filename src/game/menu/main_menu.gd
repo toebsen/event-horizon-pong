@@ -101,7 +101,7 @@ func _show_daily() -> void:
 	button.text = "Daily anomaly\n%s" % MatchSetup.DAILY.for_day(_day).title
 	var stars := StarRow.new()
 	stars.star_size = DAILY_STAR_SIZE
-	stars.configure(3, Progress.daily.stars(_day))
+	stars.configure(3, Progress.daily.stars(DailyDef.day_id(_day)))
 	stars.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
 	button.add_child(stars)
 
