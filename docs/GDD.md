@@ -123,7 +123,7 @@ Nine anomalies, each one modifier on the default rules and each with its physics
 | Featherweights | base mass 25 | A light body bends spacetime only a little, so it is quick to move but barely bends the comet's path. |
 | Strong coupling | `G` = 3.0 (twice the default) | Newton's constant G sets how strongly mass pulls on mass; with twice the G every pull is twice as strong. |
 | Wave storm | wave kick 1.0 | Gravitational waves are ripples of strain in spacetime that stretch and squeeze whatever they pass through. |
-| Hungry holes | capture factor 2.0 | Nothing that crosses an event horizon comes back; a wider capture zone makes every near miss final. |
+| Hungry holes | capture factor 2.0 | A thick accretion disk reaches far beyond the horizon, so the hole catches the comet from farther out. |
 | Binary wells | two masses of 25 at (±3, 0) | Two masses close together bend spacetime into a double well, as in a binary star system. |
 | Newton's day | instant gravity | In Newton's gravity the pull acts instantly across any distance, so there is no delay and no gravitational waves. |
 

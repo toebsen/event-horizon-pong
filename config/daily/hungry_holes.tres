@@ -24,7 +24,7 @@ label = "Win by 3"
 script = ExtResource("1_level")
 id = &"daily_hungry_holes"
 title = "Hungry holes"
-intro = "Nothing that crosses an event horizon comes back; a wider capture zone makes every near miss final."
+intro = "A thick accretion disk reaches far beyond the horizon, so the hole catches the comet from farther out."
 overrides = {
 "capture_factor": 2.0
 }
