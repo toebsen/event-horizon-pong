@@ -11,24 +11,21 @@ extends Node3D
 const MATCH_SCENE := "res://src/game/match/match.tscn"
 const TUTORIAL_DIRECTOR_SCENE := preload("res://src/game/tutorial/tutorial_director.tscn")
 const CAMPAIGN_DIRECTOR_SCENE := preload("res://src/game/campaign/campaign_director.tscn")
-# Hole colours are set on the view instances in match.tscn (views build their
-# materials in their own _ready, which runs before this one).
+const DAILY_DIRECTOR_SCENE := preload("res://src/game/daily/daily_director.tscn")
 # Editor Debugger > Monitors graphs these (max ms over the PerfStats window).
 const MONITOR_AI := &"game/ai_ms"
 const MONITOR_SIM := &"game/sim_ms"
-const PLAYER_COLOR := Color("ff8a3d")
-const OPPONENT_COLOR := Color("3dd9ff")
-const PLAYER_TOAST := Color("ff9a55")
-const OPPONENT_TOAST := Color("55e0ff")
 
 ## What to play. Set before the scene enters the tree; empty means the saved settings.
 var setup: MatchSetup
 var sim: GravitySim
 var perf := PerfStats.new()
 
+var _palette: Palette
+
 var _controls: Array[PlayerControl] = []
 var _ais: Array[PlannerAI] = []
-## Runs the tutorial or the campaign level. Null in the other modes.
+## Runs the tutorial, the campaign level or the daily anomaly. Null in the other modes.
 var _director: MatchDirector
 ## Display names of hole 0 and hole 1.
 var _names: PackedStringArray
@@ -59,15 +56,20 @@ func _ready() -> void:
 		if hole_index in humans:
 			_add_control(hole_index)
 		elif setup.ai_profile != null:
-			var planner := PlannerAI.new(setup.ai_profile, hole_index)
+			# A fixed config seed (the daily anomaly) seeds the AI too, so its noise is the same
+			# for everyone; 0 keeps it random.
+			var planner := PlannerAI.new(setup.ai_profile, hole_index, setup.config.rng_seed)
 			planner.attach(sim)
 			_ais.append(planner)
 
-	_grid.setup(sim)
+	_palette = Settings.palette()
+	_camera.shake_enabled = Settings.screen_shake
+	_grid.setup(sim, _palette)
 	_wells.setup(sim.cfg)
-	_player_view.setup(sim.cfg)
-	_opponent_view.setup(sim.cfg)
-	_arena.setup(sim.cfg, PLAYER_COLOR, OPPONENT_COLOR)
+	_player_view.setup(sim.cfg, _palette.player)
+	_opponent_view.setup(sim.cfg, _palette.opponent)
+	_comet_view.setup(_palette)
+	_arena.setup(sim.cfg, _palette)
 	_haptics.setup(humans)
 	_hud.setup(_names)
 	_hud.set_hint(_hint_text(humans.size() > 1, sim.cfg.horizons))
@@ -141,6 +143,7 @@ func _process(delta: float) -> void:
 	_player_view.update_from(sim, GravitySim.PLAYER, delta)
 	_opponent_view.update_from(sim, GravitySim.OPPONENT, delta)
 	_comet_view.update_from(sim)
+	_camera.update_from(sim, sim.holes[GravitySim.PLAYER].position, delta)
 	_hud.set_masses(sim.holes[0].mass, sim.holes[1].mass)
 	_audio.set_masses(sim.holes[0].mass, sim.holes[1].mass, sim.cfg.base_mass)
 	_haptics.update_from(sim)
@@ -150,9 +153,9 @@ func _on_swallowed(hole_index: int) -> void:
 	if _is_versus():
 		_hud.toast("%s captured it! aim & SPIT" % _names[hole_index], _toast_color(hole_index))
 	elif hole_index == GravitySim.PLAYER:
-		_hud.toast("CAPTURED! aim & SPIT", PLAYER_TOAST)
+		_hud.toast("CAPTURED! aim & SPIT", _palette.player_text)
 	else:
-		_hud.toast("AI captured it…", OPPONENT_TOAST)
+		_hud.toast("AI captured it…", _palette.opponent_text)
 	Events.comet_swallowed.emit(hole_index)
 
 
@@ -160,9 +163,9 @@ func _on_spat(hole_index: int) -> void:
 	if _is_versus():
 		_hud.toast("%s spits!" % _names[hole_index], _toast_color(hole_index))
 	elif hole_index == GravitySim.PLAYER:
-		_hud.toast("PTOO!", PLAYER_TOAST)
+		_hud.toast("PTOO!", _palette.player_text)
 	else:
-		_hud.toast("AI spits!", OPPONENT_TOAST)
+		_hud.toast("AI spits!", _palette.opponent_text)
 	Events.comet_spat.emit(hole_index)
 
 
@@ -173,9 +176,9 @@ func _on_goal_scored(scorer_index: int) -> void:
 	elif _is_versus():
 		_hud.toast("%s scores!" % _names[scorer_index], _toast_color(scorer_index))
 	elif scorer_index == GravitySim.PLAYER:
-		_hud.toast("GOAL!", PLAYER_TOAST)
+		_hud.toast("GOAL!", _palette.player_text)
 	else:
-		_hud.toast("AI scores", OPPONENT_TOAST)
+		_hud.toast("AI scores", _palette.opponent_text)
 	Events.goal_scored.emit(scorer_index)
 	Events.score_changed.emit(sim.score)
 
@@ -219,9 +222,9 @@ func _on_match_over(winner_index: int) -> void:
 	if _is_versus():
 		_hud.show_match_over("%s WINS!" % _names[winner_index], _toast_color(winner_index))
 	elif winner_index == GravitySim.PLAYER:
-		_hud.show_match_over("YOU WIN!", PLAYER_TOAST)
+		_hud.show_match_over("YOU WIN!", _palette.player_text)
 	else:
-		_hud.show_match_over("AI WINS", OPPONENT_TOAST)
+		_hud.show_match_over("AI WINS", _palette.opponent_text)
 	if _director != null:
 		_director.match_over(sim)
 	Events.match_ended.emit(winner_index)
@@ -242,8 +245,8 @@ func _is_versus() -> bool:
 	return setup.human_holes().size() > 1
 
 
-static func _toast_color(hole_index: int) -> Color:
-	return PLAYER_TOAST if hole_index == GravitySim.PLAYER else OPPONENT_TOAST
+func _toast_color(hole_index: int) -> Color:
+	return _palette.player_text if hole_index == GravitySim.PLAYER else _palette.opponent_text
 
 
 static func _hint_text(versus: bool, horizons: bool) -> String:
@@ -260,6 +263,8 @@ func _make_director() -> MatchDirector:
 			return TUTORIAL_DIRECTOR_SCENE.instantiate() as MatchDirector
 		MatchSetup.Mode.CAMPAIGN:
 			return CAMPAIGN_DIRECTOR_SCENE.instantiate() as MatchDirector
+		MatchSetup.Mode.DAILY:
+			return DAILY_DIRECTOR_SCENE.instantiate() as MatchDirector
 	return null
 
 

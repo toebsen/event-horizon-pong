@@ -1,9 +1,9 @@
 class_name MatchDirector
 extends Node
-## Base of what a special match mode runs inside the match scene: the tutorial and the
-## campaign. `Match` picks one for the mode, calls `setup`, then `update` once per physics tick
-## before the simulation steps and `match_over` when it ends. It pauses the tree while a card is
-## open (`card_opened` / `card_closed`) and quits to the menu on `finished`.
+## Base of what a special match mode runs inside the match scene: the tutorial, the campaign and
+## the daily anomaly. `Match` picks one for the mode, calls `setup`, then `update` once per
+## physics tick before the simulation steps and `match_over` when it ends. It pauses the tree while
+## a card is open (`card_opened` / `card_closed`) and quits to the menu on `finished`.
 ##
 ## A director owns a `FactCard` child named "FactCard" and never moves the holes.
 

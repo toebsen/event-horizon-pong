@@ -29,13 +29,17 @@ uniform int wave_count = 0;
 uniform vec4 wells[4]; // x, z, mass, radius² (unused here) — size must equal MAX_WELLS
 uniform int well_count = 0;
 uniform float field_half_length = 9.8;
-uniform vec3 color_low : source_color = vec3(0.106, 0.122, 0.353);
-uniform vec3 color_mid : source_color = vec3(0.478, 0.235, 1.0);
-uniform vec3 color_high : source_color = vec3(1.0, 0.824, 0.478);
+uniform vec3 color_low : source_color; // set from Palette
+uniform vec3 color_mid : source_color;
+uniform vec3 color_high : source_color;
 uniform float energy = 1.0;
+uniform vec2 grid_cells = vec2(46.0, 80.0); // columns, rows; set from SpacetimeGrid
+uniform float field_half_width = 4.0;
+uniform float line_width = 1.25; // screen pixels
 
 varying float v_depth;
 varying float v_fade;
+varying vec2 v_cell; // field position in grid cells; whole numbers are the lines
 
 vec3 history_at(int row, float age) {
 	float f = clamp(age / fixed_dt, 0.0, float(history_count - 1));
@@ -92,6 +96,7 @@ void vertex() {
 	VERTEX.y = y;
 	v_depth = clamp(-y / MAX_DEPTH, 0.0, 1.0);
 	v_fade = max(0.0, 1.0 - pow(abs(p.y) / field_half_length, 6.0));
+	v_cell = (p + vec2(field_half_width, field_half_length)) / vec2(field_half_width, field_half_length) * 0.5 * grid_cells;
 }
 
 void fragment() {
@@ -99,5 +104,15 @@ void fragment() {
 	if (v_depth > 0.45) {
 		col = mix(col, color_high, clamp((v_depth - 0.45) * 1.2, 0.0, 1.0));
 	}
-	ALBEDO = col * v_fade * energy;
+	// Lines are drawn here, not as mesh lines, so they can be anti-aliased: coverage comes from
+	// the distance in pixels to the nearest line (fwidth turns cell units into pixels).
+	vec2 fw = max(fwidth(v_cell), vec2(1e-5));
+	vec2 dist_px = abs(fract(v_cell - 0.5) - 0.5) / fw;
+	vec2 cover = 1.0 - smoothstep(vec2(line_width * 0.5 - 0.5), vec2(line_width * 0.5 + 0.5), dist_px);
+	// Where a cell shrinks to a few pixels the lines would alias into moire: blend to their average
+	// brightness (line width / cell size) instead.
+	vec2 resolved = smoothstep(vec2(2.0), vec2(5.0), 1.0 / fw);
+	cover = mix(min(vec2(1.0), line_width * fw), cover, resolved);
+	float line = 1.0 - (1.0 - cover.x) * (1.0 - cover.y);
+	ALBEDO = col * line * v_fade * energy;
 }

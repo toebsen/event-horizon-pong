@@ -47,11 +47,9 @@ script = ExtResource("5_arena")
 script = ExtResource("8_wells")
 
 [node name="PlayerHole" parent="." instance=ExtResource("6_hole")]
-color = Color(1, 0.541, 0.239, 1)
 show_aim = true
 
 [node name="OpponentHole" parent="." instance=ExtResource("6_hole")]
-color = Color(0.239, 0.851, 1, 1)
 
 [node name="Comet" parent="." instance=ExtResource("7_comet")]
 

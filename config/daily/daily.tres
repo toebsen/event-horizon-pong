@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="DailyDef" format=3]
+
+[ext_resource type="Script" path="res://src/core/campaign/daily_def.gd" id="1_daily"]
+[ext_resource type="Script" path="res://src/core/campaign/level_def.gd" id="2_level"]
+[ext_resource type="Resource" path="res://config/daily/slow_light.tres" id="3_slow_light"]
+[ext_resource type="Resource" path="res://config/daily/fast_light.tres" id="4_fast_light"]
+[ext_resource type="Resource" path="res://config/daily/heavyweights.tres" id="5_heavyweights"]
+[ext_resource type="Resource" path="res://config/daily/featherweights.tres" id="6_featherweights"]
+[ext_resource type="Resource" path="res://config/daily/strong_coupling.tres" id="7_strong_coupling"]
+[ext_resource type="Resource" path="res://config/daily/wave_storm.tres" id="8_wave_storm"]
+[ext_resource type="Resource" path="res://config/daily/hungry_holes.tres" id="9_hungry_holes"]
+[ext_resource type="Resource" path="res://config/daily/binary_wells.tres" id="10_binary_wells"]
+[ext_resource type="Resource" path="res://config/daily/newtons_day.tres" id="11_newtons_day"]
+
+[resource]
+script = ExtResource("1_daily")
+anomalies = Array[ExtResource("2_level")]([ExtResource("3_slow_light"), ExtResource("4_fast_light"), ExtResource("5_heavyweights"), ExtResource("6_featherweights"), ExtResource("7_strong_coupling"), ExtResource("8_wave_storm"), ExtResource("9_hungry_holes"), ExtResource("10_binary_wells"), ExtResource("11_newtons_day")])

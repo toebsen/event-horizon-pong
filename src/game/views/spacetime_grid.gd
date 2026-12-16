@@ -1,6 +1,8 @@
 class_name SpacetimeGrid
 extends MeshInstance3D
-## Line grid whose vertices are displaced on the GPU (spacetime_grid.gdshader).
+## Spacetime grid: a triangle plane whose vertices are displaced on the GPU (spacetime_grid.gdshader).
+## The shader draws the grid lines anti-aliased in the fragment stage, so the mesh only needs a
+## vertex per line crossing.
 ## Each frame we upload both holes' history ring buffers as a float texture
 ## so the shader can solve retarded positions per vertex. Wells are static, so they are
 ## uploaded once in `setup`.
@@ -20,11 +22,11 @@ var _texture: ImageTexture
 var _floats := PackedFloat32Array()
 
 
-func setup(sim: GravitySim) -> void:
+func setup(sim: GravitySim, palette: Palette) -> void:
 	var cfg: SimConfig = sim.cfg
 	var half_w: float = cfg.half_width + 0.1
 	var half_l: float = cfg.goal_z + 0.2
-	mesh = _build_line_grid(half_w, half_l)
+	mesh = _build_plane(half_w, half_l)
 	# Vertices move in the shader; give culling a box that contains the dip.
 	custom_aabb = AABB(Vector3(-half_w, -3.5, -half_l), Vector3(half_w * 2.0, 5.0, half_l * 2.0))
 
@@ -43,6 +45,11 @@ func setup(sim: GravitySim) -> void:
 	_material.set_shader_parameter("retarded_iterations", cfg.retarded_iterations)
 	_material.set_shader_parameter("wave_lifetime", cfg.wave_lifetime)
 	_material.set_shader_parameter("field_half_length", half_l)
+	_material.set_shader_parameter("field_half_width", half_w)
+	_material.set_shader_parameter("grid_cells", Vector2(columns, rows))
+	_material.set_shader_parameter("color_low", palette.grid_low)
+	_material.set_shader_parameter("color_mid", palette.grid_mid)
+	_material.set_shader_parameter("color_high", palette.grid_high)
 	var wells := cfg.well_data()
 	_material.set_shader_parameter("well_count", wells.size())
 	wells.resize(MAX_WELLS)  # new entries are zero
@@ -77,7 +84,7 @@ func update_from(sim: GravitySim) -> void:
 	_material.set_shader_parameter("wave_count", count)
 
 
-func _build_line_grid(half_w: float, half_l: float) -> ArrayMesh:
+func _build_plane(half_w: float, half_l: float) -> ArrayMesh:
 	var verts := PackedVector3Array()
 	var indices := PackedInt32Array()
 	for j in rows + 1:
@@ -85,17 +92,13 @@ func _build_line_grid(half_w: float, half_l: float) -> ArrayMesh:
 			var x: float = -half_w + 2.0 * half_w * float(i) / float(columns)
 			var z: float = -half_l + 2.0 * half_l * float(j) / float(rows)
 			verts.append(Vector3(x, 0.0, z))
-			var k: int = j * (columns + 1) + i
-			if i < columns:
-				indices.append(k)
-				indices.append(k + 1)
-			if j < rows:
-				indices.append(k)
-				indices.append(k + columns + 1)
+			if i < columns and j < rows:
+				var k: int = j * (columns + 1) + i
+				indices.append_array([k, k + 1, k + columns + 1, k + 1, k + columns + 2, k + columns + 1])
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
 	arrays[Mesh.ARRAY_INDEX] = indices
 	var m := ArrayMesh.new()
-	m.add_surface_from_arrays(Mesh.PRIMITIVE_LINES, arrays)
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 	return m

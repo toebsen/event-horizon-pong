@@ -3,11 +3,13 @@ extends RefCounted
 ## What match to play. Built by the menu, owned by the match scene for its lifetime. A restart
 ## relaunches the match with the same object.
 
-enum Mode { VS_AI, VERSUS, TUTORIAL, CAMPAIGN }
+enum Mode { VS_AI, VERSUS, TUTORIAL, CAMPAIGN, DAILY }
 
 const DEFAULT_CONFIG := preload("res://config/default_sim_config.tres")
 const TUTORIAL_DEF := preload("res://config/tutorial/tutorial.tres")
 const CAMPAIGN := preload("res://config/campaign/campaign.tres")
+const DAILY := preload("res://config/daily/daily.tres")
+const SECONDS_PER_DAY := 86400
 ## Where the match goes when it is left for the menu.
 const MENU_SCENE := "res://src/game/menu/main_menu.tscn"
 const CAMPAIGN_SCREEN_SCENE := "res://src/game/menu/campaign_screen.tscn"
@@ -26,9 +28,11 @@ var config: SimConfig
 var ai_profile: AIProfile
 ## The lessons. Null unless `mode` is TUTORIAL.
 var tutorial: TutorialDef
-## The campaign level being played. Null unless `mode` is CAMPAIGN.
+## The campaign level or daily anomaly being played. Null in the other modes.
 var level: LevelDef
-## Campaign: the intro cards were shown, so a restart goes straight to play.
+## The UTC day of the daily anomaly (days since 1970-01-01). Only meaningful when `mode` is DAILY.
+var day: int = 0
+## Campaign and daily: the intro cards were shown, so a restart goes straight to play.
 var intro_seen: bool = false
 
 
@@ -40,7 +44,7 @@ func human_holes() -> PackedInt32Array:
 
 
 ## The scene a match returns to when the player leaves it: level select for a campaign level,
-## the main menu otherwise.
+## the main menu otherwise (the daily anomaly starts from there).
 func exit_scene() -> String:
 	return CAMPAIGN_SCREEN_SCENE if mode == Mode.CAMPAIGN else MENU_SCENE
 
@@ -90,13 +94,8 @@ static func for_tutorial(base: SimConfig, def: TutorialDef) -> MatchSetup:
 ## A campaign level vs the AI: the chapter's overrides, then the level's, then its points to win.
 ## The player's match settings (points, physics-lab `c`) do not apply: the level sets the rules.
 static func for_level(base: SimConfig, campaign: CampaignDef, level: LevelDef) -> MatchSetup:
-	var setup := MatchSetup.new()
+	var setup := _with_level(base.with_overrides(campaign.chapter_of(level).overrides), level)
 	setup.mode = Mode.CAMPAIGN
-	setup.config = base.with_overrides(campaign.chapter_of(level).overrides).with_overrides(level.overrides)
-	setup.config.points_to_win = level.points_to_win
-	setup.config.wells = level.wells
-	setup.ai_profile = level.ai_profile
-	setup.level = level
 	return setup
 
 
@@ -105,6 +104,34 @@ static func campaign_level(level: LevelDef) -> MatchSetup:
 	return for_level(DEFAULT_CONFIG, CAMPAIGN, level)
 
 
+## The daily anomaly of UTC day `day`: its level's rules on the default config, no chapter. The
+## serves and the AI are seeded from the day, so every player faces the same match and scores compare.
+static func daily(base: SimConfig, def: DailyDef, day: int) -> MatchSetup:
+	var setup := _with_level(base, def.for_day(day))
+	setup.mode = Mode.DAILY
+	setup.config.rng_seed = day + 1
+	setup.day = day
+	return setup
+
+
+## The current UTC day: days since 1970-01-01. The only place the clock reaches the daily mode.
+static func today() -> int:
+	@warning_ignore("integer_division")
+	return int(Time.get_unix_time_from_system()) / SECONDS_PER_DAY
+
+
 ## What `just run match.tscn` and the smoke boot get: vs AI with the saved settings.
 static func from_settings() -> MatchSetup:
 	return vs_ai(DEFAULT_CONFIG, Settings.match_rules(), Settings.ai_profile())
+
+
+## A level's rules on `base` (already holding any chapter's overrides): its changes, points to win,
+## wells and opponent. The player's match settings do not apply: the level sets the rules.
+static func _with_level(base: SimConfig, level: LevelDef) -> MatchSetup:
+	var setup := MatchSetup.new()
+	setup.config = base.with_overrides(level.overrides)
+	setup.config.points_to_win = level.points_to_win
+	setup.config.wells = level.wells
+	setup.ai_profile = level.ai_profile
+	setup.level = level
+	return setup

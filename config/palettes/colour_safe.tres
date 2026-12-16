@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="Palette" format=3]
+
+[ext_resource type="Script" path="res://src/game/views/palette.gd" id="1_palette"]
+
+[resource]
+script = ExtResource("1_palette")
+player = Color(1, 0.5411765, 0.2392157, 1)
+opponent = Color(0.2392157, 0.8509804, 1, 1)
+player_text = Color(1, 0.6039216, 0.3333333, 1)
+opponent_text = Color(0.3333333, 0.8784314, 1, 1)
+comet_coma = Color(1, 1, 0.8509804, 1)
+comet_tail = Color(1, 1, 0.8509804, 1)
+grid_low = Color(0.1058824, 0.1215686, 0.3529412, 1)
+grid_mid = Color(0.3019608, 0.1490196, 0.6509804, 1)
+grid_high = Color(0.5490196, 0.4, 1, 1)
+star_filled = Color(1, 0.8235294, 0.3019608, 1)

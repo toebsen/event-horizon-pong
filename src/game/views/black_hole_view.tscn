@@ -20,6 +20,12 @@ outer_radius = 3.0
 rings = 64
 ring_segments = 8
 
+[sub_resource type="TorusMesh" id="TorusMesh_einstein"]
+inner_radius = 2.9
+outer_radius = 4.1
+rings = 96
+ring_segments = 4
+
 [sub_resource type="TorusMesh" id="TorusMesh_ghost"]
 inner_radius = 0.42
 outer_radius = 0.52
@@ -31,6 +37,9 @@ script = ExtResource("1_view")
 
 [node name="Disk" type="MeshInstance3D" parent="."]
 mesh = SubResource("TorusMesh_disk")
+
+[node name="EinsteinRing" type="MeshInstance3D" parent="."]
+mesh = SubResource("TorusMesh_einstein")
 
 [node name="Core" type="MeshInstance3D" parent="."]
 mesh = SubResource("SphereMesh_core")
