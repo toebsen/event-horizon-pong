@@ -130,11 +130,14 @@ func test_a_match_draws_with_the_chosen_palette() -> void:
 	for safe in [false, true]:
 		var palette := COLOUR_SAFE if safe else STANDARD
 		var node := _match_with(safe)
-		var disk := (node.get_node("PlayerHole/Disk") as MeshInstance3D).material_override
-		assert_eq((disk as StandardMaterial3D).albedo_color, Color(palette.player, 0.75), "disk")
-		var opp := (node.get_node("OpponentHole/Disk") as MeshInstance3D).material_override
-		assert_eq((opp as StandardMaterial3D).albedo_color, Color(palette.opponent, 0.75), "opponent disk")
+		assert_eq(_disk_colour(node, "PlayerHole"), palette.player, "disk")
+		assert_eq(_disk_colour(node, "OpponentHole"), palette.opponent, "opponent disk")
 		var grid := (node.get_node("SpacetimeGrid") as MeshInstance3D).material_override as ShaderMaterial
 		assert_eq(grid.get_shader_parameter("color_high"), palette.grid_high, "grid deep end")
 		node.free()
 	Settings.colour_safe = before
+
+
+func _disk_colour(node: Match, hole: String) -> Variant:
+	var disk := (node.get_node(hole + "/Disk") as MeshInstance3D).material_override as ShaderMaterial
+	return disk.get_shader_parameter("disk_color")
