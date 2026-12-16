@@ -14,6 +14,8 @@ var enabled: bool = true:
 		enabled = value
 		if not enabled:
 			resume()
+		elif is_node_ready():
+			_pause_button.visible = true
 
 @onready var _pause_button: Button = %PauseButton
 @onready var _overlay: Control = %Overlay

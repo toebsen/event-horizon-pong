@@ -21,6 +21,15 @@ func chapter_of(level: LevelDef) -> ChapterDef:
 	return null
 
 
+## "chapter.level" as players see it, e.g. "1.2"; empty if `level` is not in this campaign.
+func number_of(level: LevelDef) -> String:
+	for c in chapters.size():
+		var i := chapters[c].levels.find(level)
+		if i >= 0:
+			return "%d.%d" % [c + 1, i + 1]
+	return ""
+
+
 ## The level after `level` in campaign order; null after the last one.
 func next_level(level: LevelDef) -> LevelDef:
 	var all := levels()

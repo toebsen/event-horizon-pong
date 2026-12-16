@@ -25,6 +25,8 @@ var ai_profile: AIProfile
 var tutorial: TutorialDef
 ## The campaign level being played. Null unless `mode` is CAMPAIGN.
 var level: LevelDef
+## Campaign: the intro cards were shown, so a restart goes straight to play.
+var intro_seen: bool = false
 
 
 ## Hole indices driven by a person.
