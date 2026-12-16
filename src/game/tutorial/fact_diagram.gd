@@ -40,6 +40,8 @@ var kind: TutorialStep.Kind = TutorialStep.Kind.STEER:
 		queue_redraw()
 
 var _time: float = 0.0
+var _hole_color: Color = Settings.palette().player
+var _comet_color: Color = Settings.palette().comet_coma
 var _sling_path := PackedVector2Array()
 
 
@@ -50,14 +52,6 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_time += delta
 	queue_redraw()
-
-
-func _hole_color() -> Color:
-	return Settings.palette().player
-
-
-func _comet_color() -> Color:
-	return Settings.palette().comet_coma
 
 
 func _draw() -> void:
@@ -88,14 +82,14 @@ func _draw_steer() -> void:
 		var radius: float = C_PX * (_time - sent)
 		var fade: float = clampf(1.0 - radius / (size.x * 0.9), 0.0, 1.0)
 		if fade > 0.0:
-			draw_arc(_hole_at(sent), radius, 0.0, TAU, 64, Color(_hole_color(), 0.35 * fade), 2.0, true)
+			draw_arc(_hole_at(sent), radius, 0.0, TAU, 64, Color(_hole_color, 0.35 * fade), 2.0, true)
 	# Where the comet feels the hole: solve t_r = now - |comet - x(t_r)| / c.
 	var t_r: float = _time
 	for _i in 4:
 		t_r = _time - comet.distance_to(_hole_at(t_r)) / C_PX
 	var ghost := _hole_at(t_r)
-	_dashed_line(comet, ghost, Color(_comet_color(), 0.7))
-	draw_arc(ghost, HOLE_RADIUS, 0.0, TAU, 48, Color(_hole_color(), 0.8), 2.0, true)
+	_dashed_line(comet, ghost, Color(_comet_color, 0.7))
+	draw_arc(ghost, HOLE_RADIUS, 0.0, TAU, 48, Color(_hole_color, 0.8), 2.0, true)
 	_label(ghost + Vector2(-60.0, -HOLE_RADIUS - 10.0), "felt from here")
 	var hole := _hole_at(_time)
 	_hole(hole, HOLE_RADIUS)
@@ -136,7 +130,7 @@ func _draw_sling() -> void:
 	var shown: int = mini(n, int(fmod(_time, loop) / SLING_SECONDS * n))
 	for i in range(1, shown):
 		var a: float = 0.25 + 0.55 * float(i) / float(maxi(shown, 1))
-		draw_line(_sling_path[i - 1] + shift, _sling_path[i] + shift, Color(_comet_color(), a), 3.0, true)
+		draw_line(_sling_path[i - 1] + shift, _sling_path[i] + shift, Color(_comet_color, a), 3.0, true)
 	if shown > 0:
 		_comet(_sling_path[shown - 1] + shift)
 	if shown >= n:
@@ -168,7 +162,7 @@ func _draw_spit() -> void:
 	else:
 		var k: float = clampf((t - SPIT_PHASES.x - SPIT_PHASES.y) / SPIT_PHASES.z, 0.0, 1.0)
 		var p := hole.lerp(to, ease(k, 0.6))
-		draw_line(hole, p, Color(_comet_color(), 0.8 * (1.0 - k)), 6.0, true)
+		draw_line(hole, p, Color(_comet_color, 0.8 * (1.0 - k)), 6.0, true)
 		_hole(hole, lerpf(big, HOLE_RADIUS, minf(1.0, k * 3.0)))
 		_comet(p)
 		_label(Vector2(12.0, size.y - 12.0), "3  spit: lighter")
@@ -195,7 +189,7 @@ func _draw_swinging_hole(center: Vector2, mass: float) -> void:
 	var p := center + Vector2(swing * sin(TAU * _time / 1.6), 0.0)
 	for ring in 3:
 		var radius: float = (34.0 + ring * 18.0) * sqrt(mass)
-		draw_arc(p, radius, 0.0, TAU, 48, Color(_hole_color(), 0.28 - ring * 0.08), 2.0, true)
+		draw_arc(p, radius, 0.0, TAU, 48, Color(_hole_color, 0.28 - ring * 0.08), 2.0, true)
 	_hole(p, HOLE_RADIUS * (0.6 + 0.4 * mass))
 
 
@@ -203,15 +197,15 @@ func _draw_swinging_hole(center: Vector2, mass: float) -> void:
 
 
 func _hole(p: Vector2, radius: float) -> void:
-	draw_circle(p, radius * 1.9, Color(_hole_color(), 0.12))
-	draw_circle(p, radius * 1.4, Color(_hole_color(), 0.25))
+	draw_circle(p, radius * 1.9, Color(_hole_color, 0.12))
+	draw_circle(p, radius * 1.4, Color(_hole_color, 0.25))
 	draw_circle(p, radius, Color(0.02, 0.02, 0.05))
 	draw_arc(p, radius, 0.0, TAU, 48, Color.WHITE, 2.5, true)
 
 
 func _comet(p: Vector2) -> void:
-	draw_circle(p, COMET_RADIUS * 2.4, Color(_comet_color(), 0.18))
-	draw_circle(p, COMET_RADIUS * 1.5, Color(_comet_color(), 0.4))
+	draw_circle(p, COMET_RADIUS * 2.4, Color(_comet_color, 0.18))
+	draw_circle(p, COMET_RADIUS * 1.5, Color(_comet_color, 0.4))
 	draw_circle(p, COMET_RADIUS * 0.7, Color.WHITE)
 
 
