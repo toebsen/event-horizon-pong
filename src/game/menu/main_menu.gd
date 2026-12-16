@@ -1,7 +1,7 @@
 class_name MainMenu
 extends Control
-## Title screen with three pages: root (Play, Campaign, Tutorial, Settings), Play (vs AI, local versus,
-## match settings) and vs AI (difficulty). Only one page is visible at a time.
+## Title screen with three pages: root (Play, Campaign, Daily anomaly, Tutorial, Settings), Play (vs AI,
+## local versus, match settings) and vs AI (difficulty). Only one page is visible at a time.
 
 enum Page { ROOT, PLAY, VS_AI }
 
@@ -9,6 +9,8 @@ const SETTINGS_SCENE := "res://src/game/settings/settings_screen.tscn"
 const MATCH_SETTINGS_SCENE := "res://src/game/menu/match_settings.tscn"
 ## Loaded by path when needed: a `preload` of this scene from its own script would be cyclic.
 const MENU_SCENE := "res://src/game/menu/main_menu.tscn"
+## Size of the stars on the daily anomaly button.
+const DAILY_STAR_SIZE := 22.0
 const PARENT := {Page.PLAY: Page.ROOT, Page.VS_AI: Page.PLAY}
 
 ## The page shown first. Set before the menu enters the tree (see `open`).
@@ -34,6 +36,7 @@ func _ready() -> void:
 	_pages = {Page.ROOT: %RootPage, Page.PLAY: %PlayPage, Page.VS_AI: %VsAiPage}
 	(%PlayButton as Button).pressed.connect(_show.bind(Page.PLAY))
 	(%CampaignButton as Button).pressed.connect(CampaignScreen.open.bind(get_tree()))
+	(%DailyButton as Button).pressed.connect(_start_daily)
 	(%TutorialButton as Button).pressed.connect(_start_tutorial)
 	(%SettingsButton as Button).pressed.connect(get_tree().change_scene_to_file.bind(SETTINGS_SCENE))
 	(%VsAiButton as Button).pressed.connect(_show.bind(Page.VS_AI))
@@ -46,6 +49,7 @@ func _ready() -> void:
 	(%NormalButton as Button).pressed.connect(_start.bind("normal"))
 	(%HardButton as Button).pressed.connect(_start.bind("hard"))
 	(%VsAiBackButton as Button).pressed.connect(_go_back)
+	_show_daily()
 	_show(start_page)
 	# Only a real start: the smoke boot, screenshots and tests add the menu by hand (it is not the
 	# current scene), and must neither launch the tutorial nor mark it seen.
@@ -86,6 +90,22 @@ func _start(difficulty: String) -> void:
 	Settings.difficulty = difficulty
 	Settings.save_settings()
 	Match.launch(get_tree(), MatchSetup.from_settings())
+
+
+## Today's title and the stars earned on it so far, on the Daily anomaly button.
+func _show_daily() -> void:
+	var day := MatchSetup.today()
+	var button := %DailyButton as Button
+	button.text = "Daily anomaly\n%s" % MatchSetup.DAILY.for_day(day).title
+	var stars := StarRow.new()
+	stars.star_size = DAILY_STAR_SIZE
+	stars.configure(3, Progress.daily.stars(day))
+	stars.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT, Control.PRESET_MODE_MINSIZE, 16)
+	button.add_child(stars)
+
+
+func _start_daily() -> void:
+	Match.launch(get_tree(), MatchSetup.daily_today())
 
 
 func _start_versus() -> void:

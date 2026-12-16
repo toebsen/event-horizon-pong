@@ -11,6 +11,7 @@ extends Node3D
 const MATCH_SCENE := "res://src/game/match/match.tscn"
 const TUTORIAL_DIRECTOR_SCENE := preload("res://src/game/tutorial/tutorial_director.tscn")
 const CAMPAIGN_DIRECTOR_SCENE := preload("res://src/game/campaign/campaign_director.tscn")
+const DAILY_DIRECTOR_SCENE := preload("res://src/game/daily/daily_director.tscn")
 # Editor Debugger > Monitors graphs these (max ms over the PerfStats window).
 const MONITOR_AI := &"game/ai_ms"
 const MONITOR_SIM := &"game/sim_ms"
@@ -24,7 +25,7 @@ var _palette: Palette
 
 var _controls: Array[PlayerControl] = []
 var _ais: Array[PlannerAI] = []
-## Runs the tutorial or the campaign level. Null in the other modes.
+## Runs the tutorial, the campaign level or the daily anomaly. Null in the other modes.
 var _director: MatchDirector
 ## Display names of hole 0 and hole 1.
 var _names: PackedStringArray
@@ -260,6 +261,8 @@ func _make_director() -> MatchDirector:
 			return TUTORIAL_DIRECTOR_SCENE.instantiate() as MatchDirector
 		MatchSetup.Mode.CAMPAIGN:
 			return CAMPAIGN_DIRECTOR_SCENE.instantiate() as MatchDirector
+		MatchSetup.Mode.DAILY:
+			return DAILY_DIRECTOR_SCENE.instantiate() as MatchDirector
 	return null
 
 
