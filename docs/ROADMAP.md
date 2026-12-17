@@ -125,6 +125,11 @@ Tools exist: perf overlay (F3 / three-finger tap), editor Debugger → Monitors 
 - [ ] Opt-in gameplay metrics with Aptabase (EU region): tutorial completion, match and campaign results.
       *Done when* nothing is stored or sent before the player agrees, there is no persistent player ID, and
       the decision has an ADR. Needs the Android internet permission and an updated `docs/privacy.html`.
+- [ ] Signed Android APK in the GitHub release. `just build-all` is web and desktop only, because a release
+      APK needs a keystore, the Android SDK and Java. Keep it that way and add the APK as a step of
+      `release.yml` that is skipped without the keystore secrets. *Done when* a release has an APK that
+      installs on a phone, and releases still work without the secrets. The owner has to create the release
+      keystore, back it up (updates must be signed with the same key) and add it as GitHub secrets.
 
 ## Apple platforms (parked)
 
