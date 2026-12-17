@@ -108,15 +108,23 @@ Tools exist: perf overlay (F3 / three-finger tap), editor Debugger → Monitors 
       Windows and Android, 2026-12-17. macOS and iOS are parked, see "Apple platforms" below.*
 - [ ] Store assets, privacy policy, accessibility (colour-blind safe palette option).
       *The colour-blind safe palette option is done (Settings toggle, `Palette`), and so is the
-      reduce-motion toggle (Settings "Screen shake"); the rest is open.*
+      reduce-motion toggle (Settings "Screen shake"). The privacy policy is drafted in `docs/PRIVACY.md`:
+      the owner still has to fill in the `[TODO]`s, then it needs a public URL and a link or its text in the
+      game (Google Play asks for both). Store assets are open.*
 - [x] Daily anomaly mode. *A curated pool of nine `LevelDef`s picked by the UTC day, serves seeded from the day, best stars per day; ADR 0009. Values to tune in playtest.*
-- [ ] Soft launch metrics hookup (privacy-friendly, opt-in). *Required for the first release (owner's
-      decision, 2026-12-17).*
+- [x] Soft launch metrics. *Google Play Console's built-in statistics only, so the game has no tracking
+      code (owner's decision, 2026-12-17). In-game metrics moved to "Later" below.*
 - [x] In-game Licenses screen (from the menu): the Godot notice from `Engine.get_license_text()`
       plus `Engine.get_copyright_info()`, and this game's credits. *Done when* every export
       shows it; required before any store release (see `CREDITS.md`).
       *Screen reached from Settings; checked headless only (text, scene flow). The owner still
       has to confirm it on Android and web builds.*
+
+## Later (after the first release)
+
+- [ ] Opt-in gameplay metrics with Aptabase (EU region): tutorial completion, match and campaign results.
+      *Done when* nothing is stored or sent before the player agrees, there is no persistent player ID, and
+      the decision has an ADR. Needs the Android internet permission and an updated `docs/PRIVACY.md`.
 
 ## Apple platforms (parked)
 
