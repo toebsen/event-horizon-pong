@@ -116,7 +116,7 @@ Tools exist: perf overlay (F3 / three-finger tap), editor Debugger → Monitors 
       *Screen reached from Settings; checked headless only (text, scene flow). The owner still
       has to confirm it on Android and web builds.*
 
-## Ideas backlog (unscheduled)
+## Ideas backlog (unscheduled)      
 
 Binary black holes as wave emitters · Orbiting gravity wells (need a history: their pull is
 delayed) · Gravity wells with a horizon that eat the comet (re-serve, no point) · Kerr spin / frame dragging · Online versus with rollback ·

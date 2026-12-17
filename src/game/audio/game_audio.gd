@@ -1,6 +1,6 @@
 class_name GameAudio
 extends Node
-## View-side sound: a constant organ bed, a mass-pitched hum per hole, and one-shots driven
+## View-side sound: the match score, a mass-pitched hum per hole, and one-shots driven
 ## by `Events`. The sounds are OGG files rendered offline by `tools/sounds.py` (`just sounds`).
 ## Never touches the simulation.
 
@@ -15,7 +15,7 @@ var _last_whoosh_ms: int = -1000000
 
 
 func _ready() -> void:
-	_add_loop(config.organ_bed, config.bed_volume_db)
+	_add_loop(config.music, config.music_volume_db)
 	for _i in 2:
 		_drones.append(_add_loop(config.hole_hum, config.hum_volume_db))
 	for _i in POOL_SIZE:

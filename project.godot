@@ -22,6 +22,7 @@ config/icon="res://icon.svg"
 Events="*res://src/autoload/events.gd"
 Settings="*res://src/autoload/settings.gd"
 Progress="*res://src/autoload/progress.gd"
+MenuMusic="*res://src/autoload/menu_music.gd"
 
 [debug]
 

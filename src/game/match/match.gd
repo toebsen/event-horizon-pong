@@ -47,6 +47,7 @@ var _recorder: MatchRecorder
 
 
 func _ready() -> void:
+	MenuMusic.fade_out(MenuMusic.config.menu_theme_fade_seconds)
 	if setup == null:
 		setup = MatchSetup.from_settings()
 	sim = GravitySim.new(setup.config, 1.0 / float(Engine.physics_ticks_per_second))

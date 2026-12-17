@@ -16,6 +16,7 @@ const MENU_SCENE := "res://src/game/menu/main_menu.tscn"
 
 
 func _ready() -> void:
+	MenuMusic.play()
 	_volume.value = Settings.master_volume
 	_haptics.button_pressed = Settings.haptics_enabled
 	_colour_safe.button_pressed = Settings.colour_safe

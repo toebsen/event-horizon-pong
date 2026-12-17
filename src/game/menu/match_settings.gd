@@ -14,6 +14,7 @@ var _point_buttons: Dictionary[int, Button] = {}
 
 
 func _ready() -> void:
+	MenuMusic.play()
 	var group := ButtonGroup.new()
 	var selected_color := Settings.palette().player_text
 	for points: int in Settings.OPTIONS.points_choices:
