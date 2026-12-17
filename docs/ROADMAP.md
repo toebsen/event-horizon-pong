@@ -114,6 +114,8 @@ The tools are the perf overlay (F3 or three-finger tap), the Monitors tab of the
       *Disk shader (temperature, spiral streaks, Doppler beaming), a soft Einstein
       ring as the lensing hint, and wave-arrival shake with a Settings toggle. On-device frame time not yet
       measured.*
+- [x] Gravitational waves visibly distort the holes, the comet and the wells they pass.
+      *`SheetMath.wave_strain`, visual only. Strength and speed still need a playtest.*
 - [x] Linux export verified on a real machine (deferred from M1). *Tested by the owner, who also tested
       Windows and Android, 2026-12-17. macOS and iOS are parked, see "Apple platforms" below.*
 - [ ] Store assets, privacy policy, accessibility (colour-blind safe palette option).

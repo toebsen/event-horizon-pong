@@ -78,11 +78,12 @@ Realistic flybys bend a fast comet only a little (deflection ∝ G·M / (b·v²)
 ### 5.5 Gravitational waves
 
 - Emitted on capture (amp 0.9), spit (0.55), goal (0.6) and sharp jerks (0.12, 0.3 s cooldown).
-- Travel at `c`, rendered as ripples on the grid. By default they are **only visual**. They push the comet only when `wave_kick` is above 0 (below).
+- Travel at `c`, rendered as ripples on the grid. By default they are **only visual**: they distort what they hit (below) but change no path. They push the comet only when `wave_kick` is above 0 (below).
 - A wave is felt when it **arrives**, not when it is emitted. The view shakes when the front passes the player's hole, weaker the farther it travelled, so a capture at the far end shakes the screen about a second later. LIGO's detectors also register the strain when it reaches them.
+- A passing wave **distorts** the holes, the comet's head and the wells. Each one is stretched sideways (across the wave's travel) while it is squeezed vertically, then the other way round, and the swing dies away in about half a second. Nothing changes along the direction of travel, and the hole that sent the wave is not distorted by it. The pull and the capture radius stay the same. Tuned with `wave_strain`, `strain_frequency` and `strain_decay`. Real physics: gravitational waves are transverse, and the + polarization stretches one axis across the travel by the same share as it squeezes the other. Free particles come to rest once the wave has passed, but a solid body keeps ringing (the idea behind Weber's bar detectors) and so does a black hole (its ringdown). This is hugely exaggerated, because the waves LIGO measures change lengths by about one part in 10²¹, and slowed down so that it can be seen.
 - With instant gravity (Newtonian levels) there are no waves, because Newtonian gravity carries no radiation.
 - With `wave_kick` above 0 (off by default, on in the daily Wave storm, planned for the Waves chapter) a passing wave pushes the comet down the ripple's slope. Real physics: a gravitational wave stretches and squeezes space, and the comet rides that strain. This is exaggerated, because real strain moves test masses relative to each other, not a single free mass.
-- Planned: +/× polarization, and the quadrupole rule (only accelerating, asymmetric mass radiates).
+- Planned: × polarization (the same pattern turned by 45°), and the quadrupole rule (only accelerating, asymmetric mass radiates).
 
 ### 5.5b Gravity wells
 
