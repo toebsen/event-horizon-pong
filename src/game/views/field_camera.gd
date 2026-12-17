@@ -19,6 +19,13 @@ extends Camera3D
 @export var look_at_point: Vector3 = Vector3(0.0, -0.6, 0.8)
 @export var z_offset: float = 1.2
 
+## Height (canvas units) at the top of the screen that the field must stay below: the HUD's text.
+var top_margin: float = 0.0:
+	set(value):
+		if is_equal_approx(value, top_margin):
+			return
+		top_margin = value
+		fit()
 ## Off: no shake at all (the Settings "Screen shake" toggle, for players sensitive to motion).
 var shake_enabled: bool = true
 ## Current shake, 0 (still) to 1 (full).
@@ -43,6 +50,10 @@ func fit() -> void:
 	var tilt: float = deg_to_rad(tilt_degrees)
 	position = Vector3(0.0, dist * sin(tilt), dist * cos(tilt) + z_offset)
 	look_at(look_at_point, Vector3.UP)
+	# Back away along the view axis until the far end is below the margin.
+	var far_end: Vector3 = transform.affine_inverse() * Vector3(0.0, 0.0, -visible_half_extents.y)
+	var highest: float = t * (1.0 - 2.0 * top_margin / viewport_size.y)
+	position += transform.basis.z * maxf(0.0, far_end.y / highest + far_end.z)
 
 
 ## Each frame: adds a shake for the waves that reached `listener` since the last call

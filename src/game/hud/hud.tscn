@@ -33,14 +33,20 @@ theme_override_constants/margin_bottom = 32
 layout_mode = 2
 mouse_filter = 2
 
-[node name="ScoreLabel" type="Label" parent="Root/Margin/Column"]
+[node name="Header" type="VBoxContainer" parent="Root/Margin/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(0, 136)
+layout_mode = 2
+mouse_filter = 2
+
+[node name="ScoreLabel" type="Label" parent="Root/Margin/Column/Header"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_font_sizes/font_size = 44
 text = "YOU 0 : 0 AI"
 horizontal_alignment = 1
 
-[node name="TargetLabel" type="Label" parent="Root/Margin/Column"]
+[node name="TargetLabel" type="Label" parent="Root/Margin/Column/Header"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.67, 0.67, 0.73, 1)
@@ -48,7 +54,7 @@ theme_override_font_sizes/font_size = 22
 text = "first to 7"
 horizontal_alignment = 1
 
-[node name="MassLabel" type="Label" parent="Root/Margin/Column"]
+[node name="MassLabel" type="Label" parent="Root/Margin/Column/Header"]
 unique_name_in_owner = true
 layout_mode = 2
 theme_override_colors/font_color = Color(0.67, 0.67, 0.73, 1)
@@ -56,7 +62,7 @@ theme_override_font_sizes/font_size = 22
 text = "mass 40        mass 40"
 horizontal_alignment = 1
 
-[node name="InstructionLabel" type="Label" parent="Root/Margin/Column"]
+[node name="InstructionLabel" type="Label" parent="Root/Margin/Column/Header"]
 unique_name_in_owner = true
 visible = false
 custom_minimum_size = Vector2(520, 0)
@@ -82,15 +88,6 @@ horizontal_alignment = 1
 layout_mode = 2
 size_flags_vertical = 3
 mouse_filter = 2
-
-[node name="HintLabel" type="Label" parent="Root/Margin/Column"]
-unique_name_in_owner = true
-layout_mode = 2
-theme_override_colors/font_color = Color(0.6, 0.64, 0.75, 1)
-theme_override_font_sizes/font_size = 20
-text = "Drag to steer · captured it? move sideways to aim, lift finger / Space to SPIT"
-horizontal_alignment = 1
-autowrap_mode = 3
 
 [node name="GameOver" type="CenterContainer" parent="Root"]
 unique_name_in_owner = true
