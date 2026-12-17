@@ -42,7 +42,7 @@ Recipes must work on Linux/macOS (`sh`) **and** Windows (PowerShell 5.1+). Rules
 | Look at the game (renders a PNG, Xvfb if headless) | `just screenshot` → `build/screenshot.png` |
 | Phone (Android, USB or Wi-Fi) | `just adb-wifi` once per phone reboot (cable plugged in), then `just install-android` after `just build-android`; set `ANDROID_DEVICE` in `.env` to skip the cable |
 | Builds | `just build-web`, `build-android`, `build-android-aab`, `build-ios`, `build-linux`, `build-windows`, `build-macos`, `build-all` |
-| Release | `just bump 0.2.0` → commit → `git tag v0.2.0` → push tags (release workflow builds & publishes) |
+| Release | `just bump 0.2.0` in a PR with the `release` label → merging it builds, tags `v0.2.0` and publishes (or push the tag by hand) |
 | Deploy | `just deploy-itch`, `just deploy-itch-all` (butler is the pinned `BUTLER_VERSION`: one on PATH is used only if it matches, else it is fetched into `.tools/`; `just butler <args>` runs it), `just deploy-play internal`; Pages deploy runs in CI |
 
 `just godot` uses `$GODOT`, then a matching `godot` on PATH, else downloads the pinned version
@@ -50,7 +50,8 @@ Recipes must work on Linux/macOS (`sh`) **and** Windows (PowerShell 5.1+). Rules
 paths go in `.env` (see `.env.example`); `just` loads it automatically.
 
 CI (`.github/workflows/`) only calls recipes: `ci.yml` → `just ci`, `deploy-web.yml` →
-`just pages`, `just web-smoke`, `release.yml` → `just ci`, `just build-all`, `just package`, `just deploy-itch-all`.
+`just pages`, `just web-smoke`, `release.yml` → `just release-check`, `just ci`, `just build-all`, `just package`,
+`just github-release`, `just deploy-itch-all`.
 
 ## Definition of done
 
