@@ -24,7 +24,7 @@ label = "Win by 3"
 script = ExtResource("1_level")
 id = &"daily_fast_light"
 title = "Fast light"
-intro = "Newton imagined gravity acting instantly; the faster it travels, the closer the delay comes to that picture."
+intro = "Newton imagined gravity acting instantly, and the faster it travels, the closer the game gets to his picture."
 overrides = {
 "c_gravity": 30.0
 }

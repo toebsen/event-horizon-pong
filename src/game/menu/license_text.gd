@@ -6,7 +6,7 @@ extends RefCounted
 ## This game's own credits. `test_licenses` checks that every component `CREDITS.md` lists under
 ## "Shipped with the game" appears here.
 const GAME_CREDITS := (
-	"Event Horizon Pong is made by toebsen. The code is MIT licensed; assets and branding are reserved.\n\n"
+	"Event Horizon Pong is made by toebsen. The code is MIT licensed. Assets and branding are reserved.\n\n"
 	+ "Godot Engine (MIT)\n"
 	+ "Every build contains the Godot Engine. Its notice follows below, with the components Godot "
 	+ "bundles under their own licenses: FreeType, HarfBuzz, ICU, Mbed TLS, OggVorbis, libpng, zlib, "

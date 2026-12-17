@@ -83,7 +83,7 @@ text = "Left-handed"
 layout_mode = 2
 theme_override_colors/font_color = Color(0.6, 0.64, 0.75, 1)
 theme_override_font_sizes/font_size = 18
-text = "Your hole sits just above your finger and a little to the side away from your thumb: left of it if you play right-handed, right of it if left-handed."
+text = "Your hole sits just above your finger, a little to the left if you play right-handed and a little to the right if you play left-handed."
 horizontal_alignment = 1
 autowrap_mode = 3
 

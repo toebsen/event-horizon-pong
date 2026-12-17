@@ -50,13 +50,13 @@ label = "Win by 3"
 script = ExtResource("3_goal")
 kind = 1
 amount = 5
-label = "Win 5–0"
+label = "Win 5-0"
 
 [sub_resource type="Resource" id="Level_newton_2"]
 script = ExtResource("2_level")
 id = &"newton_2"
 title = "Narrow tube"
-intro = "Gravity weakens with the square of distance, so in a narrow tube every pull is close and strong."
+intro = "Gravity weakens with the square of the distance, so in a narrow tube every pull is close and strong."
 overrides = {
 "half_width": 4.5
 }
@@ -90,7 +90,7 @@ mass = 15
 script = ExtResource("2_level")
 id = &"newton_3"
 title = "A moon"
-intro = "Newton's gravity is the sum of every pull at once, and the comet follows the total whether you like it or not."
+intro = "Newton's gravity is the sum of every pull at once, and the comet follows the total."
 wells = Array[ExtResource("7_well")]([SubResource("Well_newton_3_1")])
 ai_profile = ExtResource("4_easy")
 points_to_win = 5
@@ -111,7 +111,7 @@ label = "Win by 3"
 script = ExtResource("3_goal")
 kind = 1
 amount = 5
-label = "Win 5–0"
+label = "Win 5-0"
 
 [sub_resource type="Resource" id="Level_newton_4"]
 script = ExtResource("2_level")
@@ -125,7 +125,7 @@ star_goals = Array[ExtResource("3_goal")]([SubResource("Goal_newton_4_1"), SubRe
 [resource]
 script = ExtResource("1_chapter")
 title = "Newton"
-intro = "Newton's gravity is instant: every mass pulls on every other one right now, however far away. Convenient, and also wrong."
+intro = "Newton's gravity is instant. Every mass pulls on every other one right now, however far away. Convenient, and also wrong."
 overrides = {
 "body_radius": 0.35,
 "g_constant": 1.75,
