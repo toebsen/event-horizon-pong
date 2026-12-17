@@ -204,6 +204,9 @@ func _swallow(hole: BlackHole) -> void:
 	comet.state = Comet.State.HELD
 	comet.held_by = hole.index
 	comet.hold_time = 0.0
+	var offset := comet.position - hole.position
+	comet.capture_angle = offset.angle()
+	comet.orbit_dir = 1 if offset.cross(comet.velocity - hole.velocity) > 0.0 else -1
 	comet.velocity = Vector2.ZERO
 	hole.mass = minf(cfg.max_mass, hole.mass + cfg.swallow_mass_gain)
 	_emit_wave(hole.position, cfg.wave_amp_swallow)
