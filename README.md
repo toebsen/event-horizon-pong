@@ -7,7 +7,8 @@ Swallow the comet and spit it back as a jet.
 ![prototype](docs/media/prototype_reference.jpg)
 
 - **Engine:** Godot 4.8+ (Mobile renderer), GDScript, portrait, iOS/Android first
-- **Status:** pre-production. M0 skeleton, see [`docs/ROADMAP.md`](docs/ROADMAP.md)
+- **Platforms:** tested on Windows, Linux and Android. The macOS and iOS builds are **untested**.
+- **Status:** M0 to M3 done, M4 (polish & release) in progress, see [`docs/ROADMAP.md`](docs/ROADMAP.md)
 
 ## Quick start
 
@@ -66,6 +67,5 @@ A good first prompt: *"Read AGENTS.md, then do the first unchecked item in docs/
 
 Code is [MIT](LICENSE). Sounds, icon, media and the name "Event Horizon Pong" are reserved; see
 [LICENSE-ASSETS.md](LICENSE-ASSETS.md). The shipped game also includes the Godot Engine, which is
-MIT-licensed and whose notice must come with every build; see [CREDITS.md](CREDITS.md). Builds
-don't show that notice yet: an in-game Licenses screen is on the roadmap (M4) and must land
-before any store release.
+MIT-licensed and whose notice must come with every build; see [CREDITS.md](CREDITS.md). The game
+shows that notice on its Licenses screen (Settings → Licenses).

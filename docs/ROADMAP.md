@@ -104,17 +104,26 @@ Tools exist: perf overlay (F3 / three-finger tap), editor Debugger → Monitors 
       *Disk shader (temperature, spiral streaks, Doppler beaming), a soft Einstein
       ring as the lensing hint, and wave-arrival shake with a Settings toggle. On-device frame time not yet
       measured.*
-- [ ] macOS, Linux and iOS exports verified on real machines (deferred from M1).
-- [ ] iOS export, store assets, privacy policy, accessibility (colour-blind safe palette option).
+- [x] Linux export verified on a real machine (deferred from M1). *Tested by the owner, who also tested
+      Windows and Android, 2026-12-17. macOS and iOS are parked, see "Apple platforms" below.*
+- [ ] Store assets, privacy policy, accessibility (colour-blind safe palette option).
       *The colour-blind safe palette option is done (Settings toggle, `Palette`), and so is the
       reduce-motion toggle (Settings "Screen shake"); the rest is open.*
 - [x] Daily anomaly mode. *A curated pool of nine `LevelDef`s picked by the UTC day, serves seeded from the day, best stars per day; ADR 0009. Values to tune in playtest.*
-- [ ] Soft launch metrics hookup (privacy-friendly, opt-in).
+- [ ] Soft launch metrics hookup (privacy-friendly, opt-in). *Required for the first release (owner's
+      decision, 2026-12-17).*
 - [x] In-game Licenses screen (from the menu): the Godot notice from `Engine.get_license_text()`
       plus `Engine.get_copyright_info()`, and this game's credits. *Done when* every export
       shows it; required before any store release (see `CREDITS.md`).
       *Screen reached from Settings; checked headless only (text, scene flow). The owner still
       has to confirm it on Android and web builds.*
+
+## Apple platforms (parked)
+
+Out of scope for now (owner's decision, 2026-12-17); needs a Mac. The build recipes stay, and the README
+marks both as untested.
+
+- [ ] macOS and iOS exports verified on real machines.
 
 ## Ideas backlog (unscheduled)      
 
