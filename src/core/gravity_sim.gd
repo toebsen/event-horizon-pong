@@ -18,6 +18,8 @@ signal match_over(winner_index: int)
 
 const PLAYER := 0
 const OPPONENT := 1
+## A wave that started this close to a hole's centre was sent by that hole.
+const OWN_WAVE_DISTANCE := 0.05
 
 var cfg: SimConfig
 var fixed_dt: float
@@ -278,6 +280,16 @@ func _emit_wave(p: Vector2, amplitude: float) -> void:
 func _prune_waves() -> void:
 	while not waves.is_empty() and time - waves[0].z > cfg.wave_lifetime:
 		waves.pop_front()
+
+
+## The active waves that `hole` did not send itself, i.e. that can hit it: a hole is slower than
+## its own waves, so they never catch it. Its own waves started exactly where it was at the time.
+func waves_hitting(hole: BlackHole) -> Array[Vector4]:
+	return waves.filter(
+		func(w: Vector4) -> bool:
+			var then: Vector3 = hole.history.sample(time - w.z)
+			return Vector2(then.x - w.x, then.y - w.y).length() > OWN_WAVE_DISTANCE
+	)
 
 
 ## Visual height of the spacetime sheet at `p`. Must match spacetime_grid.gdshader.

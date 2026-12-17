@@ -12,6 +12,11 @@ const WAVE_ENVELOPE := 1.4
 const WAVE_SPREAD := 0.4
 ## Half-width of the central difference in `wave_slope`. Ripples are ~0.6 wide, so this is fine.
 const WAVE_SLOPE_STEP := 0.01
+## Distance from its source over which a wave's strain builds up. Closer in it has no clear
+## direction of travel yet, so the source is not distorted by its own wave.
+const STRAIN_NEAR_ZONE := 1.5
+## Upper bound of the strain, however many waves overlap. Below 1, so no body is turned inside out.
+const MAX_STRAIN := 0.6
 
 
 ## Depth of the dent a mass makes at squared distance `d2`. The same for holes and wells.
@@ -61,3 +66,34 @@ static func wave_slope(p: Vector2, waves: Array[Vector4], now: float, c: float, 
 		)
 		slope += Vector2(dx, dz)
 	return slope / (2.0 * WAVE_SLOPE_STEP)
+
+
+## Deformation (world axes) of a body at `p` by the `waves` whose front has reached it. A wave acts
+## only across its direction of travel (+ polarization): the body is stretched sideways while it is
+## squeezed vertically, then the other way round, and keeps its length along the travel. It goes on
+## ringing after the front has passed, and the swing dies away. Identity when nothing has arrived.
+static func wave_strain(p: Vector2, waves: Array[Vector4], now: float, cfg: SimConfig) -> Basis:
+	var xx := 0.0
+	var zz := 0.0
+	var xz := 0.0
+	var total := 0.0
+	for w in waves:
+		var ray := p - Vector2(w.x, w.y)
+		var r: float = ray.length()
+		var age: float = now - w.z
+		var since: float = age - r / cfg.c_gravity
+		if since <= 0.0 or r <= 0.0:
+			continue
+		var peak: float = cfg.wave_strain * w.w * wave_falloff(r) * smoothstep(0.0, STRAIN_NEAR_ZONE, r)
+		peak *= maxf(0.0, 1.0 - age / cfg.wave_lifetime) * exp(-since / cfg.strain_decay)
+		var h: float = peak * sin(since * cfg.strain_frequency)
+		var across := ray.orthogonal() / r
+		xx += h * across.x * across.x
+		zz += h * across.y * across.y
+		xz += h * across.x * across.y
+		total += absf(h)
+	var limit: float = 1.0 / (1.0 + total / MAX_STRAIN)
+	xx *= limit
+	zz *= limit
+	xz *= limit
+	return Basis(Vector3(1.0 + xx, 0.0, xz), Vector3(0.0, 1.0 - xx - zz, 0.0), Vector3(xz, 0.0, 1.0 + zz))

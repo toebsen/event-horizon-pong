@@ -2,7 +2,8 @@ class_name CometView
 extends Node3D
 ## Comet: a bright nucleus inside a glowing coma, trailing a short dust tail that fans out and
 ## fades. The tail is a camera-facing ribbon that widens with age, so it reads as a comet rather
-## than a dot on a thin line. The comet rides the spacetime sheet visually.
+## than a dot on a thin line. The comet rides the spacetime sheet visually, and passing gravitational
+## waves distort its head.
 ##
 ## A captured comet (state HELD) stays visible, circling in the holder's accretion disk: it was
 ## caught outside the horizon, not eaten, so the player sees where it is until it is flung out.
@@ -63,23 +64,33 @@ func update_from(sim: GravitySim) -> void:
 		return
 
 	var p: Vector3
+	var size := 1.0
 	if comet.state == Comet.State.HELD:
 		p = _orbit_position(sim, sim.holes[comet.held_by])
-		scale = Vector3.ONE * ORBIT_SCALE
+		size = ORBIT_SCALE
 		_tail_scale = ORBIT_SCALE * 0.5
 	else:
 		p = Vector3(
 			comet.position.x, sim.sheet_height(comet.position) * SHEET_FOLLOW + HOVER, comet.position.y
 		)
-		scale = Vector3.ONE
 		_tail_scale = 1.0
 	if not _tail_points.is_empty() and _tail_points[0].distance_to(p) > TELEPORT_DISTANCE:
 		_tail_points.clear()  # served or spat: don't draw a tail across the field
 	position = p
+	var strain := SheetMath.wave_strain(Vector2(p.x, p.z), sim.waves, sim.time, sim.cfg)
+	basis = strain * Basis.from_scale(Vector3.ONE * size)
+	_face_coma(strain)
 	_tail_points.insert(0, p)
 	if _tail_points.size() > tail_length:
 		_tail_points.resize(tail_length)
 	_draw_tail()
+
+
+## Turns the coma to the camera, then distorts it. A billboard material would ignore the strain.
+func _face_coma(strain: Basis) -> void:
+	var camera := get_viewport().get_camera_3d()
+	if camera != null:
+		_coma.global_basis = strain * camera.global_basis
 
 
 ## Point on the captured comet's circle in `hole`'s disk: it starts on the side the comet came in
@@ -106,7 +117,6 @@ func _coma_material() -> StandardMaterial3D:
 	texture.fill_to = Vector2(0.5, 0.0)
 	var m := ViewMaterials.unshaded(Color.WHITE, true)
 	m.albedo_texture = texture
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	(_coma.mesh as QuadMesh).size = Vector2(coma_size, coma_size)
 	return m
 

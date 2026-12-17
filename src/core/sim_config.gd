@@ -137,6 +137,13 @@ extends Resource
 @export var wave_lifetime: float = 2.6
 ## Ripples kept at once. The grid shader draws at most 8 (MAX_WAVES).
 @export var max_waves: int = 8
+## How strongly a passing wave distorts the bodies it hits (fractional stretch per unit of ripple
+## height). Visual only: capture radius and pull stay the same. 0 = no distortion.
+@export var wave_strain: float = 1.5
+## How fast a hit body swings between stretched and squeezed (rad/s).
+@export var strain_frequency: float = 22.0
+## Seconds in which that swing falls to 1/e.
+@export var strain_decay: float = 0.17
 
 @export_group("Match")
 ## Score that ends the match.

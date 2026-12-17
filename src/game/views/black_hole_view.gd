@@ -2,7 +2,8 @@ class_name BlackHoleView
 extends Node3D
 ## Visual for one BlackHole: black core, photon ring, spinning accretion disk, a faint Einstein ring,
 ## a "ghost" ring at the retarded position felt by the comet, and an aim line
-## while holding a captured comet. Reads simulation state; never writes it.
+## while holding a captured comet. Passing gravitational waves distort it.
+## Reads simulation state; never writes it.
 
 const DISK_SHADER := preload("res://src/game/views/accretion_disk.gdshader")
 const EINSTEIN_SHADER := preload("res://src/game/views/einstein_ring.gdshader")
@@ -73,7 +74,8 @@ func update_from(sim: GravitySim, hole_index: int, delta: float) -> void:
 	var holding: bool = comet.state == Comet.State.HELD and comet.held_by == hole_index
 
 	position = Vector3(hole.position.x, sim.sheet_height(hole.position) * 0.55 + 0.1, hole.position.y)
-	scale = Vector3.ONE * sim.cfg.horizon_radius(hole.mass)
+	var strain := SheetMath.wave_strain(hole.position, sim.waves_hitting(hole), sim.time, sim.cfg)
+	basis = strain * Basis.from_scale(Vector3.ONE * sim.cfg.horizon_radius(hole.mass))
 	_disk_phase = fposmod(_disk_phase + (DISK_SPIN_HOLDING if holding else DISK_SPIN) * delta, TAU)
 	_disk_material.set_shader_parameter(&"spin_phase", _disk_phase)
 
