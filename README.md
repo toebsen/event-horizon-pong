@@ -63,6 +63,11 @@ A good first prompt: *"Read AGENTS.md, then do the first unchecked item in docs/
 - [Architecture](docs/ARCHITECTURE.md)
 - [Decisions (ADRs)](docs/decisions/)
 
+## Privacy
+
+The game collects no data. [Privacy policy](https://www.tobiasbichlmaier.de/event-horizon-pong/privacy.html)
+(source: [`docs/privacy.html`](docs/privacy.html)).
+
 ## License
 
 Code is [MIT](LICENSE). Sounds, icon, media and the name "Event Horizon Pong" are reserved; see

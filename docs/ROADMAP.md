@@ -108,9 +108,9 @@ Tools exist: perf overlay (F3 / three-finger tap), editor Debugger → Monitors 
       Windows and Android, 2026-12-17. macOS and iOS are parked, see "Apple platforms" below.*
 - [ ] Store assets, privacy policy, accessibility (colour-blind safe palette option).
       *The colour-blind safe palette option is done (Settings toggle, `Palette`), and so is the
-      reduce-motion toggle (Settings "Screen shake"). The privacy policy is drafted in `docs/PRIVACY.md`:
-      the owner still has to fill in the `[TODO]`s, then it needs a public URL and a link or its text in the
-      game (Google Play asks for both). Store assets are open.*
+      reduce-motion toggle (Settings "Screen shake"). The privacy policy is done
+      (`docs/privacy.html`, published with the Pages site, and the Privacy screen in Settings). Store assets
+      are open.*
 - [x] Daily anomaly mode. *A curated pool of nine `LevelDef`s picked by the UTC day, serves seeded from the day, best stars per day; ADR 0009. Values to tune in playtest.*
 - [x] Soft launch metrics. *Google Play Console's built-in statistics only, so the game has no tracking
       code (owner's decision, 2026-12-17). In-game metrics moved to "Later" below.*
@@ -124,7 +124,7 @@ Tools exist: perf overlay (F3 / three-finger tap), editor Debugger → Monitors 
 
 - [ ] Opt-in gameplay metrics with Aptabase (EU region): tutorial completion, match and campaign results.
       *Done when* nothing is stored or sent before the player agrees, there is no persistent player ID, and
-      the decision has an ADR. Needs the Android internet permission and an updated `docs/PRIVACY.md`.
+      the decision has an ADR. Needs the Android internet permission and an updated `docs/privacy.html`.
 
 ## Apple platforms (parked)
 

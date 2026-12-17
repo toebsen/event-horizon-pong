@@ -95,6 +95,14 @@ size_flags_horizontal = 4
 theme_override_font_sizes/font_size = 22
 text = "Licenses"
 
+[node name="PrivacyButton" type="Button" parent="Center/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 56)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 22
+text = "Privacy"
+
 [node name="BackButton" type="Button" parent="Center/Column"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(320, 72)

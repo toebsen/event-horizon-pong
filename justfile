@@ -231,10 +231,11 @@ deploy-itch-all: _itch-ready build-all
     {{ dev }} butler push {{ build }}/windows "{{ itch_target }}:windows" --userversion {{ version }}
     {{ dev }} butler push {{ build }}/macos/{{ app }}.zip "{{ itch_target }}:mac" --userversion {{ version }}
 
-# Prepare the web build for GitHub Pages (the deploy workflow uploads build/web)
+# Prepare the web build and the privacy policy for GitHub Pages (the deploy workflow uploads build/web)
 [group('release')]
 pages: build-web
     uv run python -c "open('{{ build }}/web/.nojekyll', 'w').close()"
+    uv run python -c "import shutil; shutil.copy('docs/privacy.html', '{{ build }}/web/privacy.html')"
 
 # Upload the .aab to a Google Play track (needs fastlane + PLAY_JSON_KEY_PATH)
 [group('release')]
