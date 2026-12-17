@@ -111,7 +111,7 @@ fmt-check:
 [group('quality')]
 lint:
     uv run gdlint src tests
-    uv run python -m py_compile tools/dev.py tools/sounds.py
+    uv run python -m compileall -q tools
 
 # Run headless unit tests (optionally filtered: just test gravity)
 [group('quality')]
@@ -123,10 +123,21 @@ test filter="": import
 smoke: import
     {{ dev }} smoke
 
+# Open the exported web build (build/web) in headless Chromium as a phone: load, touch, save, fit
+[group('quality')]
+web-smoke:
+    uv run --group web playwright install chromium
+    uv run --group web tools/web_smoke.py
+
 # AI-vs-AI series for difficulty tuning (slow, not part of check): just duel hard normal 20
 [group('quality')]
 duel a="hard" b="normal" games="20" points="7": import
     {{ dev }} duel {{ a }} {{ b }} {{ games }} {{ points }}
+
+# Player study: models play from a fresh install, then answer questions (costs tokens): just study first-run
+[group('quality')]
+study name runs="3" touches="90" models="haiku,sonnet" judge="opus": import
+    uv run --group study tools/study.py {{ name }} --runs {{ runs }} --touches {{ touches }} --models "{{ models }}" --judge {{ judge }}
 
 # Criterion-style micro-benchmarks (machine-dependent, not part of check): just bench planner base
 [group('quality')]

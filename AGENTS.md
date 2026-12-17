@@ -31,7 +31,9 @@ Recipes must work on Linux/macOS (`sh`) **and** Windows (PowerShell 5.1+). Rules
 | Everything CI runs (format, lint, tests, smoke boot) | `just check` (alias `just ci`) |
 | Unit tests only | `just test` · filtered: `just test gravity` |
 | Micro-benchmarks of core hot paths (local, not in CI) | `just bench [filter] [save] [compare]` e.g. `just bench planner base` then `just bench planner "" base` → median/MAD/outliers, change vs baseline |
+| Web build in a real browser (Playwright; deploy-web runs it before deploying) | `just build-web` then `just web-smoke` → screenshots in `build/web-smoke/` |
 | AI-vs-AI difficulty series (slow, not in CI) | `just duel hard normal 20` → win rate, point share, AI tick time |
+| Player study: is the game clear from its in-game help? (Claude Agent SDK with your Claude Code sign-in, costs tokens, not in CI; extend it in `tools/player_study/`) | `just study <name> [runs] [touches] [models] [judge]` → `build/study/<name>/report.md`; questions and answer key in `tests/study/` |
 | Re-render sound effects (`tools/sounds.py` → `assets/audio/*.ogg`, commit the result) | `just sounds` |
 | Format / lint | `just fmt` · `just fmt-check` · `just lint` |
 | Run the game / one scene | `just run` · `just run res://src/game/match/match.tscn` |
@@ -48,7 +50,7 @@ Recipes must work on Linux/macOS (`sh`) **and** Windows (PowerShell 5.1+). Rules
 paths go in `.env` (see `.env.example`); `just` loads it automatically.
 
 CI (`.github/workflows/`) only calls recipes: `ci.yml` → `just ci`, `deploy-web.yml` →
-`just pages`, `release.yml` → `just ci`, `just build-all`, `just package`, `just deploy-itch-all`.
+`just pages`, `just web-smoke`, `release.yml` → `just ci`, `just build-all`, `just package`, `just deploy-itch-all`.
 
 ## Definition of done
 

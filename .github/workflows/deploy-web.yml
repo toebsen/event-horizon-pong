@@ -41,6 +41,16 @@ jobs:
       - name: just pages
         run: just pages
 
+      - name: just web-smoke (a broken build is not deployed)
+        run: just web-smoke
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: web-smoke-screenshots
+          path: build/web-smoke
+          if-no-files-found: ignore
+
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/web
