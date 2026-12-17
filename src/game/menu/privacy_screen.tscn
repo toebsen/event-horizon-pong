@@ -1,0 +1,84 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://src/game/menu/privacy_screen.gd" id="1_screen"]
+[ext_resource type="Script" path="res://src/game/ui/safe_area.gd" id="2_safe"]
+
+[node name="PrivacyScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_screen")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.012, 0.012, 0.04, 1)
+
+[node name="SafeArea" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("2_safe")
+
+[node name="Margin" type="MarginContainer" parent="SafeArea"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/margin_left = 32
+theme_override_constants/margin_top = 32
+theme_override_constants/margin_right = 32
+theme_override_constants/margin_bottom = 32
+
+[node name="Column" type="VBoxContainer" parent="SafeArea/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="Title" type="Label" parent="SafeArea/Margin/Column"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.6, 0.33, 1)
+theme_override_font_sizes/font_size = 44
+text = "PRIVACY"
+horizontal_alignment = 1
+
+[node name="Text" type="RichTextLabel" parent="SafeArea/Margin/Column"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/normal_font_size = 24
+text = "Event Horizon Pong does not collect, send or share any personal data. It has no accounts, no ads, no analytics and no tracking, and it plays offline.
+
+Your settings and stars are saved only on this device, or in your browser if you play on the web. Uninstalling the app or clearing its storage deletes them.
+
+The store or website you got the game from may collect data under its own privacy policy, for example installs and crash reports on Google Play.
+
+Responsible: Tobias Bichlmaier
+Contact: dev.tobias.bichlmaier@gmail.com"
+
+[node name="PolicyButton" type="Button" parent="SafeArea/Margin/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 64)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 26
+text = "Full policy (opens browser)"
+
+[node name="BackButton" type="Button" parent="SafeArea/Margin/Column"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(320, 64)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 26
+text = "Back"
