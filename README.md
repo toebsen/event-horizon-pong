@@ -1,14 +1,15 @@
 # Event Horizon Pong
 
-Pong where the paddles are black holes. You never touch the ball: you bend spacetime to sling a
-comet past your opponent, while your gravity travels at a finite speed and lags behind you.
-Swallow the comet and spit it back as a jet.
+Pong where the paddles are black holes. You never touch the ball. You bend spacetime to sling a
+comet past your opponent, and your gravity travels at a finite speed, so it lags behind you. Swallow
+the comet and spit it back as a jet.
 
 ![prototype](docs/media/prototype_reference.jpg)
 
 - **Engine:** Godot 4.8+ (Mobile renderer), GDScript, portrait, iOS/Android first
 - **Platforms:** tested on Windows, Linux and Android. The macOS and iOS builds are **untested**.
-- **Status:** M0 to M3 done, M4 (polish & release) in progress, see [`docs/ROADMAP.md`](docs/ROADMAP.md)
+- **Status:** M0 to M3 done, M4 (polish and release) in progress. See
+  [`docs/ROADMAP.md`](docs/ROADMAP.md)
 
 ## Quick start
 
@@ -25,11 +26,11 @@ just check        # everything CI runs: format, lint, unit tests, headless smoke
 just build-web    # export (also: build-android, build-ios, build-linux, build-windows, build-macos)
 ```
 
-Releasing: run `just bump 0.2.0` in a PR and give the PR the `release` label. When it is merged, the
-release workflow builds web + desktop, tags the merge commit `v0.2.0`, attaches zips to a GitHub
-release and pushes to itch.io if configured. Pushing a `v0.2.0` tag by hand works too.
-Every push to `main` deploys the web build to GitHub Pages. Copy `.env.example` to `.env` for
-local signing keys and deploy credentials.
+To release, run `just bump 0.2.0` in a PR and give the PR the `release` label. When it is merged,
+the release workflow makes the web and desktop builds, tags the merge commit `v0.2.0`, attaches zips
+to a GitHub release and pushes to itch.io if configured. Pushing a `v0.2.0` tag by hand works too.
+Every push to `main` deploys the web build to GitHub Pages. Copy `.env.example` to `.env` for local
+signing keys and deploy credentials.
 
 ## Repository layout
 
@@ -47,14 +48,14 @@ export_presets.cfg Web, Android (APK/AAB), iOS, Linux, Windows, macOS
 
 ## Working with coding agents
 
-The repo is set up for agentic development (Claude Code, Codex, etc.):
+The repo is set up for coding agents such as Claude Code and Codex:
 
 - [`AGENTS.md`](AGENTS.md) is the working agreement: commands, architecture rules, conventions,
   definition of done. `CLAUDE.md` imports it.
 - [`docs/ROADMAP.md`](docs/ROADMAP.md) is the work queue with acceptance criteria.
-- `just check` is the single "am I done?" command, identical to CI.
-- Physics is in `src/core` and fully unit-testable headless, so agents can verify gameplay
-  changes without a screen.
+- `just check` tells you whether a change is done. It runs the same checks as CI.
+- Physics is in `src/core` and its unit tests run headless, so agents can check gameplay changes
+  without a screen.
 
 A good first prompt: *"Read AGENTS.md, then do the first unchecked item in docs/ROADMAP.md."*
 
@@ -71,7 +72,7 @@ The game collects no data. [Privacy policy](https://www.tobiasbichlmaier.de/even
 
 ## License
 
-Code is [MIT](LICENSE). Sounds, icon, media and the name "Event Horizon Pong" are reserved; see
-[LICENSE-ASSETS.md](LICENSE-ASSETS.md). The shipped game also includes the Godot Engine, which is
-MIT-licensed and whose notice must come with every build; see [CREDITS.md](CREDITS.md). The game
-shows that notice on its Licenses screen (Settings → Licenses).
+Code is [MIT](LICENSE). Sounds, icon, media and the name "Event Horizon Pong" are reserved (see
+[LICENSE-ASSETS.md](LICENSE-ASSETS.md)). The shipped game also includes the Godot Engine, which is
+MIT-licensed. Its notice must come with every build (see [CREDITS.md](CREDITS.md)). The game shows
+that notice on its Licenses screen (Settings, then Licenses).

@@ -1,16 +1,17 @@
 # M3 design sketch: campaign ("Curriculum")
 
-Status: **accepted by the owner, 2026-12-14**: shapes B for decisions 1–3 and 6, the `Progress`
-autoload, the 12-level draft as the playtest start, and text-only intro cards. Holes in chapters
-1–2 drop the disk and photon ring. Wells stay static and never capture in M3; capturing or
-orbiting wells go to the backlog. Wells get their own roadmap line. Covers the four M3 roadmap items: `LevelDef`,
-chapters 1–3, the wave strain kick, and saving progress. Once accepted, the decisions marked
-*ADR* become ADR 0007 (campaign data and progress) and ADR 0008 (instant gravity and horizons
-off). Accepted deviations made during implementation go at the bottom, with who accepted them.
+Status: **accepted by the owner, 2026-12-14**, with shapes B for decisions 1 to 3 and 6, the
+`Progress` autoload, the 12-level draft as the playtest start, and text-only intro cards. Holes in
+chapters 1 and 2 drop the disk and photon ring. Wells stay static and never capture in M3. Capturing
+or orbiting wells go to the backlog. Wells get their own roadmap line. Covers the four M3 roadmap
+items: `LevelDef`, chapters 1 to 3, the wave strain kick, and saving progress. Once accepted, the
+decisions marked *ADR* become ADR 0007 (campaign data and progress) and ADR 0008 (instant gravity
+and horizons off). Accepted deviations made during implementation go at the bottom, with who
+accepted them.
 
 ## What the roadmap leaves unsaid
 
-- **Chapters 1–2 have no horizon.** GDD §6: Newton is "instant gravity, no horizon", and
+- **Chapters 1 and 2 have no horizon.** GDD §6: Newton is "instant gravity, no horizon", and
   captures only arrive in chapter 3 ("Horizons"). So "captures off" is a sim option too, not
   only `c = ∞`.
 - **Newton has no gravitational waves.** Instant gravity has no ripples to propagate, so the
@@ -18,15 +19,16 @@ off). Accepted deviations made during implementation go at the bottom, with who 
 - **A campaign match ignores the player's match settings.** The physics-lab `c` must not
   override a "Speed limit" level, and the points to win come from the level.
 - **Star goals need a capture count.** "Win without capturing" can't be read from the score.
-- **There's a new flow:** level select → intro card → match → stars and Next → level select.
+- **There's a new flow.** It goes from level select to the intro card, the match, the stars with
+  Next, and back to level select.
 
 ## Decision 1: how a level changes the config (*ADR*)
 
 ### Shape A: one full `SimConfig` `.tres` per level
 
-This is what ARCHITECTURE.md "Extending" hints at. It's typed and the editor shows every field.
-But each copy freezes every default value. When we retune the defaults, which has already
-happened twice (`c` 10 → 16, spit 13 → 11), 12–30 levels silently keep the old values.
+This is what ARCHITECTURE.md "Extending" hints at. It's typed and the editor shows every field. But
+each copy freezes every default value. When we retune the defaults, which has already happened twice
+(`c` from 10 to 16, spit from 13 to 11), 12 to 30 levels keep the old values without any warning.
 
 ### Shape B: sparse overrides on top of `default_sim_config.tres` (picked)
 
@@ -98,8 +100,9 @@ chapter. A dictionary loses the type checks, so one unit test loads the campaign
 every override key is a real `SimConfig` property of the same type, that ids are unique, and that
 each level has three goals.
 
-**Why B:** each level reads as its one modifier, defaults stay in one place, and there's no
-drift. Cost: the dictionary isn't type-checked in the editor (the test above makes up for it).
+**Why B:** each level reads as its one modifier, defaults stay in one place, and levels can't fall
+behind them. The cost is that the dictionary isn't type-checked in the editor (the test above makes
+up for it).
 
 ## Decision 2: `c = ∞` and horizons off (*ADR*, CPU/GPU parity)
 
@@ -150,8 +153,8 @@ into NaN, and one helper owns each rule, so the sim, the planner and the views c
 
 ### Shape A: a `[progress]` section in `Settings`
 
-That's one file and no new autoload. But ADR 0006 limits `Settings` to the player's choices,
-and progress isn't a choice: a "reset settings" action shouldn't wipe stars.
+That's one file and no new autoload. But ADR 0006 limits `Settings` to the player's choices, and
+progress isn't a choice. A "reset settings" action shouldn't wipe stars.
 
 ### Shape B: a pure model plus a thin `Progress` autoload (picked)
 
@@ -181,8 +184,8 @@ Stars are stored per goal, as the union of every attempt, so a "no capture" win 
 in two separate tries add up to three stars. Ids that are no longer in the campaign are kept
 but ignored. The file holds nothing else, so there's no data stored twice.
 
-**Why B:** settings and progress each get one owner, and the unlock rule is a pure function you
-can test without a file. Cost: one more autoload (this is the architecture change to approve).
+**Why B:** settings and progress each get one owner, and the unlock rule is a pure function you can
+test without a file. The cost is one more autoload (this is the architecture change to approve).
 
 ## Decision 4: stars need a capture count
 
@@ -227,10 +230,10 @@ Fixed masses (a planet, a star, a dead black hole) that pull the comet and bend 
 holes steer around them and are not pulled. The comet curves around them, so they are
 slingshot obstacles.
 
-**Physics:** a mass that doesn't move has a static field, so its delayed position is its
-current one. Finite `c` only matters for moving masses. A Speed-limit level can teach exactly
-that: the planet's dent never lags, the holes' dents do. In M3 wells stay still and have no
-horizon. Orbiting wells, which would need a history, and wells that capture are later ideas.
+**Physics:** a mass that doesn't move has a static field, so its delayed position is its current
+one. Finite `c` only matters for moving masses. A Speed-limit level can teach exactly that, because
+the planet's dent never lags and the holes' dents do. In M3 wells stay still and have no horizon.
+Orbiting wells, which would need a history, and wells that capture are later ideas.
 
 ```gdscript
 # src/core/gravity_well.gd
@@ -293,8 +296,8 @@ static func for_level(base: SimConfig, campaign: CampaignDef, level: LevelDef) -
   and locked levels greyed out. The root menu gets a Campaign button, and Back returns to the
   root.
 - **Intro card:**
-  - Move the card out of `TutorialDirector` into `src/game/ui/fact_card.tscn` (`open(title,
-    body, diagram)` and a `closed` signal), so the tutorial and the campaign share one card.
+  - Move the card out of `TutorialDirector` into `src/game/ui/fact_card.tscn`
+    (`open(title, body, diagram)` and a `closed` signal), so the tutorial and the campaign share one card.
   - At the start of a campaign match, `match.gd` opens it with the chapter intro (first level of
     a chapter only) and then the level intro. The tree stays paused while it's open, as in the
     tutorial.
@@ -331,7 +334,7 @@ static func for_level(base: SimConfig, campaign: CampaignDef, level: LevelDef) -
 | 3.4 Event horizon | none | | hard | win by 3 · no captures |
 
 "Win to 0" is `MARGIN` with `amount = points_to_win`. Goal 1 is always "win". The GDD's "win
-without capturing" only makes sense from chapter 3 on, because in chapters 1–2 it's free.
+without capturing" only makes sense from chapter 3 on, because in chapters 1 and 2 it's free.
 
 ## Order of work (each unit ends with `just check` green)
 
@@ -352,22 +355,22 @@ without capturing" only makes sense from chapter 3 on, because in chapters 1–2
    - Tests, `just bench planner`, `just screenshot` of 1.3.
    - Levels 1.3, 2.3 and 3.3 use wells. Until this unit lands they play without them.
    - GDD line (static field: no delay).
-6. **The `wave_kick` strain kick** (independent of 1–5). GDD §5.5 line.
+6. **The `wave_kick` strain kick** (independent of 1 to 5). GDD §5.5 line.
 
 ## Questions for the owner (answered 2026-12-14, see Status)
 
 1. Are you OK with the new `Progress` autoload (decision 3)? It's an architecture change.
 2. Content: is 4 levels per chapter and the table above (numbers, AI tiers, goals) the right
    start for a playtest?
-3. In chapters 1–2 (`horizons = false`), should the hole still look like a black hole (core,
-   photon ring, disk)? The other option is to draw a plain glowing mass, which matches
-   "Newtonian point mass" but means a new visual.
+3. In chapters 1 and 2 (`horizons = false`), should the hole still look like a black hole (core,
+   photon ring, disk)? The other option is to draw a plain glowing mass, which matches "Newtonian
+   point mass" but needs a new visual.
 4. Should the intro card in campaign levels show a diagram? M3 would ship text only, with the
    diagram hidden. Diagrams per level would follow the M2 `FactDiagram` work.
 
-5. Wells (decision 6): in M3 they stay still and have no horizon, so the comet slingshots past
-   but is never eaten. Should a well that eats the comet (re-serve, no point) or an orbiting
-   well come in M3, or later?
+5. Wells (decision 6): in M3 they stay still and have no horizon, so the comet slingshots past but
+   is never captured. Should a well that captures the comet (re-serve, no point) or an orbiting well
+   come in M3, or later?
 6. Should wells also get a roadmap line of their own under M3?
 
 ## Accepted deviations
@@ -390,14 +393,14 @@ The owner decides which of these become accepted. Listed by the step they belong
 - Step 2 gives a hole without a horizon a body: `SimConfig.body_radius` (0.25) and
   `SimConfig.hole_softening()`, and caps the comet's energy instead of its speed
   (`SimConfig.caps_energy()`, `speed_cap()`), all read by the sim and the planner. A point mass
-  trapped the comet in the owner's playtest (the speed cap drains its energy on every deep pass);
-  a wide body (0.5) freed it but made fast comets impossible to bend back (second playtest). The
-  owner chose honest flybys, tuned easier: chapters 1–2 set `g_constant` 3 and `max_speed` 10,
-  and their wells weigh 15 instead of 30. The energy cap is tied to `horizons` rather than a
-  separate switch, so the trapping combination can't be configured, and holes without a horizon
-  are drawn at their usual size again (the 0.25 body would be a speck). The sketch
-  said "Newtonian point mass". With no horizon the capture radius is 0, so the near-miss haptic
-  tick never fires in Newton and Speed-limit levels.
+  trapped the comet in the owner's playtest (the speed cap drains its energy on every deep pass). A
+  wide body (0.5) freed it but made fast comets impossible to bend back (second playtest). The owner
+  chose realistic flybys, tuned easier. Chapters 1 and 2 set `g_constant` 3 and `max_speed` 10, and
+  their wells weigh 15 instead of 30. The energy cap is tied to `horizons` rather than a separate
+  switch, so the trapping combination can't be configured, and holes without a horizon are drawn at
+  their usual size again (the 0.25 body would be a speck). The sketch said "Newtonian point mass".
+  With no horizon the capture radius is 0, so the near-miss haptic tick never fires in Newton and
+  Speed-limit levels.
 - Step 3 is split in two, with progress in between, so the campaign screen gets real stars and
   unlocks the first time it is built:
   - **3a:** capture count, star evaluation and the 12 levels (core and data).
@@ -409,13 +412,13 @@ The owner decides which of these become accepted. Listed by the step they belong
   `match.gd`, and `MatchSetup.exit_scene()` says where Menu goes.
 - Step 3b draws the stars (`StarRow`) instead of typing the ★ and ☆ glyphs, which the default
   font lacks on some platforms (web).
-- Step 3b makes Android back on the campaign and settings screens return to the menu: they turn
-  `quit_on_go_back` off while open, as the pause menu does. The main menu's sub pages had the
-  same bug.
+- Step 3b makes Android back on the campaign and settings screens return to the menu. They turn
+  `quit_on_go_back` off while open, as the pause menu does. The main menu's sub pages had the same
+  bug.
 - Step 4: `Progress` refuses to save over a file it could not read, and `save_progress` reports a
   failed write. `capture.gd` redirects it to a scratch file.
-- Step 5 moves the 2.3 "Still planet" well from (0, -2.5) to (-2.8, 0.8): z = -2.5 is inside the
-  opponent's zone (-8.6..-1.5), which the placement rule forbids. It also adds `SheetMath.dent`,
+- Step 5 moves the 2.3 "Still planet" well from (0, -2.5) to (-2.8, 0.8), because z = -2.5 is inside
+  the opponent's zone (-8.6..-1.5), which the placement rule forbids. It also adds `SheetMath.dent`,
   the one dent formula that holes and wells share, and the data test rejects a `wells` override key.
 - Step 5 adds `SimConfig.well_data()` (one packed form for the planner and the grid) and a
   `PlannerAI.probe` test hook, which `tests/unit/test_planner_parity.gd` uses to check the

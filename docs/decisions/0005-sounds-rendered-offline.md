@@ -17,9 +17,9 @@ A licensed SFX bundle is out because its license forbids putting the raw files i
 
 ## Decision
 
-- `tools/sounds.py` designs every sound in code from sines, shaped noise, envelopes, filters
-  and reverb. The script uses numpy and Spotify's pedalboard, both in the `sounds` dependency
-  group of `pyproject.toml`; CI doesn't install them.
+- `tools/sounds.py` designs every sound in code from sines, shaped noise, envelopes, filters and
+  reverb. The script uses numpy and Spotify's pedalboard, both in the `sounds` dependency group of
+  `pyproject.toml`. CI doesn't install them.
 - `just sounds` renders the sounds to `assets/audio/*.ogg` (mono, 96 kbps Vorbis). The OGG
   files are committed. Rendering is seeded, so the same library versions give the same sounds.
 - The game plays the files with ordinary `AudioStreamPlayer`s (`GameAudio`). Looping is set
@@ -32,4 +32,4 @@ A licensed SFX bundle is out because its license forbids putting the raw files i
 - + About 120 KiB of audio in total.
 - + Any sound can be replaced by a hand-made or CC0 file with the same name.
 - − Changing a sound means running `just sounds` and committing the binary diff.
-- − pedalboard is GPL-3; it is a dev tool only, and its license does not cover the audio it renders.
+- − pedalboard is GPL-3. It is a dev tool only, and its license does not cover the audio it renders.
