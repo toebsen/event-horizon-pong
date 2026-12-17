@@ -229,6 +229,16 @@ version:
 bump new_version:
     {{ dev }} bump {{ new_version }}
 
+# Fail if the current version was already released from another commit
+[group('release')]
+release-check:
+    {{ dev }} release-check
+
+# Tag the current commit vX.Y.Z and publish build/dist/*.zip as a GitHub release (needs gh; CI runs it)
+[group('release')]
+github-release:
+    {{ dev }} github-release
+
 # Push the web build to itch.io (needs BUTLER_API_KEY and ITCH_TARGET=user/game; fetches butler)
 [group('release')]
 deploy-itch channel="html5": _itch-ready build-web

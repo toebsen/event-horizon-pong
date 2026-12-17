@@ -569,8 +569,44 @@ def cmd_bump(a: argparse.Namespace) -> int:
     text = re.sub(r'^version/name=".*"$', f'version/name="{new}"', text, flags=re.MULTILINE)
     text = re.sub(r'^application/(short_version|version)=".*"$', rf'application/\1="{new}"', text, flags=re.MULTILINE)
     presets.write_text(text, encoding="utf-8", newline="\n")
-    print(f"Version {new} (Android version code {code}). Commit, then: git tag v{new}; git push --tags")
+    print(f"Version {new} (Android version code {code}). Commit it in a PR with the `release` label: merging releases it.")
     return 0
+
+
+def git_output(*args: str) -> str:
+    return subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout.strip()
+
+
+def release_tag() -> str:
+    """The tag for the current version. Fails if the version was already released from another commit."""
+    tag = f"v{project_version()}"
+    pushed = os.environ.get("GITHUB_REF_NAME") if os.environ.get("GITHUB_REF_TYPE") == "tag" else None
+    if pushed and pushed != tag:
+        fail(f"tag {pushed} does not match the game version, which needs {tag}")
+    # An annotated tag is listed twice; the second line (^{}) is the commit it points to.
+    lines = git_output("ls-remote", "origin", f"refs/tags/{tag}", f"refs/tags/{tag}^{{}}").splitlines()
+    if lines and lines[-1].split()[0] != git_output("rev-parse", "HEAD"):
+        fail(f"{tag} is already released from another commit. Run `just bump X.Y.Z` in the release PR.")
+    return tag
+
+
+def cmd_release_check(_: argparse.Namespace) -> int:
+    print(f"{release_tag()} can be released")
+    return 0
+
+
+def cmd_github_release(_: argparse.Namespace) -> int:
+    """Creates the tag (if missing) and the release. Safe to rerun: an existing release gets its files replaced."""
+    tag = release_tag()
+    zips = [str(p) for p in sorted((BUILD / "dist").glob("*.zip"))]
+    if not zips:
+        fail("no zips in build/dist: run `just build-all` and `just package` first")
+    exists = subprocess.run(["gh", "release", "view", tag], cwd=ROOT, capture_output=True, check=False).returncode == 0
+    if exists:
+        cmd = ["gh", "release", "upload", tag, *zips, "--clobber"]
+    else:
+        cmd = ["gh", "release", "create", tag, *zips, "--target", git_output("rev-parse", "HEAD"), "--generate-notes"]
+    return subprocess.run(cmd, cwd=ROOT, check=False).returncode
 
 
 def cmd_package(_: argparse.Namespace) -> int:
@@ -702,6 +738,8 @@ def main() -> int:
     s = sub.add_parser("bump")
     s.add_argument("version")
     s.set_defaults(fn=cmd_bump)
+    sub.add_parser("release-check").set_defaults(fn=cmd_release_check)
+    sub.add_parser("github-release").set_defaults(fn=cmd_github_release)
     sub.add_parser("package").set_defaults(fn=cmd_package)
     s = sub.add_parser("clean")
     s.add_argument("--all", action="store_true")

@@ -25,8 +25,9 @@ just check        # everything CI runs: format, lint, unit tests, headless smoke
 just build-web    # export (also: build-android, build-ios, build-linux, build-windows, build-macos)
 ```
 
-Releasing: `just bump 0.2.0`, commit, `git tag v0.2.0 && git push --tags`. The release workflow
-builds web + desktop, attaches zips to a GitHub release and pushes to itch.io if configured.
+Releasing: run `just bump 0.2.0` in a PR and give the PR the `release` label. When it is merged, the
+release workflow builds web + desktop, tags the merge commit `v0.2.0`, attaches zips to a GitHub
+release and pushes to itch.io if configured. Pushing a `v0.2.0` tag by hand works too.
 Every push to `main` deploys the web build to GitHub Pages. Copy `.env.example` to `.env` for
 local signing keys and deploy credentials.
 
