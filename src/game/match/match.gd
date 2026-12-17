@@ -72,7 +72,8 @@ func _ready() -> void:
 	_comet_view.setup(_palette)
 	_arena.setup(sim.cfg, _palette)
 	_haptics.setup(humans)
-	_hud.setup(_names)
+	var chosen_ai := setup.ai_profile if setup.mode == MatchSetup.Mode.VS_AI else null
+	_hud.setup(_names, sim.cfg.points_to_win, chosen_ai.display_name if chosen_ai != null else "")
 	_hud.set_hint(_hint_text(humans.size() > 1, sim.cfg.horizons))
 
 	sim.swallowed.connect(_on_swallowed)
@@ -162,8 +163,10 @@ func _on_spat(hole_index: int) -> void:
 
 func _on_goal_scored(scorer_index: int) -> void:
 	_hud.set_score(sim.score)
-	# Goals don't matter in the tutorial: the next comet comes when a lesson asks.
-	if setup.mode != MatchSetup.Mode.TUTORIAL:
+	# The tutorial has no visible score, so it says what a goal is.
+	if setup.mode == MatchSetup.Mode.TUTORIAL:
+		_toast(scorer_index, "", "GOAL!\nover the far line", "AI scores\nover your line")
+	else:
 		_toast(scorer_index, "%s scores!", "GOAL!", "AI scores")
 	Events.goal_scored.emit(scorer_index)
 	Events.score_changed.emit(sim.score)

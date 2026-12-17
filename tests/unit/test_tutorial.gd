@@ -3,6 +3,7 @@ extends TestCase
 ## tutorial runs inside the match with a fact card after every lesson.
 
 const DT := 1.0 / 60.0
+const BACK_LINE := Vector2(0.5, 8.6)
 const MATCH_SCENE := preload("res://src/game/match/match.tscn")
 
 var _tree: SceneTree
@@ -98,6 +99,27 @@ func test_steering_completes_once_the_hole_has_moved_far_enough() -> void:
 	assert_eq(tracker.step_index, 1, "moves on to the slingshot")
 
 
+func test_steering_back_and_forth_counts_and_says_so() -> void:
+	var sim := _sim()
+	var tracker := TutorialTracker.new(_def())
+	var hole: BlackHole = sim.holes[GravitySim.PLAYER]
+	var start := hole.position
+	tracker.update(sim)
+	assert_eq(tracker.instruction(sim), _def().steps[0].instruction, "nothing moved yet")
+	var farthest := 0.0
+	var read_while_moving := ""
+	for i in 600:
+		hole.target = start + Vector2(1.0 if i % 60 < 30 else -1.0, 0.0)
+		sim.step(DT)
+		farthest = maxf(farthest, hole.position.distance_to(start))
+		if tracker.update(sim):
+			break
+		read_while_moving = tracker.instruction(sim)
+	assert_eq(read_while_moving, _def().steps[0].moving_instruction, "the first movement is confirmed")
+	assert_eq(tracker.step_index, 1, "dragging around is steering")
+	assert_gt(_def().steps[0].steer_distance, farthest, "it never got that far from its start")
+
+
 func test_a_flyby_that_bends_the_comet_completes_the_slingshot() -> void:
 	var sim := _sim()
 	var tracker := _tracker_at(sim, TutorialStep.Kind.SLING)
@@ -186,6 +208,97 @@ func test_the_tutorial_match_has_one_human_a_parked_opponent_and_a_waiting_comet
 		node._physics_process(DT)
 	assert_eq(node.sim.holes[GravitySim.OPPONENT].target, start, "nobody steers the opponent")
 	assert_eq(node.sim.comet.state, Comet.State.RESPAWNING, "no comet in the steering lesson")
+	_cleanup(node)
+
+
+func _label(node: Match, label_name: String) -> Label:
+	return node.find_child(label_name, true, false) as Label
+
+
+## Steers through the first lesson and closes its card.
+func _finish_steering(node: Match) -> void:
+	var director := node.find_child("TutorialDirector", true, false) as TutorialDirector
+	var hole: BlackHole = node.sim.holes[GravitySim.PLAYER]
+	hole.target = hole.position + Vector2(8.0, -2.0)
+	for _i in 240:
+		node._physics_process(DT)
+		if director.is_card_open():
+			break
+	(director.find_child("ContinueButton", true, false) as Button).pressed.emit()
+
+
+func test_the_slingshot_serve_leaves_time_to_read_and_does_not_fly_into_the_hole() -> void:
+	for spot: Vector2 in [
+		Vector2(0.0, 3.0), Vector2(5.0, 3.0), Vector2(-5.0, 8.0), Vector2(0.5, 6.5), BACK_LINE
+	]:
+		var node := _tutorial_match()
+		_finish_steering(node)
+		var hole: BlackHole = node.sim.holes[GravitySim.PLAYER]
+		hole.target = spot
+		var served_at: Array[float] = []
+		node.sim.served.connect(func() -> void: served_at.append(node.sim.time))
+		var began := node.sim.time
+		var director := node.find_child("TutorialDirector", true, false) as TutorialDirector
+		for _i in 300:
+			node._physics_process(DT)
+			if director.is_card_open() or node.sim.comet.state == Comet.State.HELD:
+				break
+		assert_gt(served_at[0] - began, 1.4, "time to read the instruction")
+		assert_eq(node.sim.captures[GravitySim.PLAYER], 0, "%s: a resting hole doesn't catch it" % spot)
+		# At the back line the comet leaves the field before it has turned: the player must come forward.
+		if spot != BACK_LINE:
+			assert_true(director.is_card_open(), "%s: passing beside the hole bends it" % spot)
+		_cleanup(node)
+
+
+func test_a_comet_that_got_past_changes_the_advice() -> void:
+	var node := _tutorial_match()
+	_finish_steering(node)
+	ForcedGoal.aim(node.sim, GravitySim.OPPONENT)
+	node._physics_process(DT)
+	node._physics_process(DT)
+	assert_eq(_label(node, "InstructionLabel").text, _def().steps[1].missed_instruction)
+	_cleanup(node)
+
+
+func test_catching_the_comet_in_the_slingshot_lesson_says_what_went_wrong() -> void:
+	var node := _tutorial_match()
+	_finish_steering(node)
+	var sling := _def().steps[1]
+	node.sim.comet.state = Comet.State.FREE
+	node.sim.comet.position = node.sim.holes[GravitySim.PLAYER].position
+	node._physics_process(DT)
+	node._physics_process(DT)
+	assert_eq(node.sim.comet.state, Comet.State.HELD, "the player caught it")
+	assert_eq(_label(node, "InstructionLabel").text, sling.held_instruction)
+	node.sim.spit(GravitySim.PLAYER, 0.0)
+	node._physics_process(DT)
+	assert_eq(_label(node, "InstructionLabel").text, sling.instruction, "free again: back to the task")
+	_cleanup(node)
+
+
+func test_a_comet_held_by_the_opponent_keeps_the_instruction() -> void:
+	var node := _tutorial_match()
+	_finish_steering(node)
+	node.sim.comet.state = Comet.State.FREE
+	node.sim.comet.position = node.sim.holes[GravitySim.OPPONENT].position
+	node._physics_process(DT)
+	node._physics_process(DT)
+	assert_eq(node.sim.comet.held_by, GravitySim.OPPONENT)
+	assert_eq(_label(node, "InstructionLabel").text, _def().steps[1].instruction)
+	_cleanup(node)
+
+
+func test_a_tutorial_goal_is_announced_and_no_number_looks_like_a_score() -> void:
+	var node := _tutorial_match()
+	for label_name: String in ["ScoreLabel", "TargetLabel", "MassLabel"]:
+		assert_false(_label(node, label_name).visible, label_name)
+	ForcedGoal.aim(node.sim, GravitySim.PLAYER)
+	node._physics_process(DT)
+	assert_true(_label(node, "ToastLabel").text.begins_with("GOAL!"), "the player's goal")
+	ForcedGoal.aim(node.sim, GravitySim.OPPONENT)
+	node._physics_process(DT)
+	assert_true(_label(node, "ToastLabel").text.begins_with("AI scores"), "a goal against")
 	_cleanup(node)
 
 

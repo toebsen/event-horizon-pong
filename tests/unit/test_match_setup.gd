@@ -121,12 +121,17 @@ func test_vs_ai_setup_has_one_human_and_a_copied_config() -> void:
 func test_the_match_plays_the_setup_it_was_given() -> void:
 	var rules := MatchRules.new()
 	rules.points_to_win = 3
-	var setup := MatchSetup.vs_ai(_base(), rules, Settings.ai_profile())
+	var setup := MatchSetup.vs_ai(_base(), rules, load("res://config/ai/easy.tres") as AIProfile)
 	var node := MATCH_SCENE.instantiate() as Match
 	node.setup = setup
 	(Engine.get_main_loop() as SceneTree).root.add_child(node)
 	assert_true(node.sim.cfg == setup.config, "sim runs the setup's config")
 	assert_eq(node.sim.cfg.points_to_win, 3)
+	assert_eq(
+		(node.find_child("TargetLabel", true, false) as Label).text,
+		"first to 3 · Easy",
+		"and the HUD says so"
+	)
 	node.free()
 
 

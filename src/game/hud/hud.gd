@@ -12,6 +12,7 @@ var _names := PackedStringArray(["YOU", "AI"])
 var _toast_tween: Tween
 
 @onready var _score_label: Label = %ScoreLabel
+@onready var _target_label: Label = %TargetLabel
 @onready var _mass_label: Label = %MassLabel
 @onready var _toast_label: Label = %ToastLabel
 @onready var _instruction_label: Label = %InstructionLabel
@@ -32,9 +33,13 @@ func _ready() -> void:
 	_menu_button.pressed.connect(func() -> void: menu_requested.emit())
 
 
-## Names shown beside the score for hole 0 and hole 1.
-func setup(names: PackedStringArray) -> void:
+## Names shown beside the score for hole 0 and hole 1, the goals that win the match, and the AI's
+## difficulty where the player chose one.
+func setup(names: PackedStringArray, points_to_win: int, difficulty: String = "") -> void:
 	_names = names
+	_target_label.text = "first to %d" % points_to_win
+	if difficulty != "":
+		_target_label.text += " · " + difficulty
 
 
 func set_score(score: PackedInt32Array) -> void:
@@ -52,8 +57,11 @@ func set_instruction(text: String) -> void:
 	_instruction_label.visible = text != ""
 
 
-func set_score_visible(shown: bool) -> void:
-	_score_label.visible = shown
+## For the tutorial: no score, and no masses either, since alone they read as the score.
+func hide_scoreboard() -> void:
+	_score_label.visible = false
+	_target_label.visible = false
+	_mass_label.visible = false
 
 
 func set_hint(text: String) -> void:
