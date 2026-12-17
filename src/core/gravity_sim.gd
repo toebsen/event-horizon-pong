@@ -138,23 +138,27 @@ func acceleration_at(p: Vector2) -> Vector2:
 # --- Comet ---------------------------------------------------------------------
 
 
-func serve() -> void:
+## Launches the comet from the middle line at a random angle, or straight along `lane_x` if given.
+func serve(lane_x: float = INF) -> void:
 	var ang: float = (rng.randf() - 0.5) * cfg.serve_spread
 	comet.position = Vector2((rng.randf() - 0.5) * 2.0, 0.0)
 	comet.velocity = Vector2(sin(ang), cos(ang) * comet.serve_dir) * cfg.serve_speed
+	if is_finite(lane_x):
+		comet.position.x = clampf(lane_x, -cfg.half_width, cfg.half_width)
+		comet.velocity = Vector2(0.0, comet.serve_dir * cfg.serve_speed)
 	comet.state = Comet.State.FREE
 	comet.held_by = -1
 	served.emit()
 
 
 ## Called by controllers when `cfg.auto_serve` is off: launches the waiting comet toward hole
-## `toward`. Returns true if it was served; false while the comet is in play, held, or still
-## inside its serve delay.
-func request_serve(toward: int) -> bool:
+## `toward`, at a random angle, or straight along `lane_x` if one is given. Returns true if it was
+## served; false while the comet is in play, held, or still inside its serve delay.
+func request_serve(toward: int, lane_x: float = INF) -> bool:
 	if comet.state != Comet.State.RESPAWNING or comet.respawn_timer > 0.0:
 		return false
 	comet.serve_dir = -attack_dir(toward)
-	serve()
+	serve(lane_x)
 	return true
 
 

@@ -6,27 +6,33 @@
 [sub_resource type="Resource" id="Step_steer"]
 script = ExtResource("2_step")
 kind = 0
-instruction = "Drag to move your black hole."
+instruction = "Drag anywhere to move your black hole. It floats just above your finger."
+moving_instruction = "That's you! Keep dragging it around."
 card_title = "Gravity has a speed"
-card_body = "Your pull spreads out at the speed of gravity, so the comet feels where your hole was."
+card_body = "Your pull needs time to reach the comet, so the comet feels where your hole was. In play, the thin ring near a hole marks that spot."
 steer_distance = 3.0
 
 [sub_resource type="Resource" id="Step_sling"]
 script = ExtResource("2_step")
 kind = 1
-instruction = "A comet is coming. Steer near its path to bend it."
+instruction = "A comet is coming. Move beside its path: let it pass close, but not touch you."
+held_instruction = "Too close, you caught it! Lift your finger to spit it out, then let it pass beside you."
 card_title = "The slingshot"
-card_body = "Gravity bends the comet without touching it, like Voyager swinging past Jupiter."
+card_body = "You bent the comet without touching it, like Jupiter swinging Voyager. If it comes too close to your horizon, your disk catches it instead."
+missed_instruction = "That one got away. Stay closer to its path, but don't touch it."
 serve_toward_player = true
+serve_delay = 1.5
+serve_gap = 2.4
 sling_radius = 2.5
 sling_turn = 0.8
 
 [sub_resource type="Resource" id="Step_spit"]
 script = ExtResource("2_step")
 kind = 2
-instruction = "Steer onto the comet to capture it, then lift your finger to spit."
+instruction = "Now steer onto the comet to catch it."
+held_instruction = "Move sideways to aim, then lift your finger to spit it over the far line."
 card_title = "Jets"
-card_body = "The comet never crossed your horizon: it was caught circling in your disk. Real black holes fire jets from that disk, and yours flings the comet out."
+card_body = "The comet never crossed your horizon: it was caught circling in your disk. Real black holes fire jets from that disk, and yours flings the comet out. Wait too long and it fires by itself."
 serve_toward_player = true
 
 [sub_resource type="Resource" id="Step_mass"]

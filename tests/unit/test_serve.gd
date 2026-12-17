@@ -33,6 +33,14 @@ func test_without_auto_serve_the_comet_waits_for_a_request() -> void:
 	assert_eq(sim.comet.state, Comet.State.FREE)
 
 
+func test_a_request_can_name_the_lane_the_comet_flies_down() -> void:
+	var sim := _sim(false)
+	_run(sim, 1.0)
+	sim.request_serve(GravitySim.PLAYER, 2.0)
+	assert_eq(sim.comet.position.x, 2.0)
+	assert_eq(sim.comet.velocity, Vector2(0.0, sim.cfg.serve_speed), "straight toward the player")
+
+
 func test_a_request_serves_toward_the_asked_hole() -> void:
 	var toward_player := _sim(false)
 	_run(toward_player, 1.0)
