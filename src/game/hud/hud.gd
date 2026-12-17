@@ -11,12 +11,12 @@ const GOAL_STAR_SIZE := 30.0
 var _names := PackedStringArray(["YOU", "AI"])
 var _toast_tween: Tween
 
+@onready var _header: Control = %Header
 @onready var _score_label: Label = %ScoreLabel
 @onready var _target_label: Label = %TargetLabel
 @onready var _mass_label: Label = %MassLabel
 @onready var _toast_label: Label = %ToastLabel
 @onready var _instruction_label: Label = %InstructionLabel
-@onready var _hint_label: Label = %HintLabel
 @onready var _game_over: Control = %GameOver
 @onready var _result_label: Label = %ResultLabel
 @onready var _goals_box: Control = %GoalsBox
@@ -64,8 +64,10 @@ func hide_scoreboard() -> void:
 	_mass_label.visible = false
 
 
-func set_hint(text: String) -> void:
-	_hint_label.text = text
+## Canvas y where the text at the top ends, safe area included. The camera keeps the field below
+## it. The header has a minimum height, so the tutorial's changing instructions don't move it.
+func header_bottom() -> float:
+	return _header.get_global_rect().end.y
 
 
 func toast(text: String, color: Color) -> void:

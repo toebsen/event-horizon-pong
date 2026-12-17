@@ -12,7 +12,7 @@ config_version=5
 
 config/name="Event Horizon Pong"
 config/description="Pong with black holes. Gravity travels at a finite speed."
-config/version="0.1.0"
+config/version="1.0.0"
 run/main_scene="res://src/game/menu/main_menu.tscn"
 config/features=PackedStringArray("4.8", "Mobile")
 config/icon="res://icon.svg"

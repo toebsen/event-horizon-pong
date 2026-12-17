@@ -82,14 +82,16 @@ func update_from(sim: GravitySim) -> void:
 	_draw_tail()
 
 
-## Point on the captured comet's circle in `hole`'s disk, turning the same way as the disk.
+## Point on the captured comet's circle in `hole`'s disk: it starts on the side the comet came in
+## on and keeps going round the same way, with or against the disk.
 func _orbit_position(sim: GravitySim, hole: BlackHole) -> Vector3:
 	var radius: float = sim.cfg.horizon_radius(hole.mass) * ORBIT_RADII
-	var angle: float = sim.time * ORBIT_SPIN
+	var comet: Comet = sim.comet
+	var angle: float = comet.capture_angle + comet.orbit_dir * ORBIT_SPIN * comet.hold_time
 	var center := Vector3(
 		hole.position.x, sim.sheet_height(hole.position) * SHEET_FOLLOW + HOVER, hole.position.y
 	)
-	return center + Vector3(cos(angle), 0.0, -sin(angle)) * radius
+	return center + Vector3(cos(angle), 0.0, sin(angle)) * radius
 
 
 func _coma_material() -> StandardMaterial3D:

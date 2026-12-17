@@ -1,6 +1,6 @@
 extends TestCase
 ## A campaign match: intro cards before play, stars recorded when it ends, a result panel with
-## the goals and a Next button, and a hint that fits a level without horizons.
+## the goals and a Next button.
 
 const DT := 1.0 / 60.0
 const MATCH_SCENE := preload("res://src/game/match/match.tscn")
@@ -140,20 +140,3 @@ func test_the_last_level_has_no_next() -> void:
 	_score(node, GravitySim.PLAYER, node.sim.cfg.points_to_win)
 	assert_false((node.find_child("NextButton", true, false) as Button).visible)
 	_cleanup(node)
-
-
-func test_the_hint_of_a_level_without_horizons_does_not_mention_capture_or_spit() -> void:
-	var node := _campaign_match(0, false)
-	assert_false(node.sim.cfg.horizons, "chapter 1 has no horizons")
-	var hint := _label(node, "HintLabel").text.to_lower()
-	assert_false(hint.contains("spit") or hint.contains("captur"), hint)
-	_cleanup(node)
-
-
-func test_the_hint_of_a_normal_match_still_explains_spit() -> void:
-	_progress.begin()
-	var node := MATCH_SCENE.instantiate() as Match
-	_tree.root.add_child(node)
-	assert_true(_label(node, "HintLabel").text.contains("SPIT"))
-	node.free()
-	_progress.end()

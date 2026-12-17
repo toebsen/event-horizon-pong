@@ -74,7 +74,6 @@ func _ready() -> void:
 	_haptics.setup(humans)
 	var chosen_ai := setup.ai_profile if setup.mode == MatchSetup.Mode.VS_AI else null
 	_hud.setup(_names, sim.cfg.points_to_win, chosen_ai.display_name if chosen_ai != null else "")
-	_hud.set_hint(_hint_text(humans.size() > 1, sim.cfg.horizons))
 
 	sim.swallowed.connect(_on_swallowed)
 	sim.spat.connect(_on_spat)
@@ -145,6 +144,7 @@ func _process(delta: float) -> void:
 	_player_view.update_from(sim, GravitySim.PLAYER, delta)
 	_opponent_view.update_from(sim, GravitySim.OPPONENT, delta)
 	_comet_view.update_from(sim)
+	_camera.top_margin = _hud.header_bottom()
 	_camera.update_from(sim, sim.holes[GravitySim.PLAYER].position, delta)
 	_hud.set_masses(sim.holes[0].mass, sim.holes[1].mass)
 	_audio.set_masses(sim.holes[0].mass, sim.holes[1].mass, sim.cfg.base_mass)
@@ -243,14 +243,6 @@ func _line(hole_index: int, versus: String, mine: String, theirs: String) -> Str
 
 func _toast_color(hole_index: int) -> Color:
 	return _palette.player_text if hole_index == GravitySim.PLAYER else _palette.opponent_text
-
-
-static func _hint_text(versus: bool, horizons: bool) -> String:
-	if versus:
-		return "Drag in your half to steer · lift your finger to SPIT\nP1: arrows + Enter   P2: WASD + Space"
-	if not horizons:
-		return "Drag to steer · bend the comet past the AI"
-	return "Drag to steer · captured it? move sideways to aim, lift finger / Space to SPIT"
 
 
 func _make_director() -> MatchDirector:

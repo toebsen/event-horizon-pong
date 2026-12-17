@@ -111,3 +111,34 @@ func test_screen_shake_setting_survives_a_save() -> void:
 	settings.free()
 	loaded.free()
 	DirAccess.remove_absolute(TEST_CFG)
+
+
+## The field's far and near goal lines on a canvas of `size` with the top `margin` reserved.
+func _assert_field_fits(size: Vector2i, margin: float) -> void:
+	var viewport := SubViewport.new()
+	viewport.size = size
+	(Engine.get_main_loop() as SceneTree).root.add_child(viewport)
+	var cam := FieldCamera.new()
+	cam.fov = 50.0
+	viewport.add_child(cam)
+	cam.top_margin = margin
+	var cfg := make_config()
+	for x: float in [-cfg.half_width, cfg.half_width]:
+		var far := cam.unproject_position(Vector3(x, 0.0, -cfg.goal_z))
+		var near := cam.unproject_position(Vector3(x, 0.0, cfg.goal_z))
+		assert_gt(far.y, margin, "%s: far goal line below the HUD text" % size)
+		assert_lt(near.y, float(size.y), "%s: near goal line on screen" % size)
+	viewport.free()
+
+
+func test_field_stays_below_the_hud_text_on_any_aspect_ratio() -> void:
+	# The canvas is 720 wide on tall screens and 1280 high on wide ones (stretch aspect "expand").
+	for size: Vector2i in [
+		Vector2i(720, 1600),
+		Vector2i(720, 1280),
+		Vector2i(960, 1280),
+		Vector2i(1280, 1280),
+		Vector2i(2276, 1280)
+	]:
+		_assert_field_fits(size, 168.0)
+		_assert_field_fits(size, 260.0)  # with a notch
