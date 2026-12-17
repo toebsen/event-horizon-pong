@@ -152,7 +152,7 @@ func _process(delta: float) -> void:
 
 
 func _on_swallowed(hole_index: int) -> void:
-	_toast(hole_index, "%s captured it! aim & SPIT", "CAPTURED! aim & SPIT", "AI captured it…")
+	_toast(hole_index, "%s captured it! Aim and SPIT", "CAPTURED! Aim and SPIT", "AI captured it")
 	Events.comet_swallowed.emit(hole_index)
 
 

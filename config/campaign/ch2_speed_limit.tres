@@ -78,7 +78,7 @@ label = "Win by 3"
 script = ExtResource("3_goal")
 kind = 1
 amount = 5
-label = "Win 5–0"
+label = "Win 5-0"
 
 [sub_resource type="Resource" id="Well_speed_limit_3_1"]
 script = ExtResource("7_well")
@@ -89,7 +89,7 @@ mass = 15
 script = ExtResource("2_level")
 id = &"speed_limit_3"
 title = "Still planet"
-intro = "Only moving masses pull late: a mass standing still is exactly where its gravity says it is."
+intro = "Only moving masses pull late, because a mass that stands still is exactly where its gravity says it is."
 overrides = {
 "c_gravity": 12.0
 }
@@ -119,7 +119,7 @@ label = "Win by 3"
 script = ExtResource("2_level")
 id = &"speed_limit_4"
 title = "Slow light"
-intro = "The slower gravity travels, the staler its news: here the holes' pulls arrive long after they have moved."
+intro = "Gravity is at its slowest here, so the comet feels each hole's pull long after the hole has moved."
 overrides = {
 "c_gravity": 10.0
 }

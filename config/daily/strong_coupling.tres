@@ -24,7 +24,7 @@ label = "Win by 3"
 script = ExtResource("1_level")
 id = &"daily_strong_coupling"
 title = "Strong coupling"
-intro = "Newton's constant G sets how strongly mass pulls on mass; in a universe with twice the G, every pull would be twice as strong."
+intro = "Newton's constant G sets how strongly mass pulls on mass, so in a universe with twice the G every pull would be twice as strong."
 overrides = {
 "g_constant": 3.0
 }

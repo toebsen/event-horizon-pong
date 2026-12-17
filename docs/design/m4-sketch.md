@@ -1,4 +1,4 @@
-# M4 design sketch: polish & release (first slice)
+# M4 design sketch: polish and release (first slice)
 
 Status: **accepted by the owner, 2026-12-16**, as drafted, including the 9-anomaly starting pool. Covers four of the six M4 roadmap items: the Licenses
 screen, the colour-blind palette (the accessibility part of the iOS/store line), visual polish, and
@@ -25,8 +25,8 @@ Palette comes before polish so the new disk shader reads its colours from the pa
   (3.5). "Triple mass" gives a base mass of 120, above `max_mass` (110). Random values per day
   would hit cases like these, so the modifiers have to be checked data.
 - **Shaking the camera moves the controls.** `PlayerControl` maps a touch through
-  `FieldCamera.screen_to_field`. A shaken camera would move the hole's target: a view writing to
-  the sim through input.
+  `FieldCamera.screen_to_field`. A shaken camera would move the hole's target, which means a view
+  would write to the sim through input.
 - **The colour problem is not orange vs cyan.** Measured with the Machado 2009 CVD matrices
   (severity 1, CIE76 ΔE; script in the PR): player vs opponent is ≥ 81 under protan, deutan and
   tritan. The weak pairs are the **player's orange vs the grid's deep-well gold** (ΔE 21 protan,
@@ -36,15 +36,15 @@ Palette comes before polish so the new disk shader reads its colours from the pa
   overrides, the `BlackHoleView` default, `campaign_screen.gd`, `match_settings.gd`; the grid's in
   shader uniforms; the comet's in `CometView` exports. A toggle would miss some of them.
 - **No screen-texture shaders.** The renderer is Mobile and the web export falls back to
-  Compatibility; a lensing effect that copies the screen costs a full-screen copy per frame on the
+  Compatibility; a lensing effect that reads the screen costs a full-screen copy per frame on the
   A52s. Lensing has to be drawn in world space.
 
 ## Decision 1: where the game's credits text lives
 
 ### Shape A: add `CREDITS.md` to every preset's `include_filter`, read it at runtime
 
-One source of truth. But it changes export settings (ask-first per CLAUDE.md), the in-game screen
-shows Markdown syntax, and a preset added later silently ships without it.
+The text exists only once. But it changes export settings (ask first, per CLAUDE.md), the in-game
+screen shows Markdown syntax, and a preset added later ships without it and nobody is warned.
 
 ### Shape B: credits as data in the game, a test keeps them in step with `CREDITS.md` (picked)
 
@@ -101,17 +101,18 @@ extends Resource
 ```
 
 - `Settings.colour_safe: bool` (saved under `[accessibility]`), `Settings.palette() -> Palette`.
-- `match.gd` loses `PLAYER_COLOR`…`OPPONENT_TOAST`; `match.tscn` loses the `color =` overrides.
-  `BlackHoleView.setup(cfg, color)`, `CometView.setup(palette)`, `SpacetimeGrid.setup(sim, palette)`,
-  `ArenaLines.setup(cfg, palette)`. Menus read `Settings.palette().player_text`.
+- `match.gd` loses the constants from `PLAYER_COLOR` to `OPPONENT_TOAST`, and `match.tscn` loses the
+  `color =` overrides. `BlackHoleView.setup(cfg, color)`, `CometView.setup(palette)`,
+  `SpacetimeGrid.setup(sim, palette)`, `ArenaLines.setup(cfg, palette)`. Menus read
+  `Settings.palette().player_text`.
 - **Standard** keeps today's values exactly (the screenshot must not change).
-- **Colour-safe** keeps orange vs blue (already safe) and fixes the two weak pairs: the grid's
-  deep end goes from gold to a pale violet-white, and the comet's coma from pale green to white-pink
+- **Colour-safe** keeps orange vs blue (already safe) and fixes the two weak pairs. The grid's deep
+  end goes from gold to a pale violet-white, and the comet's coma from pale green to white-pink
   (exact values picked with the script, then checked in a screenshot).
 - `tests/unit/test_palette.gd` ports the CVD simulation (test-only code) and asserts that in the
   colour-safe palette every pair that has to be told apart (player, opponent, comet, grid_high) has
   ΔE ≥ 40 under protan, deutan and tritan. That turns "colour-blind safe" into a check that fails.
-- GDD §8 gets a line; Settings screen gets the toggle.
+- GDD §8 gets a line, and the Settings screen gets the toggle.
 
 ## Decision 3: screen shake on waves
 
@@ -140,16 +141,16 @@ The physics: a gravitational wave is felt when it **arrives**, not when it is em
 starts when the wave front (moving at `c_gravity`) passes the player's hole, with the strain falling
 off with distance as in `SheetMath`. A capture at the far end reaches you about a second later. This
 is the LIGO picture and goes into GDD §5 as one line. In local versus the listener is P1's hole.
-Tunables (`shake_strength`, `shake_decay`) are `@export`s on `FieldCamera`: they are view feel, not
-sim rules.
+Tunables (`shake_strength`, `shake_decay`) are `@export`s on `FieldCamera`, because they tune the
+view and are not sim rules.
 
 ## Decision 4: daily anomaly (*ADR 0009*)
 
 ### Shape A: a new `AnomalyDef` type with random modifiers per day
 
-Most "variety" per day, but every combination is unplayed and unchecked: the `c = 6` problem above
-turns up at random. And it would need its own intro card, rules, star goals and setup path, all of
-which `LevelDef` already has.
+This gives the most variety per day, but every combination is unplayed and unchecked. The `c = 6`
+problem above turns up at random. And it would need its own intro card, rules, star goals and setup
+path, all of which `LevelDef` already has.
 
 ### Shape B: a curated list of `LevelDef`s, the UTC day picks one (picked)
 
@@ -190,29 +191,29 @@ Starting pool (to be tuned in playtest; each is one modifier, the GDD's "one con
 
 | Anomaly | Overrides | Real idea |
 |---|---|---|
-| Slow light | `c_gravity` 10 | the delay is the game: halve the speed of gravity |
-| Fast light | `c_gravity` 30 | towards Newton: little delay, almost no lag |
+| Slow light | `c_gravity` 10 | gravity travels slower, so every pull arrives later |
+| Fast light | `c_gravity` 30 | close to Newton, with little delay |
 | Heavyweights | `base_mass` 60, `max_mass` 140 | heavier holes pull harder and move slower |
-| Featherweights | `base_mass` 25 | light holes: quick, but the comet barely bends |
+| Featherweights | `base_mass` 25 | light holes are quick, but the comet barely bends |
 | Strong coupling | `g_constant` ×2 | a universe with a larger G |
 | Wave storm | `wave_kick` > 0 | gravitational waves push matter (strain) |
 | Hungry holes | `capture_factor` larger | a wider capture zone around the horizon |
 | Binary wells | two `wells` | a fixed binary in the middle of the field |
-| Newton's day | `instant_gravity` on | c → ∞: no delay, no waves |
+| Newton's day | `instant_gravity` on | infinite `c`, so no delay and no waves |
 
 ## Lensing and the disk (no decision needed, only the approach)
 
 - **Accretion disk shader** (`src/game/views/accretion_disk.gdshader`, on the existing disk torus):
   hotter and whiter towards the inner edge (temperature ∝ r^-3/4 of a thin disk), spiral streaks,
-  and **Doppler beaming**: the side moving towards the camera is brighter. Colour from the palette.
-  Hidden with `horizons` off, as now.
-- **Lensing hint:** a vertex shader on the `Starfield` points pushes each star away from the
-  holes' on-screen positions by α ∝ M / b (b = the star's screen distance from the hole) and
-  brightens stars near the Einstein radius. Background light bends round the hole, nothing is
-  copied from the screen. If the screenshot shows too few stars behind the holes to read as
-  lensing, add a faint Einstein ring on the hole instead, and record it below as a deviation.
+  and **Doppler beaming**, which makes the side moving towards the camera brighter. Colour from the
+  palette. Hidden with `horizons` off, as now.
+- **Lensing hint:** a vertex shader on the `Starfield` points pushes each star away from the holes'
+  on-screen positions by α ∝ M / b (b = the star's screen distance from the hole) and brightens
+  stars near the Einstein radius. Background light bends round the hole, and nothing is copied from
+  the screen. If the screenshot shows too few stars behind the holes to read as lensing, add a faint
+  Einstein ring on the hole instead, and record it below as a deviation.
 - Check: `just screenshot` for each, and the phone's perf overlay (frame time must stay at the
-  current 10–12 ms on the A52s).
+  current 10 to 12 ms on the A52s).
 
 ## Roadmap after this slice
 
@@ -224,9 +225,9 @@ colour-safe palette and reduce-motion toggle are done.
 
 - **Einstein ring instead of starfield lensing (not yet accepted).** The sketch plans a lensing
   shader on the `Starfield` and allows a faint Einstein ring on the hole when too few stars sit
-  behind the holes. Measured with `just screenshot`: none do. The starfield keeps its stars at
-  `y = |r·u| - 25` above the plane, which the 60° camera never looks at in portrait, so no star
-  is visible and a lensing shader on them does nothing. The starfield lensing shader was dropped;
-  the hole view draws a soft, faint Einstein ring glow instead (`einstein_ring.gdshader`), made
-  to fade out on both sides so it does not read as a boundary. Moving the stars into view is a
-  separate look change and is not done here.
+  behind the holes. `just screenshot` shows that none do. The starfield keeps its stars at
+  `y = |r·u| - 25` above the plane, which the 60° camera never looks at in portrait, so no star is
+  visible and a lensing shader on them does nothing. The starfield lensing shader was dropped; the
+  hole view draws a soft, faint Einstein ring glow instead (`einstein_ring.gdshader`), made to fade
+  out on both sides so it does not read as a boundary. Moving the stars into view is a separate look
+  change and is not done here.

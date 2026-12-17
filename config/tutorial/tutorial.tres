@@ -15,8 +15,8 @@ steer_distance = 3.0
 [sub_resource type="Resource" id="Step_sling"]
 script = ExtResource("2_step")
 kind = 1
-instruction = "A comet is coming. Move beside its path: let it pass close, but not touch you."
-held_instruction = "Too close, you caught it! Lift your finger to spit it out, then let it pass beside you."
+instruction = "A comet is coming. Move beside its path. Let it pass close without touching you."
+held_instruction = "Too close! You caught it. Lift your finger to spit it out, then let it pass beside you."
 card_title = "The slingshot"
 card_body = "You bent the comet without touching it, like Jupiter swinging Voyager. If it comes too close to your horizon, your disk catches it instead."
 missed_instruction = "That one got away. Stay closer to its path, but don't touch it."
@@ -32,14 +32,14 @@ kind = 2
 instruction = "Now steer onto the comet to catch it."
 held_instruction = "Move sideways to aim, then lift your finger to spit it over the far line."
 card_title = "Jets"
-card_body = "The comet never crossed your horizon: it was caught circling in your disk. Real black holes fire jets from that disk, and yours flings the comet out. Wait too long and it fires by itself."
+card_body = "The comet never crossed your horizon. Your disk caught it, and it circled there. Real black holes fire jets from that disk, and yours flings the comet out. Wait too long and it fires by itself."
 serve_toward_player = true
 
 [sub_resource type="Resource" id="Step_mass"]
 script = ExtResource("2_step")
 kind = 3
 card_title = "Heavier holes"
-card_body = "A captured comet pulls along with you, so you get heavier: stronger pull, bigger horizon, but slower. Torn-off gas stays in your disk and slowly blows away."
+card_body = "A captured comet pulls along with you, so you get heavier. Your pull is stronger and your horizon bigger, but you are slower. Torn-off gas stays in your disk and slowly blows away."
 
 [resource]
 script = ExtResource("1_def")

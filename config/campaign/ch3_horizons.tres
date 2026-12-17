@@ -28,7 +28,7 @@ label = "Win without capturing"
 script = ExtResource("2_level")
 id = &"horizons_1"
 title = "Big appetite"
-intro = "An event horizon's radius is proportional to the mass inside it, so a heavy hole is a wide-mouthed one."
+intro = "An event horizon's radius is proportional to the mass inside it, so a heavier hole catches the comet from farther out."
 overrides = {
 "horizon_per_mass": 0.013
 }
@@ -126,5 +126,5 @@ star_goals = Array[ExtResource("3_goal")]([SubResource("Goal_horizons_4_1"), Sub
 [resource]
 script = ExtResource("1_chapter")
 title = "Horizons"
-intro = "Black holes have an edge: the event horizon. Come too close and the comet is captured, then flung out again along a jet."
+intro = "Black holes have an edge called the event horizon. A comet that comes too close to it is captured, then flung out again along a jet."
 levels = Array[ExtResource("2_level")]([SubResource("Level_horizons_1"), SubResource("Level_horizons_2"), SubResource("Level_horizons_3"), SubResource("Level_horizons_4")])

@@ -1,8 +1,7 @@
 # Credits
 
-Event Horizon Pong is made by toebsen. The code is [MIT](LICENSE); assets and branding are
-reserved ([LICENSE-ASSETS.md](LICENSE-ASSETS.md)). This file lists the third-party software the
-project uses.
+Event Horizon Pong is made by toebsen. The code is [MIT](LICENSE). Assets and branding are reserved
+([LICENSE-ASSETS.md](LICENSE-ASSETS.md)). This file lists the third-party software the project uses.
 
 ## Shipped with the game
 
@@ -35,11 +34,11 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-Godot bundles third-party components under their own licenses. These include FreeType,
-HarfBuzz, ICU, Mbed TLS, OggVorbis, libpng, zlib, Zstandard, Jolt Physics, ENet, SDL, and the
-Open Sans, Noto Sans and Inter fonts. The full list with every license is in Godot's
+Godot bundles third-party components under their own licenses. These include FreeType, HarfBuzz,
+ICU, Mbed TLS, OggVorbis, libpng, zlib, Zstandard, Jolt Physics, ENet, SDL, and the Open Sans, Noto
+Sans and Inter fonts. The full list with every license is in Godot's
 [COPYRIGHT.txt](https://github.com/godotengine/godot/blob/4.8-stable/COPYRIGHT.txt). A running build
-can read it through `Engine.get_copyright_info()` and `Engine.get_license_text()`; the Licenses
+can read it through `Engine.get_copyright_info()` and `Engine.get_license_text()`. The Licenses
 screen prints all of it.
 
 The game uses no other third-party code, fonts, images or sounds. All sounds are rendered from

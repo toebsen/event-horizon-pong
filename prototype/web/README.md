@@ -1,13 +1,13 @@
 # Web prototype (three.js)
 
 The original playable prototype that the Godot project is ported from. It is the **behavioural
-reference** for physics feel: when tuning the Godot version, compare side by side.
+reference** for physics feel. When you tune the Godot version, compare the two side by side.
 
 ![reference](../../docs/media/prototype_reference.jpg)
 
 ## Run
 
-Any static file server works (ES modules need http, not file://):
+Any static file server works. ES modules need `http://`, not `file://`.
 
 ```bash
 cd prototype/web
@@ -19,19 +19,20 @@ three.js r181 loads from the jsDelivr CDN, so you need internet access.
 
 ## Controls
 
-- Drag (touch) or move the mouse: steer the orange black hole
+- Drag (touch) or move the mouse to steer the orange black hole
 - WASD / arrow keys also steer
-- When you swallow the comet: move sideways to aim, then lift the finger / click / press Space to spit
+- After you swallow the comet, move sideways to aim, then lift the finger, click or press Space to
+  spit
 
 ## Mapping to the Godot port
 
 | Prototype (JS) | Godot |
 |---|---|
-| constants at the top (`C`, `G`, `M0`, …) | `config/default_sim_config.tres` (`SimConfig`) |
+| constants at the top (`C`, `G`, `M0` and others) | `config/default_sim_config.tres` (`SimConfig`) |
 | `histAt` / `retarded` (timestamp binary search) | `HoleHistory.sample` / `GravitySim.retarded_state` (fixed-step ring buffer) |
 | `stepBall`, swallow/spit block | `GravitySim._step_comet`, `_swallow`, `spit` |
 | `aiThink` (planner) | `PlannerAI.plan` / `_evaluate` |
 | `updateGrid` (CPU, per vertex) | `spacetime_grid.gdshader` (GPU, per vertex) |
 
-Known prototype simplifications: layout is computed once (page reloads on resize), single-file
-code, no tests.
+The prototype computes its layout once (the page reloads on resize), keeps all code in one file and
+has no tests.
