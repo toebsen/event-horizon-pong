@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Cross-platform helpers behind the justfile (Linux, macOS, Windows/PowerShell).
 
 Don't call this directly — use `just` (run `just` to list recipes). Keeping the
@@ -9,6 +8,7 @@ bash, zsh and PowerShell alike.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import platform
 import re
@@ -20,6 +20,7 @@ import time
 import urllib.request
 import zipfile
 from pathlib import Path
+from typing import NoReturn
 
 ROOT = Path(__file__).resolve().parent.parent
 TOOLS = ROOT / ".tools"
@@ -31,7 +32,7 @@ BUTLER_VERSION = os.environ.get("BUTLER_VERSION", "15.32.0")
 SMOKE_ERRORS = re.compile(r"SCRIPT ERROR|Parse Error|ERROR:")
 
 
-def fail(msg: str, code: int = 1) -> None:
+def fail(msg: str, code: int = 1) -> NoReturn:
     print(f"error: {msg}", file=sys.stderr)
     sys.exit(code)
 
@@ -99,10 +100,12 @@ def godot_binary() -> Path:
     on_path = shutil.which("godot")
     if on_path:
         try:
-            out = subprocess.run([on_path, "--version"], capture_output=True, text=True, timeout=60, check=False).stdout
+            out = subprocess.run(
+                [on_path, "--version"], capture_output=True, text=True, timeout=60, check=False
+            ).stdout
             if out.startswith(GODOT_VERSION):
                 return Path(on_path)
-        except (OSError, subprocess.TimeoutExpired):
+        except OSError, subprocess.TimeoutExpired:
             pass
     return _cached_godot()
 
@@ -115,9 +118,11 @@ def butler_binary() -> Path:
     on_path = shutil.which("butler")
     if on_path:
         try:
-            out = subprocess.run([on_path, "version"], capture_output=True, text=True, timeout=60, check=False)
+            out = subprocess.run(
+                [on_path, "version"], capture_output=True, text=True, timeout=60, check=False
+            )
             version = (out.stdout + out.stderr).strip()
-        except (OSError, subprocess.SubprocessError):
+        except OSError, subprocess.SubprocessError:
             version = ""
         if version.startswith(f"v{BUTLER_VERSION},"):
             return Path(on_path)
@@ -185,7 +190,9 @@ def _godot_android_sdks() -> list[str]:
     }.get(system(), Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "godot")
     found = []
     for settings in sorted(config.glob("editor_settings-4*.tres")):
-        m = re.search(r'android_sdk_path\s*=\s*"([^"]+)"', settings.read_text(encoding="utf-8", errors="replace"))
+        m = re.search(
+            r'android_sdk_path\s*=\s*"([^"]+)"', settings.read_text(encoding="utf-8", errors="replace")
+        )
         if m:
             found.append(m.group(1))
     return found
@@ -216,7 +223,9 @@ def cmd_adb_wifi(a: argparse.Namespace) -> int:
     if not address:
         usb = [serial for serial, _ in adb_devices() if ":" not in serial]
         if len(usb) != 1:
-            fail("Plug the phone in by USB once (USB debugging on), or pass its address: just adb-wifi 192.168.x.y")
+            fail(
+                "Plug the phone in by USB once (USB debugging on), or pass its address: just adb-wifi 192.168.x.y"
+            )
         route = adb(["shell", "ip", "-f", "inet", "addr", "show", "wlan0"], usb[0])
         m = re.search(r"inet (\d+\.\d+\.\d+\.\d+)", route)
         if not m:
@@ -243,6 +252,13 @@ def cmd_install_android(a: argparse.Namespace) -> int:
     devices = adb_devices()
     if a.device:
         serial = a.device if ":" in a.device or a.device in dict(devices) else f"{a.device}:{ADB_PORT}"
+        if ":" in serial and serial not in dict(devices):
+            # The adb server forgets Wi-Fi devices when it restarts (e.g. after a PC reboot).
+            out = adb(["connect", serial], check=False)
+            if not out.startswith(("connected", "already connected")):
+                fail(
+                    f"Could not reach {serial}: {out}\nAfter a phone reboot, plug it in once and run `just adb-wifi`"
+                )
     elif not devices:
         fail("No phone connected: plug it in by USB or run `just adb-wifi`")
     elif len({model for _, model in devices}) > 1:
@@ -271,7 +287,9 @@ def cmd_pull_recordings(a: argparse.Namespace) -> int:
     listing = adb(["shell", "run-as", ANDROID_PACKAGE, "ls", folder], serial, check=False)
     names = [n for n in listing.split() if n.endswith(".csv")]
     if not names:
-        reason = "no recordings yet: play a match with the debug build" if "No such file" in listing else listing
+        reason = (
+            "no recordings yet: play a match with the debug build" if "No such file" in listing else listing
+        )
         fail(f"Nothing to pull ({reason or 'empty listing'})")
     out = ROOT / "recordings"
     out.mkdir(parents=True, exist_ok=True)
@@ -282,7 +300,16 @@ def cmd_pull_recordings(a: argparse.Namespace) -> int:
         target = out / name
         if target.exists() and a.keep:
             continue
-        cmd = [str(adb_binary()), "-s", serial, "exec-out", "run-as", ANDROID_PACKAGE, "cat", f"{folder}/{name}"]
+        cmd = [
+            str(adb_binary()),
+            "-s",
+            serial,
+            "exec-out",
+            "run-as",
+            ANDROID_PACKAGE,
+            "cat",
+            f"{folder}/{name}",
+        ]
         res = subprocess.run(cmd, capture_output=True, check=False)
         if res.returncode != 0:
             fail(f"could not read {name}: {res.stderr.decode(errors='replace')}")
@@ -337,15 +364,24 @@ def cmd_test(a: argparse.Namespace) -> int:
 
 def cmd_duel(a: argparse.Namespace) -> int:
     """AI-vs-AI series: one Godot process per match, run in parallel, seats alternate."""
-    import json
     from concurrent.futures import ThreadPoolExecutor
 
     def one(game: int) -> dict:
         a_seat = game % 2
         seats = [a.a, a.b] if a_seat == 0 else [a.b, a.a]
         res = run_godot(
-            ["--headless", "--path", ".", "-s", "res://tests/duel/run_duel.gd", "--",
-             f"--seat0={seats[0]}", f"--seat1={seats[1]}", f"--seed={game + 1}", f"--points={a.points}"],
+            [
+                "--headless",
+                "--path",
+                ".",
+                "-s",
+                "res://tests/duel/run_duel.gd",
+                "--",
+                f"--seat0={seats[0]}",
+                f"--seat1={seats[1]}",
+                f"--seed={game + 1}",
+                f"--points={a.points}",
+            ],
             capture=True,
         )
         line = next((ln for ln in (res.stdout or "").splitlines() if ln.startswith("DUEL ")), None)
@@ -371,11 +407,15 @@ def cmd_duel(a: argparse.Namespace) -> int:
     b_wins = a.games - a_wins - timeouts
     pts_a = sum(r["score"][r["a_seat"]] for r in results)
     pts_b = sum(r["score"][1 - r["a_seat"]] for r in results)
-    print(f"{a.a} wins {a_wins}/{a.games} ({100 * a_wins / a.games:.0f} %), {a.b} wins {b_wins}, "
-          f"timeouts {timeouts}")
+    print(
+        f"{a.a} wins {a_wins}/{a.games} ({100 * a_wins / a.games:.0f} %), {a.b} wins {b_wins}, "
+        f"timeouts {timeouts}"
+    )
     print(f"points {pts_a} : {pts_b} ({100 * pts_a / max(1, pts_a + pts_b):.0f} % to {a.a})")
-    print(f"avg match {sum(r['seconds'] for r in results) / a.games:.0f} sim s, "
-          f"max AI tick {max(r['max_tick_ms'] for r in results):.1f} ms (both AIs, one physics step)")
+    print(
+        f"avg match {sum(r['seconds'] for r in results) / a.games:.0f} sim s, "
+        f"max AI tick {max(r['max_tick_ms'] for r in results):.1f} ms (both AIs, one physics step)"
+    )
     return 0
 
 
@@ -426,11 +466,18 @@ def bench_stats(samples: list) -> dict:
 
 def cmd_bench(a: argparse.Namespace) -> int:
     """Criterion-style benchmarks: Godot times, Python does the statistics."""
-    import json
 
     res = run_godot(
-        ["--headless", "--path", ".", "-s", "res://tests/bench/run_bench.gd", "--",
-         f"--filter={a.filter}", f"--samples={a.samples}"],
+        [
+            "--headless",
+            "--path",
+            ".",
+            "-s",
+            "res://tests/bench/run_bench.gd",
+            "--",
+            f"--filter={a.filter}",
+            f"--samples={a.samples}",
+        ],
         capture=True,
     )
     lines = [ln for ln in (res.stdout or "").splitlines() if ln.startswith("BENCH ")]
@@ -456,14 +503,18 @@ def cmd_bench(a: argparse.Namespace) -> int:
         note = f"  ({r['note']})" if r.get("note") else ""
         print(f"{name}{note}")
         print(f"    time:   [{_fmt_ns(st['low'])} {_fmt_ns(st['median'])} {_fmt_ns(st['high'])}]")
-        print(f"    mean {_fmt_ns(st['mean'])}  stddev {_fmt_ns(st['stddev'])}  MAD {_fmt_ns(st['mad'])}  "
-              f"min {_fmt_ns(st['min'])}  max {_fmt_ns(st['max'])}  "
-              f"({len(r['samples_ns'])} samples x {r['iters']} iters)")
+        print(
+            f"    mean {_fmt_ns(st['mean'])}  stddev {_fmt_ns(st['stddev'])}  MAD {_fmt_ns(st['mad'])}  "
+            f"min {_fmt_ns(st['min'])}  max {_fmt_ns(st['max'])}  "
+            f"({len(r['samples_ns'])} samples x {r['iters']} iters)"
+        )
         o = st["outliers"]
         total = sum(o.values())
         if total:
-            print(f"    outliers: {total} ({o['low_mild']} low mild, {o['low_severe']} low severe, "
-                  f"{o['high_mild']} high mild, {o['high_severe']} high severe)")
+            print(
+                f"    outliers: {total} ({o['low_mild']} low mild, {o['low_severe']} low severe, "
+                f"{o['high_mild']} high mild, {o['high_severe']} high severe)"
+            )
         if a.compare:
             old = base.get(name)
             if old is None:
@@ -533,14 +584,18 @@ def cmd_export(a: argparse.Namespace) -> int:
     ensure_build_dir()
     path = Path(a.path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    rc = run_godot(["--headless", "--path", ".", f"--export-{a.mode}", a.preset, str(path.resolve())]).returncode
+    rc = run_godot(
+        ["--headless", "--path", ".", f"--export-{a.mode}", a.preset, str(path.resolve())]
+    ).returncode
     if rc == 0 and not path.exists():
         fail(f"Export reported success but {path} is missing")
     return rc
 
 
 def project_version() -> str:
-    m = re.search(r'^config/version="([^"]*)"', (ROOT / "project.godot").read_text(encoding="utf-8"), re.MULTILINE)
+    m = re.search(
+        r'^config/version="([^"]*)"', (ROOT / "project.godot").read_text(encoding="utf-8"), re.MULTILINE
+    )
     return m.group(1) if m else "0.0.0"
 
 
@@ -556,7 +611,10 @@ def cmd_bump(a: argparse.Namespace) -> int:
     proj = ROOT / "project.godot"
     proj.write_text(
         re.sub(
-            r'^config/version=".*"$', f'config/version="{new}"', proj.read_text(encoding="utf-8"), flags=re.MULTILINE
+            r'^config/version=".*"$',
+            f'config/version="{new}"',
+            proj.read_text(encoding="utf-8"),
+            flags=re.MULTILINE,
         ),
         encoding="utf-8",
         newline="\n",
@@ -567,9 +625,13 @@ def cmd_bump(a: argparse.Namespace) -> int:
     code = (max(codes) if codes else 0) + 1
     text = re.sub(r"^version/code=\d+$", f"version/code={code}", text, flags=re.MULTILINE)
     text = re.sub(r'^version/name=".*"$', f'version/name="{new}"', text, flags=re.MULTILINE)
-    text = re.sub(r'^application/(short_version|version)=".*"$', rf'application/\1="{new}"', text, flags=re.MULTILINE)
+    text = re.sub(
+        r'^application/(short_version|version)=".*"$', rf'application/\1="{new}"', text, flags=re.MULTILINE
+    )
     presets.write_text(text, encoding="utf-8", newline="\n")
-    print(f"Version {new} (Android version code {code}). Commit it in a PR with the `release` label: merging releases it.")
+    print(
+        f"Version {new} (Android version code {code}). Commit it in a PR with the `release` label: merging releases it."
+    )
     return 0
 
 
@@ -601,11 +663,23 @@ def cmd_github_release(_: argparse.Namespace) -> int:
     zips = [str(p) for p in sorted((BUILD / "dist").glob("*.zip"))]
     if not zips:
         fail("no zips in build/dist: run `just build-all` and `just package` first")
-    exists = subprocess.run(["gh", "release", "view", tag], cwd=ROOT, capture_output=True, check=False).returncode == 0
+    exists = (
+        subprocess.run(["gh", "release", "view", tag], cwd=ROOT, capture_output=True, check=False).returncode
+        == 0
+    )
     if exists:
         cmd = ["gh", "release", "upload", tag, *zips, "--clobber"]
     else:
-        cmd = ["gh", "release", "create", tag, *zips, "--target", git_output("rev-parse", "HEAD"), "--generate-notes"]
+        cmd = [
+            "gh",
+            "release",
+            "create",
+            tag,
+            *zips,
+            "--target",
+            git_output("rev-parse", "HEAD"),
+            "--generate-notes",
+        ]
     return subprocess.run(cmd, cwd=ROOT, check=False).returncode
 
 
@@ -644,8 +718,63 @@ def cmd_require_env(a: argparse.Namespace) -> int:
     return 0
 
 
+# `uses: owner/repo[/path]@ref`, optionally `# vX.Y.Z` after a pinned commit.
+WORKFLOW_USES = re.compile(r"uses: ([A-Za-z0-9][\w.-]*/[\w.-]+)(/[^@\s]*)?@(\S+)( # \S+)?")
+
+
+def fetch_text(url: str) -> str:
+    request = urllib.request.Request(url, headers={"Accept": "application/vnd.github+json"})
+    if token := os.environ.get("GITHUB_TOKEN"):  # optional: lifts GitHub's 60 requests/hour limit
+        request.add_header("Authorization", f"Bearer {token}")
+    with urllib.request.urlopen(request, timeout=30) as resp:
+        return resp.read().decode()
+
+
+def latest_action(repo: str) -> tuple[str, str]:
+    """The newest release of a GitHub Action as (tag, commit sha)."""
+    tag = json.loads(fetch_text(f"https://api.github.com/repos/{repo}/releases/latest"))["tag_name"]
+    sha = json.loads(fetch_text(f"https://api.github.com/repos/{repo}/commits/{tag}"))["sha"]
+    return tag, sha
+
+
+def rewrite(path: Path, old: str, new: str) -> None:
+    if old != new:
+        path.write_text(new, encoding="utf-8", newline="")
+        print(f"updated {path.relative_to(ROOT).as_posix()}")
+
+
+def cmd_bump_pins(a: argparse.Namespace) -> int:
+    """Moves the versions pinned outside uv.lock to their latest release: butler and the GitHub Actions.
+
+    An action pinned to a commit gets the newest release's commit, one on a major tag (`@v4`) the newest major.
+    """
+    butler = fetch_text("https://broth.itch.zone/butler/linux-amd64/LATEST").strip()
+    me = Path(__file__)
+    text = me.read_text(encoding="utf-8", newline="")
+    pin = re.compile(r'(BUTLER_VERSION = os\.environ\.get\("BUTLER_VERSION", ")[^"]+(")')
+    rewrite(me, text, pin.sub(rf"\g<1>{butler}\g<2>", text))
+    print(f"butler {butler}")
+
+    latest: dict[str, tuple[str, str]] = {}
+
+    def bump(m: re.Match[str]) -> str:
+        repo, path, ref = m.group(1), m.group(2) or "", m.group(3)
+        if repo not in latest:
+            latest[repo] = latest_action(repo)
+            print(f"{repo} {latest[repo][0]}")
+        tag, sha = latest[repo]
+        if re.fullmatch(r"[0-9a-f]{40}", ref):
+            return f"uses: {repo}{path}@{sha} # {tag}"
+        return f"uses: {repo}{path}@{tag.split('.')[0]}{m.group(4) or ''}"
+
+    for workflow in sorted((ROOT / ".github" / "workflows").glob("*.y*ml")):
+        text = workflow.read_text(encoding="utf-8", newline="")
+        rewrite(workflow, text, WORKFLOW_USES.sub(bump, text))
+    return 0
+
+
 def cmd_require_cmd(a: argparse.Namespace) -> int:
-    if not shutil.which(a.name):
+    if not shutil.which(str(a.name)):
         fail(f"'{a.name}' not found on PATH. {a.hint}".strip())
     return 0
 
@@ -747,6 +876,7 @@ def main() -> int:
     s = sub.add_parser("require-env")
     s.add_argument("names", nargs="+")
     s.set_defaults(fn=cmd_require_env)
+    sub.add_parser("bump-pins").set_defaults(fn=cmd_bump_pins)
     s = sub.add_parser("require-cmd")
     s.add_argument("name")
     s.add_argument("hint", nargs="?", default="")

@@ -33,10 +33,15 @@ default:
 setup: tools templates
     {{ dev }} godot --version
 
-# Install Python dev tools (gdformat / gdlint) into .venv via uv
+# Install Python dev tools (gdformat / gdlint, prek, ruff, ty) into .venv via uv
 [group('setup')]
 tools:
     uv sync
+
+# Install the git pre-commit hooks from prek.toml (whitespace, YAML/TOML, ruff, ty)
+[group('setup')]
+hooks:
+    uv run prek install
 
 # Install export templates for the pinned Godot version (needed by build-*)
 [group('setup')]
@@ -113,6 +118,11 @@ lint:
     uv run gdlint src tests
     uv run python -m compileall -q tools
 
+# Run the prek hooks from prek.toml on every file (whitespace, YAML/TOML, ruff, ty)
+[group('quality')]
+pre-commit:
+    uv run prek run --all-files
+
 # Run headless unit tests (optionally filtered: just test gravity)
 [group('quality')]
 test filter="": import
@@ -146,7 +156,7 @@ bench filter="" save="" compare="": import
 
 # Everything CI runs — agents: run before declaring a task done
 [group('quality')]
-check: fmt-check lint test smoke
+check: fmt-check lint pre-commit test smoke
     @echo "All checks passed."
 
 # ─── build ────────────────────────────────────────────────────────────────────
@@ -228,6 +238,15 @@ version:
 [group('release')]
 bump new_version:
     {{ dev }} bump {{ new_version }}
+
+# Move all tooling to its latest release: Python packages (uv.lock), prek hooks, butler, GitHub Actions.
+# Godot stays pinned (GODOT_VERSION). Review the diff and run `just check` before committing.
+[group('setup')]
+bump-tools:
+    uv lock --upgrade
+    uv sync
+    uv run prek update
+    {{ dev }} bump-pins
 
 # Fail if the current version was already released from another commit
 [group('release')]

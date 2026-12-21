@@ -8,6 +8,7 @@ import socket
 import struct
 import subprocess
 from pathlib import Path
+from typing import final
 
 from dev import ROOT, godot_binary
 
@@ -68,6 +69,7 @@ class _Game:
             self._process.kill()
 
 
+@final
 class Phone:
     """A toolbox for playing. The game starts with the first touch; use it as a context manager."""
 

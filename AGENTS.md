@@ -19,7 +19,7 @@ Recipes must work on Linux/macOS (`sh`) **and** Windows (PowerShell 5.1+). Rules
 - A recipe line is a single plain command: no `&&`, `||`, pipes, redirects, `$VAR`, `[[ ]]`,
   `if`, backslash line continuations or shebang (`#!`) recipes.
 - Anything with logic (downloads, file ops, conditions, env checks) goes into `tools/dev.py`
-  (Python 3.9+ stdlib only) and the recipe calls `{{ dev }} <command>`.
+  (Python 3.15+ stdlib only) and the recipe calls `{{ dev }} <command>`.
 - Python always runs through [uv](https://docs.astral.sh/uv/). Use `uv run …` in recipes, never bare
   `python`/`pip`. Python dev tools (gdtoolkit) are pinned in `pyproject.toml` + `uv.lock`.
 - Read env vars with just's `env("NAME", "")`, not shell syntax. Use forward slashes in paths.
@@ -36,12 +36,14 @@ Recipes must work on Linux/macOS (`sh`) **and** Windows (PowerShell 5.1+). Rules
 | Player study: is the game clear from its in-game help? (Claude Agent SDK with your Claude Code sign-in, costs tokens, not in CI; extend it in `tools/player_study/`) | `just study <name> [runs] [touches] [models] [judge]`. Writes `build/study/<name>/report.md`. Questions and answer key are in `tests/study/` |
 | Re-render sound effects from `tools/sounds.py` to `assets/audio/*.ogg` (commit the result) | `just sounds` |
 | Format / lint | `just fmt` · `just fmt-check` · `just lint` |
+| Python checks (ruff check, ruff format, ty on `tools/`, configured in `prek.toml`). Part of `just check` | `just hooks` once installs them as a git pre-commit hook · `just pre-commit` runs them on every file |
 | Run the game / one scene | `just run` · `just run res://src/game/match/match.tscn` |
 | Open the editor | `just editor` |
 | Any Godot CLI call | `just godot <args>` |
 | Look at the game (renders a PNG, Xvfb if headless) | `just screenshot`. Writes `build/screenshot.png` |
 | Phone (Android, USB or Wi-Fi) | `just adb-wifi` once per phone reboot (cable plugged in), then `just build-android` and `just install-android`. Set `ANDROID_DEVICE` in `.env` to skip the cable |
 | Builds | `just build-web`, `build-android`, `build-android-aab`, `build-ios`, `build-linux`, `build-windows`, `build-macos`, `build-all` |
+| Bump tooling to the latest releases: Python packages in `uv.lock`, prek hooks, butler, GitHub Actions (Godot stays pinned). Review the diff, then `just check` | `just bump-tools` |
 | Release | `just bump 0.2.0` in a PR with the `release` label. Merging it builds, tags `v0.2.0` and publishes. Pushing the tag by hand works too |
 | Deploy | `just deploy-itch`, `just deploy-itch-all` (butler is the pinned `BUTLER_VERSION`. One on PATH is used only if it matches, else it is fetched into `.tools/`. `just butler <args>` runs it), `just deploy-play internal`. The Pages deploy runs in CI |
 
