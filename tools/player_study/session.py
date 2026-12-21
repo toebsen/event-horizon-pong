@@ -5,8 +5,9 @@ from __future__ import annotations
 import asyncio
 import base64
 import tempfile
+from collections.abc import AsyncIterator
 from pathlib import Path
-from typing import Any, AsyncIterator
+from typing import Any, final
 
 from claude_agent_sdk import (
     AssistantMessage,
@@ -32,6 +33,7 @@ class SessionFailed(Exception):
     """The model could not answer: usage limit, budget, sign-in or connection."""
 
 
+@final
 class Session:
     """Use as `async with Session(...) as session`, then `ask` as often as needed."""
 

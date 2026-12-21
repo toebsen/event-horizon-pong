@@ -68,7 +68,10 @@ def write_report(study: Path, grades: dict[str, Grade]) -> Path:
     )
     lines += ["## What was missing", ""]
     lines += [f"- {name} {key}: {lacks}" for name in names for key, lacks in grades[name].missing.items()]
-    lines += ["", f"Cost at API prices: about ${study_cost(study):.2f}. The scores are leads, not rates. Read each"]
+    lines += [
+        "",
+        f"Cost at API prices: about ${study_cost(study):.2f}. The scores are leads, not rates. Read each",
+    ]
     lines += ["player's `timeline.txt` (their words beside what really happened) before acting on them."]
     report = study / "report.md"
     report.write_text("\n".join(lines) + "\n", encoding="utf-8")

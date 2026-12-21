@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from typing import Protocol, Sequence
+from typing import Protocol
 
 
 @dataclass(frozen=True)
@@ -27,7 +28,9 @@ class Reply:
 
 class Toolbox(Protocol):
     name: str
-    tools: Sequence[Tool]
+
+    @property
+    def tools(self) -> Sequence[Tool]: ...
 
     def use(self, tool: str, args: dict) -> Reply:
         """Runs a tool. Called from a worker thread, one call at a time, so it may block."""

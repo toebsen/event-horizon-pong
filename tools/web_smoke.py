@@ -16,14 +16,17 @@ import threading
 import time
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
-from playwright.sync_api import BrowserContext, Page, sync_playwright
-
 from dev import BUILD, fail
+from playwright.sync_api import BrowserContext, Page, ViewportSize, sync_playwright
 
 SITE = BUILD / "web"
 SHOTS = BUILD / "web-smoke"
-PHONE = {"width": 390, "height": 844}
-OTHER_SCREENS = [{"width": 360, "height": 640}, {"width": 430, "height": 932}, {"width": 844, "height": 390}]
+PHONE: ViewportSize = {"width": 390, "height": 844}
+OTHER_SCREENS: list[ViewportSize] = [
+    {"width": 360, "height": 640},
+    {"width": 430, "height": 932},
+    {"width": 844, "height": 390},
+]
 # The project's viewport width. Menus are centred, so a button is an offset from the middle of the
 # screen in these units (main_menu.tscn). A moved button fails the "Hard was saved" check.
 DESIGN_WIDTH = 720
@@ -50,7 +53,7 @@ READ_SETTINGS = """() => new Promise((resolve, reject) => {
 
 
 class Quiet(SimpleHTTPRequestHandler):
-    def log_message(self, *_args: object) -> None:
+    def log_message(self, format: str, *args: object) -> None:
         pass
 
 
@@ -73,7 +76,7 @@ def wait_for_game(page: Page) -> None:
 
 
 def tap(page: Page, offset: int) -> None:
-    size = page.viewport_size
+    size = page.viewport_size or PHONE
     scale = size["width"] / DESIGN_WIDTH
     page.touchscreen.tap(size["width"] / 2, size["height"] / 2 + offset * scale)
     page.wait_for_timeout(700)
@@ -84,8 +87,9 @@ def check_canvas_fits(page: Page) -> None:
         page.set_viewport_size(screen)
         page.wait_for_timeout(500)
         box = page.locator("#canvas").bounding_box()
-        wanted = {"x": 0, "y": 0, **screen}
-        if any(abs(box[side] - wanted[side]) > 1 for side in wanted):
+        got = (box["x"], box["y"], box["width"], box["height"]) if box else None
+        wanted = (0, 0, screen["width"], screen["height"])
+        if got is None or any(abs(g - w) > 1 for g, w in zip(got, wanted)):
             fail(f"the canvas does not fill a {screen['width']}x{screen['height']} screen: {box}")
 
 

@@ -1,0 +1,44 @@
+# Git hooks, run by prek (https://prek.j178.dev). `just hooks` installs them once,
+# `just pre-commit` runs them on every file (part of `just check`, so CI runs them too).
+# The Python tools come from uv.lock through `uv run`; the builtin hooks are part of prek.
+
+# prek's own Rust versions of the common pre-commit-hooks: nothing to download.
+[[repos]]
+repo = "builtin"
+hooks = [
+    { id = "trailing-whitespace" },
+    { id = "end-of-file-fixer" },
+    { id = "check-merge-conflict" },
+    { id = "check-added-large-files" },
+    { id = "check-case-conflict" },
+    { id = "check-yaml" },
+    { id = "check-toml" },
+    { id = "check-json" },
+    { id = "detect-private-key" },
+]
+
+[[repos]]
+repo = "local"
+
+[[repos.hooks]]
+id = "ruff-check"
+name = "ruff check"
+entry = "uv run ruff check --fix"
+language = "system"
+types = ["python"]
+
+[[repos.hooks]]
+id = "ruff-format"
+name = "ruff format"
+entry = "uv run ruff format"
+language = "system"
+types = ["python"]
+
+[[repos.hooks]]
+id = "ty"
+name = "ty check"
+# All groups, so ty sees numpy, pedalboard, playwright and the Agent SDK.
+entry = "uv run --all-groups ty check tools"
+language = "system"
+types = ["python"]
+pass_filenames = false

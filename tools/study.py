@@ -28,7 +28,9 @@ def player_models(value: str) -> list[str]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
     parser.add_argument("name")
     parser.add_argument("--runs", type=int, required=True, help="players per model")
     parser.add_argument("--touches", type=int, required=True, help="touches per player")

@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 import numpy as np
-from pedalboard import Chorus, HighpassFilter, Limiter, LowpassFilter, Pedalboard, Reverb
+from pedalboard import Chorus, HighpassFilter, Limiter, LowpassFilter, Pedalboard, Plugin, Reverb
 from pedalboard.io import AudioFile
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -36,7 +36,7 @@ music_rng = np.random.default_rng(SEED + 1)  # the note voices; render_piece res
 
 
 def timeline(seconds: float) -> np.ndarray:
-    return np.arange(int(round(seconds * SR))) / SR
+    return np.arange(round(seconds * SR)) / SR
 
 
 def sweep(freq: np.ndarray) -> np.ndarray:
@@ -52,7 +52,9 @@ def envelope(t: np.ndarray, attack: float, decay60: float) -> np.ndarray:
     return rise * fall
 
 
-def swept(x: np.ndarray, plugin: LowpassFilter | HighpassFilter, cutoff: np.ndarray, block: int = 256) -> np.ndarray:
+def swept(
+    x: np.ndarray, plugin: LowpassFilter | HighpassFilter, cutoff: np.ndarray, block: int = 256
+) -> np.ndarray:
     """Runs a filter whose cutoff follows `cutoff` (Hz per sample), keeping filter state."""
     out = np.empty_like(x)
     for i in range(0, len(x), block):
@@ -95,7 +97,8 @@ def save(name: str, x: np.ndarray, peak_db: float = -1.0) -> None:
     x = x * (10 ** (peak_db / 20) / np.max(np.abs(x)))
     OUT.mkdir(parents=True, exist_ok=True)
     path = OUT / f"{name}.ogg"
-    with AudioFile(str(path), "w", SR, 1, quality=BITRATE) as f:
+    # pedalboard's stub declares AudioFile.__new__ as an overloaded classmethod, which ty cannot match.
+    with AudioFile(str(path), "w", SR, 1, quality=BITRATE) as f:  # ty: ignore[no-matching-overload, invalid-context-manager]
         f.write(x.astype(np.float32)[None, :])
     print(f"{path.relative_to(ROOT)}  {len(x) / SR:5.2f} s  {path.stat().st_size // 1024} KiB")
 
@@ -149,7 +152,7 @@ def sub_pedal(freq: float, seconds: float, vel: float) -> np.ndarray:
     t = timeline(seconds + 1.0)
     rise = np.clip(t, 0.0, 1.0)
     fall = np.clip(t - seconds, 0.0, 1.0)
-    smooth = lambda u: u * u * (3 - 2 * u)  # noqa: E731
+    smooth = lambda u: u * u * (3 - 2 * u)
     tone = np.sin(2 * np.pi * freq * t) + 0.3 * np.sin(4 * np.pi * freq * t)
     return vel * smooth(rise) * (1 - smooth(fall)) * tone
 
@@ -171,7 +174,11 @@ def piano(freq: float, seconds: float, vel: float) -> np.ndarray:
 def organ_flute(freq: float, seconds: float, vel: float) -> np.ndarray:
     """8' + 4' flute stops, soft attack: the pulsing ostinato."""
     t = timeline(seconds + 0.4)
-    x = np.sin(2 * np.pi * freq * t) + 0.45 * np.sin(4 * np.pi * freq * t) + 0.08 * np.sin(6 * np.pi * freq * t)
+    x = (
+        np.sin(2 * np.pi * freq * t)
+        + 0.45 * np.sin(4 * np.pi * freq * t)
+        + 0.08 * np.sin(6 * np.pi * freq * t)
+    )
     return vel * gate(t, seconds, 0.03, 0.15) * x
 
 
@@ -288,7 +295,13 @@ def fade_out(beat: float, start: float, end: float) -> float:
     return float(np.clip((end - beat) / (end - start), 0.0, 1.0))
 
 
-def ostinato(start: float, chords: list[tuple[float, list[int]]], step: float, top: int, fade: tuple[float, float] | None = None) -> list[Note]:
+def ostinato(
+    start: float,
+    chords: list[tuple[float, list[int]]],
+    step: float,
+    top: int,
+    fade: tuple[float, float] | None = None,
+) -> list[Note]:
     """Arpeggio over each chord's triad (three octaves), bouncing up to tone `top` and back down.
 
     `chords` is (beats, triad); the pulse is accented on every beat.
@@ -309,7 +322,9 @@ def ticks(start: float, per_beat: int, fade: tuple[float, float] | None = None) 
     out = []
     for i in range(PHRASE * per_beat):
         at = start + i / per_beat
-        out.append(Note(at, 0.05, 0, "tick", (1.0 if at % 1 == 0 else 0.6) * (fade_out(at, *fade) if fade else 1.0)))
+        out.append(
+            Note(at, 0.05, 0, "tick", (1.0 if at % 1 == 0 else 0.6) * (fade_out(at, *fade) if fade else 1.0))
+        )
     return out
 
 
@@ -320,30 +335,87 @@ def build_score() -> list[Note]:
     p1 = [[45, 52, 57, 59, 60, 64], [41, 48, 53, 57, 60, 64], [48, 55, 60, 64, 67], [47, 52, 59, 64, 67]]
     for i, chord in enumerate(p1):
         notes += chord_notes(8 * i, 8, chord, "pad", 0.55)
-    notes += melody(0, [(0, 3, 76), (3, 1, 74), (4, 2, 72), (6, 2, 71), (8, 4, 69), (12, 2, 72), (14, 2, 76), (16, 3, 67), (19, 1, 72), (20, 4, 76), (24, 2, 74), (26, 2, 71), (28, 4, 67)], "piano", 0.8)
+    notes += melody(
+        0,
+        [
+            (0, 3, 76),
+            (3, 1, 74),
+            (4, 2, 72),
+            (6, 2, 71),
+            (8, 4, 69),
+            (12, 2, 72),
+            (14, 2, 76),
+            (16, 3, 67),
+            (19, 1, 72),
+            (20, 4, 76),
+            (24, 2, 74),
+            (26, 2, 71),
+            (28, 4, 67),
+        ],
+        "piano",
+        0.8,
+    )
     notes += melody(0, [(2, 4, 88), (11, 4, 93), (18, 4, 91), (27, 4, 88)], "bell", 0.7)
 
     # Phrase 2 "Docking": Am | F | Dm | Esus4 -> E. Ostinato in 8ths, a tick per beat, strings and piano echoes.
     o = PHRASE
-    p2 = [(0, 8, [45, 52, 57, 60, 64]), (8, 8, [41, 48, 53, 57, 60]), (16, 8, [50, 57, 62, 65]),
-          (24, 4, [40, 47, 52, 57, 59]), (28, 4, [40, 47, 52, 56, 59])]
+    p2 = [
+        (0, 8, [45, 52, 57, 60, 64]),
+        (8, 8, [41, 48, 53, 57, 60]),
+        (16, 8, [50, 57, 62, 65]),
+        (24, 4, [40, 47, 52, 57, 59]),
+        (28, 4, [40, 47, 52, 56, 59]),
+    ]
     for b, beats, chord in p2:
         notes += chord_notes(o + b, beats, chord, "pad", 0.6)
-    notes += ostinato(o, [(8, [57, 60, 64]), (8, [53, 57, 60]), (8, [50, 53, 57]), (4, [52, 57, 59]), (4, [52, 56, 59])], 0.5, 4)
+    notes += ostinato(
+        o,
+        [(8, [57, 60, 64]), (8, [53, 57, 60]), (8, [50, 53, 57]), (4, [52, 57, 59]), (4, [52, 56, 59])],
+        0.5,
+        4,
+    )
     notes += ticks(o, 1)
-    notes += melody(o, [(0, 6, 69), (6, 2, 71), (8, 8, 72), (16, 4, 74), (20, 4, 77), (24, 4, 76), (28, 4, 68)], "strings", 0.85)
+    notes += melody(
+        o,
+        [(0, 6, 69), (6, 2, 71), (8, 8, 72), (16, 4, 74), (20, 4, 77), (24, 4, 76), (28, 4, 68)],
+        "strings",
+        0.85,
+    )
     notes += melody(o, [(2, 4, 88), (10, 4, 84), (18, 4, 81), (26, 4, 83)], "piano", 0.55)
 
     # Phrase 3 "Horizon": F | G | Am | Esus4. 16th ostinato, two ticks a beat, brass swell, strings climb.
     o = 2 * PHRASE
     fade = (o + 28, o + 32)
-    p3 = [[41, 48, 53, 57, 60, 65], [43, 50, 55, 59, 62, 67], [45, 52, 57, 60, 64, 69], [40, 47, 52, 57, 59, 64]]
+    p3 = [
+        [41, 48, 53, 57, 60, 65],
+        [43, 50, 55, 59, 62, 67],
+        [45, 52, 57, 60, 64, 69],
+        [40, 47, 52, 57, 59, 64],
+    ]
     for i, chord in enumerate(p3):
         notes += chord_notes(o + 8 * i, 8, chord, "pad_full", 0.7)
-    notes += ostinato(o, [(8, [53, 57, 60]), (8, [55, 59, 62]), (8, [57, 60, 64]), (8, [52, 57, 59])], 0.25, 5, fade)
+    notes += ostinato(
+        o, [(8, [53, 57, 60]), (8, [55, 59, 62]), (8, [57, 60, 64]), (8, [52, 57, 59])], 0.25, 5, fade
+    )
     notes += ticks(o, 2, fade)
     notes.append(Note(o, 6, 41, "brass", 0.7))
-    notes += melody(o, [(0, 4, 81), (4, 2, 79), (6, 2, 77), (8, 4, 79), (12, 4, 74), (16, 4, 76), (20, 2, 81), (22, 2, 83), (24, 4, 84), (28, 4, 83)], "strings", 0.9)
+    notes += melody(
+        o,
+        [
+            (0, 4, 81),
+            (4, 2, 79),
+            (6, 2, 77),
+            (8, 4, 79),
+            (12, 4, 74),
+            (16, 4, 76),
+            (20, 2, 81),
+            (22, 2, 83),
+            (24, 4, 84),
+            (28, 4, 83),
+        ],
+        "strings",
+        0.9,
+    )
     return notes
 
 
@@ -356,21 +428,26 @@ def add_wrapped(buf: np.ndarray, start: int, x: np.ndarray) -> None:
 
 def render_score(notes: list[Note], seconds: float, beat: float) -> np.ndarray:
     """Writes the notes into a loop buffer of `seconds`, `beat` seconds per beat."""
-    buf = np.zeros(int(round(seconds * SR)))
+    buf = np.zeros(round(seconds * SR))
     for n in notes:
         x = VOICES[n.voice](hz(n.midi), n.beats * beat, n.vel)
-        add_wrapped(buf, int(round(n.beat * beat * SR)) % len(buf), x)
+        add_wrapped(buf, round(n.beat * beat * SR) % len(buf), x)
     return buf
 
 
-HALL = [
+HALL: list[Plugin] = [
     HighpassFilter(30),
     Reverb(room_size=0.95, damping=0.55, wet_level=0.5, dry_level=0.55, width=0.0),
 ]
 
 
 def render_piece(
-    notes: list[Note], beats: float, beat: float, mix: dict[str, tuple[float, list]], dry_voices: set[str], seed: int
+    notes: list[Note],
+    beats: float,
+    beat: float,
+    mix: dict[str, tuple[float, list]],
+    dry_voices: set[str],
+    seed: int,
 ) -> np.ndarray:
     """Renders a looping note table: each voice alone, its fx, then the wet voices through a shared hall.
 
@@ -381,7 +458,7 @@ def render_piece(
     seconds = beats * beat
     music_rng = np.random.default_rng(seed)
     _tick_wave.cache_clear()
-    wet, dry = np.zeros(int(round(seconds * SR))), np.zeros(int(round(seconds * SR)))
+    wet, dry = np.zeros(round(seconds * SR)), np.zeros(round(seconds * SR))
     for voice, (level, fx) in mix.items():
         x = render_score([n for n in notes if n.voice == voice], seconds, beat)
         if fx:
@@ -421,7 +498,15 @@ def pulse(start: float, chords: list[tuple[int, int]], vel: float) -> list[Note]
     notes = []
     for i, (root, top) in enumerate(chords):
         for j in range(8):
-            notes.append(Note(start + 4 * i + 0.5 * j, 0.5, top if j % 2 else root, "cello", vel * (1.0 if j % 4 == 0 else 0.75)))
+            notes.append(
+                Note(
+                    start + 4 * i + 0.5 * j,
+                    0.5,
+                    top if j % 2 else root,
+                    "cello",
+                    vel * (1.0 if j % 4 == 0 else 0.75),
+                )
+            )
     return notes
 
 
@@ -433,17 +518,31 @@ def build_menu_score() -> list[Note]:
     notes += [Note(4, 7, 0, "wave", 0.55), Note(12, 7, 0, "wave", 0.7)]
 
     # 2 "Tide" (16-32): the cello pulse and organ on Am | Am/G | Fmaj7 | Dm(add9).
-    for i, chord in enumerate([[45, 52, 57, 60, 64], [43, 52, 57, 60, 64], [41, 48, 52, 57, 64], [38, 50, 57, 62, 64, 65]]):
+    for i, chord in enumerate(
+        [[45, 52, 57, 60, 64], [43, 52, 57, 60, 64], [41, 48, 52, 57, 64], [38, 50, 57, 62, 64, 65]]
+    ):
         notes += chord_notes(16 + 4 * i, 4, chord, "pad", 0.6)
     notes += pulse(16, [(45, 52), (43, 50), (41, 48), (38, 45)], 0.8)
     notes.append(Note(28, 6, 0, "wave", 0.6))
 
     # 3 "The wave" (32-48): full organ on Am(add9) | C | Dm | F, the strings climb A-B-C-D-E-F to the
     # crest at beat 44, a big wave crests with them and a brass swell opens just before.
-    for i, chord in enumerate([[33, 45, 52, 57, 59, 64], [36, 48, 55, 60, 64, 67], [38, 50, 57, 62, 65, 69], [41, 48, 57, 60, 65, 69]]):
+    for i, chord in enumerate(
+        [
+            [33, 45, 52, 57, 59, 64],
+            [36, 48, 55, 60, 64, 67],
+            [38, 50, 57, 62, 65, 69],
+            [41, 48, 57, 60, 65, 69],
+        ]
+    ):
         notes += chord_notes(32 + 4 * i, 4, chord, "pad_full", 0.8)
     notes += pulse(32, [(45, 52), (48, 55), (50, 57), (41, 48)], 0.9)
-    notes += melody(32, [(0, 3, 69), (3, 1, 71), (4, 3, 72), (7, 1, 74), (8, 4, 76), (12, 3, 77), (15, 1, 76)], "strings", 0.95)
+    notes += melody(
+        32,
+        [(0, 3, 69), (3, 1, 71), (4, 3, 72), (7, 1, 74), (8, 4, 76), (12, 3, 77), (15, 1, 76)],
+        "strings",
+        0.95,
+    )
     notes.append(Note(36.3, 14, 0, "wave", 1.0))
     notes.append(Note(41, 6, 41, "brass", 0.8))
 
@@ -478,7 +577,9 @@ def hole_hum() -> np.ndarray:
 
     x = tone(f) + 0.35 * tone(2 * f) + 0.1 * tone(3 * f) + 0.3 * tone(f / 2)
     x += 0.35 * tone(f + 0.5) + 0.12 * tone(2 * f + 0.75)  # slow beats: a spinning orbit
-    x += 0.025 * (tone(2.76 * f) + tone(5.4 * f + 0.25) * 0.6)  # faint quasi-normal overtones, far below the pitch
+    x += 0.025 * (
+        tone(2.76 * f) + tone(5.4 * f + 0.25) * 0.6
+    )  # faint quasi-normal overtones, far below the pitch
     x *= 0.8 + 0.2 * np.sin(2 * np.pi * t / seconds)  # one slow breath per loop
     x += 0.15 * periodic_noise(gen, len(t), 40, 220)  # low gravitational rumble
     flutter = 0.6 + 0.4 * np.sin(2 * np.pi * 2 * t / seconds + 2 * np.pi * gen.random())
@@ -505,21 +606,38 @@ def chirp() -> np.ndarray:
     tr = timeline(0.6)
     # The ringdown continues the inspiral's phase at the merger frequency: no click.
     phase = 2 * np.pi * np.cumsum(np.concatenate([f, np.full(len(tr), f_merge)])) / SR
-    modes = ((0.5, 0.45, 0.2), (1.0, 1.0, 0.1), (2.0, 0.3, 0.06), (3.0, 0.12, 0.04), (1.53, 0.1, 0.05))  # ratio, amp, decay
+    modes = (
+        (0.5, 0.45, 0.2),
+        (1.0, 1.0, 0.1),
+        (2.0, 0.3, 0.06),
+        (3.0, 0.12, 0.04),
+        (1.53, 0.1, 0.05),
+    )  # ratio, amp, decay
     tone = np.zeros(len(t) + len(tr))
     for ratio, a, tau in modes:
         level = np.concatenate([amp, np.exp(-tr / tau)])
         tone += a * level * np.sin(ratio * phase)
     inspiral, ring = tone[: len(t)], tone[len(t) :]
     thump = 0.6 * envelope(tr, 0.004, 0.4) * sweep(np.linspace(90, 38, len(tr)))
-    bloom = swept(gen.standard_normal(len(tr)) * envelope(tr, 0.01, 0.3), LowpassFilter(1000), 3000 * np.exp(-tr / 0.1) + 200)
+    bloom = swept(
+        gen.standard_normal(len(tr)) * envelope(tr, 0.01, 0.3),
+        LowpassFilter(1000),
+        3000 * np.exp(-tr / 0.1) + 200,
+    )
     glass = sum(
-        a * envelope(tr, 0.01, d) * (1 + 0.4 * np.sin(2 * np.pi * lfo * tr + gen.random() * 6.28)) * np.sin(2 * np.pi * fr * tr + gen.random() * 6.28)
+        a
+        * envelope(tr, 0.01, d)
+        * (1 + 0.4 * np.sin(2 * np.pi * lfo * tr + gen.random() * 6.28))
+        * np.sin(2 * np.pi * fr * tr + gen.random() * 6.28)
         for fr, a, d, lfo in ((1040.0, 0.05, 0.9, 5.0), (1560.0, 0.035, 0.7, 6.5), (2650.0, 0.02, 0.5, 8.0))
     )
     x = np.concatenate([inspiral, ring + thump + 0.08 * bloom + glass])
     board = Pedalboard(
-        [HighpassFilter(30), LowpassFilter(4000), Reverb(room_size=0.85, damping=0.45, wet_level=0.42, dry_level=0.75)]
+        [
+            HighpassFilter(30),
+            LowpassFilter(4000),
+            Reverb(room_size=0.85, damping=0.45, wet_level=0.42, dry_level=0.75),
+        ]
     )
     return one_shot(x, board, tail=1.5)
 
@@ -544,9 +662,16 @@ def spit() -> np.ndarray:
     for _ in range(5):
         at = 0.04 + 0.2 * gen.random()
         freq = 3000 + 4000 * gen.random()
-        sparkle += gen.uniform(0.3, 1.0) * envelope(np.clip(t - at, 0, None), 0.002, 0.12) * (t >= at) * np.sin(2 * np.pi * freq * t)
+        sparkle += (
+            gen.uniform(0.3, 1.0)
+            * envelope(np.clip(t - at, 0, None), 0.002, 0.12)
+            * (t >= at)
+            * np.sin(2 * np.pi * freq * t)
+        )
     x = body + 0.5 * puff + 0.35 * jet + 0.6 * kick + 0.05 * sparkle
-    board = Pedalboard([LowpassFilter(6000), Reverb(room_size=0.7, damping=0.5, wet_level=0.3, dry_level=0.8)])
+    board = Pedalboard(
+        [LowpassFilter(6000), Reverb(room_size=0.7, damping=0.5, wet_level=0.3, dry_level=0.8)]
+    )
     return one_shot(x, board, tail=1.0)
 
 
@@ -562,7 +687,9 @@ def goal() -> np.ndarray:
         fk = 55.0 * k
         brass += np.clip((cutoff - fk) / 300, 0, 1) * np.sin(2 * np.pi * fk * t + gen.random() * 6.28) / k
     brass *= envelope(t, 0.06, 2.8)
-    rumble = swept(gen.standard_normal(len(t)) * envelope(t, 0.003, 1.2), LowpassFilter(800), 60 + 900 * np.exp(-t / 0.2))
+    rumble = swept(
+        gen.standard_normal(len(t)) * envelope(t, 0.003, 1.2), LowpassFilter(800), 60 + 900 * np.exp(-t / 0.2)
+    )
     x = sub + 0.45 * brass + 0.6 * rumble
     board = Pedalboard([Reverb(room_size=0.9, damping=0.55, wet_level=0.4, dry_level=0.8), Limiter(-3)])
     return one_shot(x, board, tail=2.5)

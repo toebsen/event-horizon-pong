@@ -30,21 +30,21 @@ jobs:
       ITCH_TARGET: ${{ vars.ITCH_TARGET }}
       PUBLISH: ${{ github.event_name != 'workflow_dispatch' || github.ref_type == 'tag' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.merge_commit_sha || github.sha }}
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          python-version: "3.12"
+          python-version: "3.15"
 
-      - name: Install just + Python tools
+      - name: Install just + Python tools (prek, ruff, ty, gdtoolkit)
         run: |
           uv tool install rust-just
           just tools
 
       - name: Cache Godot + export templates
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             .tools/godot-${{ env.GODOT_VERSION }}
