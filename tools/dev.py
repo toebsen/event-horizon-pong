@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Cross-platform helpers behind the justfile (Linux, macOS, Windows/PowerShell).
 
 Don't call this directly — use `just` (run `just` to list recipes). Keeping the

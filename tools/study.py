@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Player study: can somebody who knows nothing learn the game from what it shows them?
 
     just study <name> [runs per model] [touches per player] [player models] [judge model]

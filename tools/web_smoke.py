@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Smoke test of the exported web build in a real browser, as a phone would open it.
 
 Plays a first visit and a second one in headless Chromium: the page loads without errors, touches
